@@ -1,0 +1,17 @@
+node_modules
+.nuxt
+.output
+.data
+dist
+.env
+.DS_Store
+.temp
+
+# Lecture notes (local only)
+lecture/
+
+# Board data written by the backend
+backend/data/
+
+# Supabase MCP connection: everyone points it at their own project
+.mcp.json
