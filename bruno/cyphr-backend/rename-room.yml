@@ -1,14 +1,14 @@
 info:
-  name: Rename board
+  name: Rename room
   type: http
   seq: 3
 
 http:
   method: PATCH
-  url: http://localhost:3001/boards/:id
+  url: http://localhost:3001/rooms/:id
   params:
     - name: id
-      value: board-from-bruno
+      value: room-from-bruno
       type: path
   headers:
     - name: Content-Type

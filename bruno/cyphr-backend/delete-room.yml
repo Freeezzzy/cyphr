@@ -1,12 +1,12 @@
 info:
-  name: Delete board
+  name: Delete room
   type: http
   seq: 8
 
 http:
   method: DELETE
-  url: http://localhost:3001/boards/:id
+  url: http://localhost:3001/rooms/:id
   params:
     - name: id
-      value: board-from-bruno
+      value: room-from-bruno
       type: path

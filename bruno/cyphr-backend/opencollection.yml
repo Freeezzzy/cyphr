@@ -1,7 +1,7 @@
 opencollection: 1.0.0
 
 info:
-  name: miroclone-backend
+  name: cyphr-backend
 bundled: false
 extensions:
   bruno:

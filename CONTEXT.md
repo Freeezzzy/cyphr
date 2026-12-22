@@ -12,7 +12,7 @@ Whoever owns something decides; everyone else suggests. What belongs to everyone
 
 ### Concepts
 
-- **Room** – a shared session (in the code still `board`). Members are linked via `board_members`.
+- **Room** – a shared session. Members are linked via `room_members`. A new room starts from a drum style template (tracks, basic pattern, tempo) or empty.
 - **Track** – one instrument line (e.g. Kick, Snare, Bass). A track is free (grey) or owned by one person. Free tracks can be claimed with one click; members can also add their own tracks.
 - **Protected track** – the owner can lock a track. Changes by others then become **suggestions** ("ghost notes": dashed, can be previewed). The owner accepts or rejects them with one click. Unprotected tracks can be edited by every member; what someone is currently editing is briefly locked for others.
 - **Pattern** – a set of notes for all tracks. Each track has its own length in steps (polymeter, e.g. hi-hat 12 steps, perc 32).
@@ -51,4 +51,4 @@ Dark, reduced, graphic. Each person has a colour; ownership, suggestions and pre
 
 ## Status
 
-Copied from the Miro clone (V_07). The code still describes boards and sticky notes; it is rebuilt step by step into Cyphr.
+Stage 1 done: rooms with drum style templates, step grid with synthesized stock drums, personal playback, live sync of notes and tempo, presence. Next: claiming tracks (stage 2), playing for everyone (stage 3).

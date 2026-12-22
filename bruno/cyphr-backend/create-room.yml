@@ -1,11 +1,11 @@
 info:
-  name: Create board
+  name: Create room
   type: http
   seq: 2
 
 http:
   method: POST
-  url: http://localhost:3001/boards
+  url: http://localhost:3001/rooms
   headers:
     - name: Content-Type
       value: application/json
@@ -13,6 +13,7 @@ http:
     type: json
     data: |-
       {
-        "id": "board-from-bruno",
-        "name": "Created with Bruno"
+        "id": "room-from-bruno",
+        "name": "Created with Bruno",
+        "templateId": "hiphop"
       }

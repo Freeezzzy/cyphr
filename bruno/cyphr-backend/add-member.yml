@@ -5,10 +5,10 @@ info:
 
 http:
   method: POST
-  url: http://localhost:3001/boards/:id/members
+  url: http://localhost:3001/rooms/:id/members
   params:
     - name: id
-      value: board-from-bruno
+      value: room-from-bruno
       type: path
   headers:
     - name: Content-Type
