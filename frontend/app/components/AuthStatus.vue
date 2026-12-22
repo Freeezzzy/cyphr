@@ -6,15 +6,14 @@ const { user, login, logout } = useAuth()
 </script>
 
 <template>
-  <div v-if="user" class="flex items-center gap-3">
-    <img v-if="user.avatarUrl" referrerpolicy="no-referrer" :src="user.avatarUrl" alt="" class="size-8 rounded-full">
-    <span class="text-sm font-medium">{{ user.name }}</span>
-    <Button variant="ghost" size="icon-sm" aria-label="Log out" @click="logout">
-      <LogOutIcon />
-    </Button>
+  <div v-if="user" class="flex items-center gap-2">
+    <span class="hidden text-sm text-text-muted sm:inline">{{ user.name }}</span>
+    <button class="flex size-11 items-center justify-center rounded-sm hover:bg-raised" aria-label="Abmelden" @click="logout">
+      <LogOutIcon class="size-4" />
+    </button>
   </div>
-  <Button v-else variant="outline" @click="login">
-    <LogInIcon />
+  <button v-else class="flex h-11 items-center gap-2 rounded-sm bg-text px-4 font-medium text-surface hover:bg-white" @click="login">
+    <LogInIcon class="size-4" aria-hidden="true" />
     Mit Google anmelden
-  </Button>
+  </button>
 </template>

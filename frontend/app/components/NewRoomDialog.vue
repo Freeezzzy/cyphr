@@ -1,0 +1,78 @@
+<script setup lang="ts">
+import type { Template } from '~/types/room'
+
+// Creating a room: a name and a drum style to start from. A native <dialog> as a modal
+// keeps the focus inside, closes on Escape and makes the page behind it inert, without extra code.
+const emit = defineEmits<{ create: [name: string, templateId: string] }>()
+const { loadTemplates } = useRooms()
+
+const dialog = ref<HTMLDialogElement>()
+const templates = ref<Template[]>([])
+const name = ref('')
+const templateId = ref('empty')
+const busy = ref(false)
+
+async function show() {
+  name.value = 'Neuer Raum'
+  templateId.value = 'empty'
+  busy.value = false
+  dialog.value?.showModal()
+  if (!templates.value.length) templates.value = await loadTemplates()
+}
+
+function submit() {
+  if (!name.value.trim() || busy.value) return
+  busy.value = true
+  emit('create', name.value.trim(), templateId.value)
+}
+
+defineExpose({ show, close: () => dialog.value?.close() })
+</script>
+
+<template>
+  <dialog
+    ref="dialog"
+    aria-labelledby="new-room-title"
+    class="m-auto w-[min(100vw-2rem,48rem)] rounded-sm border bg-panel p-0 text-text backdrop:bg-black/70"
+  >
+    <form class="flex flex-col gap-6 p-6" @submit.prevent="submit">
+      <h2 id="new-room-title" class="text-xl font-medium">
+        Neuen Raum anlegen
+      </h2>
+      <label class="flex flex-col gap-2">
+        <span class="text-sm text-text-muted">Name</span>
+        <input v-model="name" required maxlength="60" class="h-11 rounded-sm border border-line bg-surface px-3">
+      </label>
+      <fieldset class="flex flex-col gap-2">
+        <legend class="mb-2 text-sm text-text-muted">
+          Womit soll der Beat starten?
+        </legend>
+        <p v-if="!templates.length" class="text-sm text-text-muted" role="status">
+          Lade Stile …
+        </p>
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <label
+            v-for="template in templates"
+            :key="template.id"
+            class="flex cursor-pointer flex-col gap-3 rounded-sm border p-3 has-checked:border-text has-checked:bg-raised has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-text hover:bg-raised"
+          >
+            <input v-model="templateId" type="radio" name="template" :value="template.id" class="sr-only">
+            <span class="flex items-baseline justify-between gap-2">
+              <span class="font-medium">{{ template.name }}</span>
+              <span class="font-mono text-xs tabular-nums text-text-muted">{{ template.bpm }} BPM</span>
+            </span>
+            <TemplatePreview :template="template" />
+          </label>
+        </div>
+      </fieldset>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="h-11 rounded-sm px-4 hover:bg-raised" @click="dialog?.close()">
+          Abbrechen
+        </button>
+        <button type="submit" class="h-11 rounded-sm bg-text px-5 font-medium text-surface hover:bg-white disabled:opacity-50" :disabled="busy">
+          {{ busy ? 'Lege an …' : 'Raum anlegen' }}
+        </button>
+      </div>
+    </form>
+  </dialog>
+</template>

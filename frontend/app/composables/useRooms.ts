@@ -1,20 +1,23 @@
-import type { Board, Member } from '~/types/board'
+import type { Room, RoomMember, Template } from '~/types/room'
 
-// The list of boards for the overview. Every change goes through one of the functions below,
-// just like useBoard does for the objects on one board.
-// credentials: the backend needs the login cookies to know whose boards to list.
-export function useBoards() {
+// The list of rooms for the overview. Every change goes through one of the functions below.
+// credentials: the backend needs the login cookies to know whose rooms to list.
+export function useRooms() {
   const api = $fetch.create({ baseURL: useRuntimeConfig().public.apiBase, credentials: 'include' })
-  const boards = useState<Board[]>('boards', () => [])
+  const rooms = useState<Room[]>('rooms', () => [])
 
   async function load() {
-    boards.value = await api<Board[]>('/boards')
+    rooms.value = await api<Room[]>('/rooms')
   }
 
-  // Returns undefined if the board does not exist, or this user is not a member.
-  async function getBoard(id: string) {
+  function loadTemplates() {
+    return api<Template[]>('/templates')
+  }
+
+  // Returns undefined if the room does not exist, or this user is not a member.
+  async function getRoom(id: string) {
     try {
-      return await api<Board>(`/boards/${id}`)
+      return await api<Room>(`/rooms/${id}`)
     }
     catch (error) {
       if ((error as { statusCode?: number }).statusCode === 404) return undefined
@@ -22,28 +25,28 @@ export function useBoards() {
     }
   }
 
-  // Waits for the backend, because the new board is opened right away and has to exist there.
-  async function addBoard(name: string) {
-    const board = await api<Board>('/boards', { method: 'POST', body: { id: crypto.randomUUID(), name } })
-    boards.value = [board, ...boards.value]
-    return board.id
+  // Waits for the backend, because the new room is opened right away and has to exist there.
+  async function addRoom(name: string, templateId: string) {
+    const room = await api<Room>('/rooms', { method: 'POST', body: { id: crypto.randomUUID(), name, templateId } })
+    rooms.value = [room, ...rooms.value]
+    return room.id
   }
 
-  function renameBoard(id: string, name: string) {
-    boards.value = boards.value.map(board => (board.id === id ? { ...board, name } : board))
-    api(`/boards/${id}`, { method: 'PATCH', body: { name } })
+  function renameRoom(id: string, name: string) {
+    rooms.value = rooms.value.map(room => (room.id === id ? { ...room, name } : room))
+    api(`/rooms/${id}`, { method: 'PATCH', body: { name } })
   }
 
-  function removeBoard(id: string) {
-    boards.value = boards.value.filter(board => board.id !== id)
-    api(`/boards/${id}`, { method: 'DELETE' })
+  function removeRoom(id: string) {
+    rooms.value = rooms.value.filter(room => room.id !== id)
+    api(`/rooms/${id}`, { method: 'DELETE' })
   }
 
   // Waits for the backend: only it knows whether someone with this email exists.
-  async function addMember(boardId: string, email: string) {
-    const member = await api<Member>(`/boards/${boardId}/members`, { method: 'POST', body: { email } })
-    boards.value = boards.value.map(board => (board.id === boardId ? { ...board, members: [...board.members, member] } : board))
+  async function addMember(roomId: string, email: string) {
+    const member = await api<RoomMember>(`/rooms/${roomId}/members`, { method: 'POST', body: { email } })
+    rooms.value = rooms.value.map(room => (room.id === roomId ? { ...room, members: [...room.members, member] } : room))
   }
 
-  return { boards: readonly(boards), load, getBoard, addBoard, renameBoard, removeBoard, addMember }
+  return { rooms: readonly(rooms), load, loadTemplates, getRoom, addRoom, renameRoom, removeRoom, addMember }
 }

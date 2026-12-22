@@ -1,40 +1,30 @@
-import type { BoardObject } from '~/types/canvas-object'
+import type { Note, Room, Track } from '~/types/room'
 
-// Every change on the board is a small command. The same commands go to the server
-// and from there to everyone else who has the board open.
-export type ObjectCommand =
-  | { type: 'create'; object: BoardObject }
-  | { type: 'update'; id: string; changes: Partial<BoardObject> }
-  | { type: 'delete'; id: string }
+// Where someone is pointing in the grid right now. Never stored.
+export type Hover = { trackId: string; start: number } | null
 
-// What a window shows: the canvas point in its middle, and the zoom.
-// The middle, not the corner, so it fits windows of every size.
-export type Viewport = { x: number; y: number; scale: number }
+// Every change in the room is a small command. The same commands go to the server
+// and from there to everyone else who has the room open.
+export type RoomCommand =
+  | { type: 'step-set'; trackId: string; start: number; on: boolean }
+  | { type: 'bpm'; bpm: number }
+  | { type: 'hover'; hover: Hover }
 
-// Where my pointer is, what I am looking at and what I have selected. Never stored; the server adds who sent it.
-export type PresenceCommand =
-  | { type: 'cursor'; x: number; y: number }
-  | { type: 'cursor-hide' }
-  | ({ type: 'viewport' } & Viewport)
-  | { type: 'select'; id: string | null }
-
-// Another window on the same board. Every window is its own connection, so one person can have several.
+// Another window in the same room. Every window is its own connection, so one person can have several.
 export type Peer = {
   connectionId: string
+  userId: string
   name: string
   avatarUrl?: string
-  cursor?: { x: number; y: number }
-  viewport?: Viewport
-  selectedId?: string | null
+  colorIndex: number
+  hover: Hover
 }
 
-// What the server sends: the commands of the others, who is there, who comes and who leaves.
+// What the server sends: everything at once on connecting, then the commands of the others.
 export type LiveMessage =
-  | ObjectCommand
-  | { type: 'presence'; peers: Peer[] }
+  | { type: 'snapshot'; room: Room; tracks: Track[]; notes: Note[]; peers: Peer[]; connectionId: string }
+  | { type: 'step-set'; trackId: string; start: number; on: boolean; userId: string }
+  | { type: 'bpm'; bpm: number; userId: string }
+  | { type: 'hover'; connectionId: string; hover: Hover }
   | ({ type: 'join' } & Peer)
-  | { type: 'cursor'; connectionId: string; x: number; y: number }
-  | { type: 'cursor-hide'; connectionId: string }
-  | ({ type: 'viewport'; connectionId: string } & Viewport)
-  | { type: 'select'; connectionId: string; id: string | null }
   | { type: 'leave'; connectionId: string }
