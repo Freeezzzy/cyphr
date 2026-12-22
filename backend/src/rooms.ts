@@ -1,0 +1,62 @@
+import { Hono } from 'hono'
+import { liveMembers } from './live.js'
+import { type Env, requireRoomMember } from './middleware.js'
+import { insertTemplate } from './storage/music.js'
+import { addMember, deleteRoom, findProfileByEmail, getRoom, insertRoom, listRooms, renameRoom } from './storage/rooms.js'
+import { findTemplate } from './templates.js'
+
+// REST routes for the rooms. Tracks and notes are loaded and changed over the live connection (see live.ts).
+// Who is logged in is already checked in index.ts (requireLogin).
+export const rooms = new Hono<Env>()
+
+// Every route with a room id is only for members of that room.
+rooms.use('/:id/*', requireRoomMember)
+
+// With everyone who has the room open right now; that is only known here, not in the database.
+rooms.get('/', async (c) => {
+  const list = await listRooms(c.get('user').id)
+  return c.json(list.map(room => ({ ...room, live: liveMembers(room.id) })))
+})
+
+// A new room starts from a drum style (see templates.ts): its tracks, pattern and tempo.
+rooms.post('/', async (c) => {
+  const { id, name, templateId } = await c.req.json()
+  if (typeof id !== 'string' || typeof name !== 'string' || !name.trim()) return c.json({ error: 'Room needs an id and a name' }, 400)
+  const template = findTemplate(templateId)
+  if (!template) return c.json({ error: 'Unknown drum style' }, 400)
+  if (!(await insertRoom({ id, name: name.trim(), bpm: template.bpm }, c.get('user').id))) {
+    return c.json({ error: 'A room with this id already exists' }, 409)
+  }
+  await insertTemplate(id, template)
+  return c.json(await getRoom(id), 201)
+})
+
+// Adds someone to a room by email. They must have logged in once, so we know them.
+rooms.post('/:id/members', async (c) => {
+  const roomId = c.req.param('id')
+  const { email } = await c.req.json()
+  if (typeof email !== 'string') return c.json({ error: 'Member needs an email' }, 400)
+  const profile = await findProfileByEmail(email.trim().toLowerCase())
+  if (!profile) return c.json({ error: 'Nobody with this email has logged in yet' }, 404)
+  if (!(await addMember(roomId, profile.id))) return c.json({ error: 'Already a member' }, 409)
+  const member = (await getRoom(roomId))!.members.find(m => m.id === profile.id)
+  return c.json(member, 201)
+})
+
+rooms.get('/:id', async (c) => {
+  const room = await getRoom(c.req.param('id'))
+  if (!room) return c.json({ error: 'Room not found' }, 404)
+  return c.json(room)
+})
+
+rooms.patch('/:id', async (c) => {
+  const { name } = await c.req.json()
+  if (typeof name !== 'string' || !name.trim()) return c.json({ error: 'Room needs a name' }, 400)
+  if (!(await renameRoom(c.req.param('id'), name.trim()))) return c.json({ error: 'Room not found' }, 404)
+  return c.json(await getRoom(c.req.param('id')))
+})
+
+rooms.delete('/:id', async (c) => {
+  if (!(await deleteRoom(c.req.param('id')))) return c.json({ error: 'Room not found' }, 404)
+  return c.body(null, 204)
+})

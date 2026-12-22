@@ -1,49 +1,44 @@
 import type { Context } from 'hono'
 import type { WSContext, WSEvents } from 'hono/ws'
 import type { Env } from './middleware.js'
-import { type BoardObject, deleteObject, insertObject, type Member, updateObject } from './storage.js'
+import { listNotes, listTracks, setStep } from './storage/music.js'
+import { getRoom, type Member, saveBpm } from './storage/rooms.js'
 
-// What travels over the WebSocket. Every change is a small command, not the whole board.
-// create, update and delete are stored; cursor, viewport and select only exist while someone is there.
-// viewport: the canvas point in the middle of the window and the zoom, so others can follow.
-type Viewport = { x: number; y: number; scale: number }
+// What travels over the WebSocket. Every change is a small command, not the whole room.
+// step-set and bpm are stored; hover only exists while someone is there.
+type Hover = { trackId: string; start: number } | null
 type Command =
-  | { type: 'create'; object: BoardObject }
-  | { type: 'update'; id: string; changes: Record<string, unknown> }
-  | { type: 'delete'; id: string }
-  | { type: 'cursor'; x: number; y: number }
-  | { type: 'cursor-hide' }
-  | ({ type: 'viewport' } & Viewport)
-  | { type: 'select'; id: string | null }
+  | { type: 'step-set'; trackId: string; start: number; on: boolean }
+  | { type: 'bpm'; bpm: number }
+  | { type: 'hover'; hover: Hover }
 
-// One room per board: everyone who has the board open right now.
 // Every browser window is its own connection, with its own id.
-// The server remembers the last viewport and selection, so whoever joins later sees them right away.
-type Connection = { id: string; user: Member; viewport?: Viewport; selectedId?: string | null }
-const rooms = new Map<string, Map<WSContext, Connection>>()
+type Connection = { id: string; user: Member; colorIndex: number; hover: Hover }
+// Everyone who has one room open right now, plus what the server has to know to check their commands:
+// the length of every track, and the tempo that may not be stored yet.
+type LiveRoom = { connections: Map<WSContext, Connection>; steps: Map<string, number>; bpm?: number }
+const liveRooms = new Map<string, LiveRoom>()
+
+const MIN_BPM = 40
+const MAX_BPM = 240
+// The tempo is stored only once nobody changed it for SAVE_DELAY; dragging a slider sends many values.
+const SAVE_DELAY = 300
+const bpmTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
 // What the others get to know about a connection.
-function toPeer({ id, user, viewport, selectedId }: Connection) {
-  return { connectionId: id, name: user.name, avatarUrl: user.avatarUrl, viewport, selectedId }
+function toPeer({ id, user, colorIndex, hover }: Connection) {
+  return { connectionId: id, userId: user.id, name: user.name, avatarUrl: user.avatarUrl, colorIndex, hover }
 }
 
-// Who is on a board right now, each person once, even with several windows open. For the overview.
-export function liveMembers(boardId: string): Member[] {
-  const users = [...(rooms.get(boardId)?.values() ?? [])].map(connection => connection.user)
+// Who is in a room right now, each person once, even with several windows open. For the overview.
+export function liveMembers(roomId: string): Member[] {
+  const users = [...(liveRooms.get(roomId)?.connections.values() ?? [])].map(connection => connection.user)
   return [...new Map(users.map(user => [user.id, user])).values()]
 }
 
-// Only these fields may be changed, otherwise an update with "board_id" would move the object.
-const EDITABLE = ['x', 'y', 'width', 'height', 'text', 'fontSize', 'bold', 'color']
-
-// Changes are passed on right away, but only stored once nothing changed for SAVE_DELAY.
-// Dragging sends a command per mouse movement; the database only sees the end result.
-const SAVE_DELAY = 300
-const pendingSaves = new Map<string, { changes: Record<string, unknown>; timer: ReturnType<typeof setTimeout> }>()
-
 // Sends to everyone in the room except the sender, who has already applied the change.
-function broadcast(boardId: string, sender: WSContext, message: object) {
-  for (const socket of rooms.get(boardId)?.keys() ?? []) {
+function broadcast(room: LiveRoom, sender: WSContext, message: object) {
+  for (const socket of room.connections.keys()) {
     if (socket !== sender) socket.send(JSON.stringify(message))
   }
 }
@@ -53,77 +48,85 @@ function logError(error: unknown) {
   console.error('Saving failed:', error)
 }
 
-function scheduleSave(boardId: string, id: string, changes: Record<string, unknown>) {
-  const pending = pendingSaves.get(id)
-  clearTimeout(pending?.timer)
-  const merged = { ...pending?.changes, ...changes }
-  const timer = setTimeout(() => {
-    pendingSaves.delete(id)
-    updateObject(boardId, id, merged).catch(logError)
-  }, SAVE_DELAY)
-  pendingSaves.set(id, { changes: merged, timer })
+// Saves of the same step run one after the other: on, off, on in quick succession must end as "on".
+const saveQueues = new Map<string, Promise<void>>()
+function queueSave(key: string, save: () => Promise<void>) {
+  const next = (saveQueues.get(key) ?? Promise.resolve()).then(save).catch(logError)
+  saveQueues.set(key, next)
+  next.then(() => saveQueues.get(key) === next && saveQueues.delete(key))
 }
 
-function handle(boardId: string, socket: WSContext, connection: Connection, command: Command) {
-  if (command.type === 'create' && typeof command.object?.id === 'string') {
-    broadcast(boardId, socket, command)
-    insertObject(boardId, command.object).catch(logError)
+function handle(roomId: string, room: LiveRoom, socket: WSContext, connection: Connection, command: Command) {
+  if (command.type === 'step-set') {
+    const { trackId, start, on } = command
+    const steps = room.steps.get(trackId)
+    // Only tracks of this room, and only steps the track has.
+    if (steps === undefined || !Number.isInteger(start) || start < 0 || start >= steps || typeof on !== 'boolean') return
+    broadcast(room, socket, { type: 'step-set', trackId, start, on, userId: connection.user.id })
+    queueSave(`${trackId}:${start}`, () => setStep(trackId, start, on))
   }
-  if (command.type === 'update' && typeof command.id === 'string') {
-    const changes = Object.fromEntries(Object.entries(command.changes ?? {}).filter(([key]) => EDITABLE.includes(key)))
-    broadcast(boardId, socket, { type: 'update', id: command.id, changes })
-    scheduleSave(boardId, command.id, changes)
+  if (command.type === 'bpm' && Number.isFinite(command.bpm)) {
+    const bpm = Math.round(Math.min(MAX_BPM, Math.max(MIN_BPM, command.bpm)))
+    room.bpm = bpm
+    broadcast(room, socket, { type: 'bpm', bpm, userId: connection.user.id })
+    clearTimeout(bpmTimers.get(roomId))
+    bpmTimers.set(roomId, setTimeout(() => {
+      bpmTimers.delete(roomId)
+      saveBpm(roomId, bpm).catch(logError)
+    }, SAVE_DELAY))
   }
-  if (command.type === 'delete' && typeof command.id === 'string') {
-    clearTimeout(pendingSaves.get(command.id)?.timer)
-    pendingSaves.delete(command.id)
-    broadcast(boardId, socket, command)
-    deleteObject(boardId, command.id).catch(logError)
+  // Not stored at all: the others only need to know where someone is pointing right now.
+  if (command.type === 'hover') {
+    connection.hover = command.hover ?? null
+    broadcast(room, socket, { type: 'hover', connectionId: connection.id, hover: connection.hover })
   }
-  // Not stored at all: the others only need to know where the pointer is right now.
-  if (command.type === 'cursor') {
-    broadcast(boardId, socket, { type: 'cursor', connectionId: connection.id, x: command.x, y: command.y })
-  }
-  // The pointer left the window; the next movement brings it back.
-  if (command.type === 'cursor-hide') broadcast(boardId, socket, { type: 'cursor-hide', connectionId: connection.id })
-  if (command.type === 'viewport') {
-    connection.viewport = { x: command.x, y: command.y, scale: command.scale }
-    broadcast(boardId, socket, { type: 'viewport', connectionId: connection.id, ...connection.viewport })
-  }
-  if (command.type === 'select') {
-    connection.selectedId = command.id
-    broadcast(boardId, socket, { type: 'select', connectionId: connection.id, id: command.id })
-  }
+}
+
+// Everything the newcomer needs in one message: the room, its tracks and notes, and who is there.
+// Sent over the live connection itself, so nothing can change between loading and connecting,
+// and a reconnect gets the full state again.
+async function sendSnapshot(roomId: string, room: LiveRoom, socket: WSContext, connection: Connection) {
+  const [stored, tracks] = await Promise.all([getRoom(roomId), listTracks(roomId)])
+  const notes = await listNotes(tracks.map(track => track.id))
+  for (const track of tracks) room.steps.set(track.id, track.steps)
+  connection.colorIndex = stored?.members.find(member => member.id === connection.user.id)?.colorIndex ?? 0
+  const peers = [...room.connections.values()].filter(other => other !== connection).map(toPeer)
+  const bpm = room.bpm ?? stored?.bpm
+  socket.send(JSON.stringify({ type: 'snapshot', room: { ...stored, bpm }, tracks, notes, peers, connectionId: connection.id }))
+  broadcast(room, socket, { type: 'join', ...toPeer(connection) })
 }
 
 // Runs once per connection. Login and membership were already checked by the middleware,
 // because opening a WebSocket starts as a normal HTTP request (the handshake).
 export function liveConnection(c: Context<Env>): WSEvents {
-  const boardId = c.req.param('id')!
-  const connection: Connection = { id: crypto.randomUUID(), user: c.get('user') }
+  const roomId = c.req.param('id')!
+  const connection: Connection = { id: crypto.randomUUID(), user: c.get('user'), colorIndex: 0, hover: null }
   return {
-    // The newcomer learns who is already there; everyone else learns about the newcomer.
     onOpen(_event, socket) {
-      if (!rooms.has(boardId)) rooms.set(boardId, new Map())
-      const room = rooms.get(boardId)!
-      socket.send(JSON.stringify({ type: 'presence', peers: [...room.values()].map(toPeer) }))
-      room.set(socket, connection)
-      broadcast(boardId, socket, { type: 'join', ...toPeer(connection) })
+      if (!liveRooms.has(roomId)) liveRooms.set(roomId, { connections: new Map(), steps: new Map() })
+      const room = liveRooms.get(roomId)!
+      room.connections.set(socket, connection)
+      sendSnapshot(roomId, room, socket, connection).catch((error) => {
+        console.error('Snapshot failed:', error)
+        socket.close(1011, 'Snapshot failed')
+      })
     },
     onMessage(event, socket) {
+      const room = liveRooms.get(roomId)
+      if (!room) return
       try {
-        handle(boardId, socket, connection, JSON.parse(String(event.data)))
+        handle(roomId, room, socket, connection, JSON.parse(String(event.data)))
       }
       catch (error) {
         console.error('Invalid message:', error)
       }
     },
-    // Whoever leaves takes their cursor and their place in the list along.
+    // Whoever leaves takes their place in the list along. The last one out closes the room.
     onClose(_event, socket) {
-      const room = rooms.get(boardId)
-      room?.delete(socket)
-      if (room?.size === 0) rooms.delete(boardId)
-      else broadcast(boardId, socket, { type: 'leave', connectionId: connection.id })
+      const room = liveRooms.get(roomId)
+      room?.connections.delete(socket)
+      if (room?.connections.size === 0) liveRooms.delete(roomId)
+      else if (room) broadcast(room, socket, { type: 'leave', connectionId: connection.id })
     },
   }
 }

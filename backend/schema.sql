@@ -1,57 +1,73 @@
--- The complete database schema of this state of the course.
--- Running it RESETS the database: every board and object is deleted.
+-- The complete database schema of Cyphr.
+-- Running it RESETS the database: every room, track and note is deleted (profiles stay).
 -- Run it in the Supabase SQL Editor, or ask Claude to run it through the Supabase MCP.
 
+-- Left over from the Miro clone this project started from.
 drop table if exists board_members;
-drop table if exists profiles;
 drop table if exists objects;
 drop table if exists boards;
 
-create table boards (
-  id         text primary key,
-  name       text not null,
-  created_at timestamptz not null default now()
-);
-
--- One table for every variant: columns a variant does not have stay empty (null).
-create table objects (
-  id         text primary key,
-  board_id   text not null references boards(id) on delete cascade,
-  type       text not null,
-  x          integer not null,
-  y          integer not null,
-  width      integer not null,
-  height     integer not null,
-  text       text,
-  font_size  integer,
-  bold       boolean,
-  color      text,
-  created_at timestamptz not null default now()
-);
+drop table if exists notes;
+drop table if exists tracks;
+drop table if exists room_members;
+drop table if exists rooms;
 
 -- Everyone who has logged in once. Supabase keeps the login itself in auth.users;
 -- this table holds what the app shows, and lets us find people by email.
-create table profiles (
+create table if not exists profiles (
   id         uuid primary key references auth.users(id) on delete cascade,
   email      text not null unique,
   name       text not null,
   avatar_url text
 );
 
--- n:m: a board has many members, a user is member of many boards.
-create table board_members (
-  board_id text not null references boards(id) on delete cascade,
-  user_id  uuid not null references profiles(id) on delete cascade,
-  primary key (board_id, user_id)
+-- A shared session. The tempo belongs to the whole room.
+create table rooms (
+  id         text primary key,
+  name       text not null,
+  bpm        integer not null default 100,
+  created_at timestamptz not null default now()
+);
+
+-- n:m: a room has many members, a user is member of many rooms.
+-- color_index is handed out once on joining and never changes, so a person keeps their color.
+create table room_members (
+  room_id     text not null references rooms(id) on delete cascade,
+  user_id     uuid not null references profiles(id) on delete cascade,
+  color_index integer not null,
+  primary key (room_id, user_id),
+  unique (room_id, color_index)
+);
+
+-- One instrument line. steps is its own length (polymeter). owner_id: null = free.
+create table tracks (
+  id       text primary key,
+  room_id  text not null references rooms(id) on delete cascade,
+  name     text not null,
+  sound    text not null,
+  steps    integer not null default 16,
+  position integer not null,
+  owner_id uuid references profiles(id) on delete set null
+);
+
+-- A note is identified by where it sits: two people setting the same step create one note.
+create table notes (
+  track_id text not null references tracks(id) on delete cascade,
+  start    integer not null,
+  pitch    integer not null default 60,
+  length   integer not null default 1,
+  velocity integer not null default 100,
+  primary key (track_id, start, pitch)
 );
 
 -- Only the backend (with the secret key) may read and write. Without policies,
 -- the Data API gives nothing to anyone holding just the publishable key.
-alter table boards enable row level security;
-alter table objects enable row level security;
 alter table profiles enable row level security;
-alter table board_members enable row level security;
+alter table rooms enable row level security;
+alter table room_members enable row level security;
+alter table tracks enable row level security;
+alter table notes enable row level security;
 
 -- New Supabase projects no longer expose new tables to the Data API by default.
 -- Only the backend (secret key = service_role) gets access; anon and authenticated get none.
-grant select, insert, update, delete on boards, objects, profiles, board_members to service_role;
+grant select, insert, update, delete on profiles, rooms, room_members, tracks, notes to service_role;

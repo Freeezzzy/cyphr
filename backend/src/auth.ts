@@ -2,7 +2,7 @@ import { createClient, type Session, type User } from '@supabase/supabase-js'
 import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
-import { saveProfile } from './storage.js'
+import { saveProfile } from './storage/rooms.js'
 
 const BACKEND_URL = 'http://localhost:3001'
 export const FRONTEND_URL = process.env.FRONTEND_URL ?? 'http://localhost:3000'

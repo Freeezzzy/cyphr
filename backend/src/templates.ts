@@ -1,0 +1,103 @@
+// Drum styles a new room can start from. Each one brings its tracks, a basic pattern and a tempo.
+// A step is a sixteenth note; notes lists the steps (counted from 0) that are set.
+// A track shorter than 16 steps loops on its own (polymeter): it lands on the one again later.
+export type Sound = 'kick' | 'snare' | 'clap' | 'hat' | 'openhat' | 'rim' | 'bass'
+export type TemplateTrack = { name: string; sound: Sound; steps: number; notes: number[] }
+export type Template = { id: string; name: string; bpm: number; tracks: TemplateTrack[] }
+
+const EIGHTHS = [0, 2, 4, 6, 8, 10, 12, 14]
+const SIXTEENTHS = [...Array(16).keys()]
+const BACKBEAT = [4, 12]
+
+export const TEMPLATES: Template[] = [
+  {
+    id: 'empty',
+    name: 'Leer',
+    bpm: 100,
+    tracks: [
+      { name: 'Kick', sound: 'kick', steps: 16, notes: [] },
+      { name: 'Snare', sound: 'snare', steps: 16, notes: [] },
+      { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: [] },
+    ],
+  },
+  {
+    id: 'hiphop',
+    name: 'Hip-Hop',
+    bpm: 90,
+    tracks: [
+      { name: 'Kick', sound: 'kick', steps: 16, notes: [0, 7, 10] },
+      { name: 'Snare', sound: 'snare', steps: 16, notes: BACKBEAT },
+      { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: EIGHTHS },
+      { name: 'Open Hat', sound: 'openhat', steps: 16, notes: [14] },
+    ],
+  },
+  {
+    id: 'trap',
+    name: 'Trap',
+    bpm: 140,
+    tracks: [
+      { name: 'Kick', sound: 'kick', steps: 16, notes: [0, 10] },
+      { name: '808', sound: 'bass', steps: 16, notes: [0, 7, 10] },
+      { name: 'Clap', sound: 'clap', steps: 16, notes: [8] },
+      { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: SIXTEENTHS },
+    ],
+  },
+  {
+    id: 'reggae',
+    name: 'Reggae',
+    bpm: 76,
+    tracks: [
+      { name: 'Kick', sound: 'kick', steps: 16, notes: [8] },
+      { name: 'Rim', sound: 'rim', steps: 16, notes: [8] },
+      { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: EIGHTHS },
+      { name: 'Open Hat', sound: 'openhat', steps: 16, notes: [6, 14] },
+    ],
+  },
+  {
+    id: 'bounce',
+    name: 'Bounce',
+    bpm: 100,
+    tracks: [
+      { name: 'Kick', sound: 'kick', steps: 16, notes: [0, 3, 6, 10] },
+      { name: 'Clap', sound: 'clap', steps: 16, notes: BACKBEAT },
+      { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: EIGHTHS },
+      { name: 'Perc', sound: 'rim', steps: 12, notes: [0, 3, 7] },
+    ],
+  },
+  {
+    id: 'pop',
+    name: 'Pop',
+    bpm: 110,
+    tracks: [
+      { name: 'Kick', sound: 'kick', steps: 16, notes: [0, 6, 8] },
+      { name: 'Clap', sound: 'clap', steps: 16, notes: BACKBEAT },
+      { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: EIGHTHS },
+      { name: 'Open Hat', sound: 'openhat', steps: 16, notes: [14] },
+    ],
+  },
+  {
+    id: 'rock',
+    name: 'Rock',
+    bpm: 120,
+    tracks: [
+      { name: 'Kick', sound: 'kick', steps: 16, notes: [0, 8, 10] },
+      { name: 'Snare', sound: 'snare', steps: 16, notes: BACKBEAT },
+      { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: EIGHTHS },
+    ],
+  },
+  {
+    id: 'house',
+    name: 'House',
+    bpm: 124,
+    tracks: [
+      { name: 'Kick', sound: 'kick', steps: 16, notes: [0, 4, 8, 12] },
+      { name: 'Clap', sound: 'clap', steps: 16, notes: BACKBEAT },
+      { name: 'Open Hat', sound: 'openhat', steps: 16, notes: [2, 6, 10, 14] },
+      { name: 'Perc', sound: 'rim', steps: 12, notes: [2, 5, 9] },
+    ],
+  },
+]
+
+export function findTemplate(id: string) {
+  return TEMPLATES.find(template => template.id === id)
+}
