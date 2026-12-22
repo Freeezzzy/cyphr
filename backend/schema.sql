@@ -51,3 +51,7 @@ alter table boards enable row level security;
 alter table objects enable row level security;
 alter table profiles enable row level security;
 alter table board_members enable row level security;
+
+-- New Supabase projects no longer expose new tables to the Data API by default.
+-- Only the backend (secret key = service_role) gets access; anon and authenticated get none.
+grant select, insert, update, delete on boards, objects, profiles, board_members to service_role;
