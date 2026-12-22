@@ -1,18 +1,19 @@
 import type { Template } from '../templates.js'
 import { check, checkList, supabase } from './client.js'
 
-// ownerId: who owns the track; missing = free (used from the next stage on).
-export type Track = { id: string; name: string; sound: string; steps: number; position: number; ownerId?: string }
+// ownerId: who owns the track; missing = free. locked: only the owner may change it, the others suggest.
+export type Track = { id: string; name: string; sound: string; steps: number; position: number; ownerId?: string; locked: boolean }
 // A note is identified by its track, its step (start) and its pitch.
 export type Note = { trackId: string; start: number; pitch: number; length: number; velocity: number }
 
-type TrackRow = { id: string; name: string; sound: string; steps: number; position: number; owner_id: string | null }
+export type TrackRow = { id: string; name: string; sound: string; steps: number; position: number; owner_id: string | null; locked: boolean }
 type NoteRow = { track_id: string; start: number; pitch: number; length: number; velocity: number }
 
-const DEFAULT_PITCH = 60
+export const DEFAULT_PITCH = 60
+export const TRACK_COLUMNS = 'id, name, sound, steps, position, owner_id, locked'
 
-function toTrack(row: TrackRow): Track {
-  return { id: row.id, name: row.name, sound: row.sound, steps: row.steps, position: row.position, ownerId: row.owner_id ?? undefined }
+export function toTrack(row: TrackRow): Track {
+  return { id: row.id, name: row.name, sound: row.sound, steps: row.steps, position: row.position, ownerId: row.owner_id ?? undefined, locked: row.locked }
 }
 
 function toNote(row: NoteRow): Note {
@@ -20,7 +21,7 @@ function toNote(row: NoteRow): Note {
 }
 
 export async function listTracks(roomId: string) {
-  const rows = checkList(await supabase.from('tracks').select('id, name, sound, steps, position, owner_id').eq('room_id', roomId).order('position'))
+  const rows = checkList(await supabase.from('tracks').select(TRACK_COLUMNS).eq('room_id', roomId).order('position'))
   return rows.map(toTrack)
 }
 

@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { liveMembers } from './live.js'
+import { liveMembers } from './live/state.js'
 import { type Env, requireRoomMember } from './middleware.js'
 import { insertTemplate } from './storage/music.js'
 import { addMember, deleteRoom, findProfileByEmail, getRoom, insertRoom, listRooms, renameRoom } from './storage/rooms.js'
