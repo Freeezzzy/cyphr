@@ -10,12 +10,13 @@ export type SchedulerTrack = { id: string; sound: string; steps: number }
 export type SchedulerState = {
   bpm: number
   tracks: readonly SchedulerTrack[]
-  // Is there a note on this step of this track? Asked anew every step, so changes are heard right away.
-  velocityAt: (trackId: string, step: number) => number | undefined
+  // The notes on this step of this track (one for a drum, a chord for a melodic track).
+  // Asked anew every step, so changes are heard right away.
+  notesAt: (track: SchedulerTrack, step: number) => { pitch: number; velocity: number }[]
   muted: (trackId: string) => boolean
 }
 
-export function createScheduler(ctx: AudioContext, play: (track: SchedulerTrack, time: number, velocity: number) => void, state: () => SchedulerState) {
+export function createScheduler(ctx: AudioContext, play: (track: SchedulerTrack, time: number, velocity: number, pitch: number) => void, state: () => SchedulerState) {
   let timer: ReturnType<typeof setInterval> | undefined
   let nextStep = 0
   let nextTime = 0
@@ -28,10 +29,10 @@ export function createScheduler(ctx: AudioContext, play: (track: SchedulerTrack,
 
   function book() {
     while (nextTime < ctx.currentTime + LOOKAHEAD) {
-      const { tracks, velocityAt, muted } = state()
+      const { tracks, notesAt, muted } = state()
       for (const track of tracks) {
-        const velocity = velocityAt(track.id, nextStep % track.steps)
-        if (velocity !== undefined && !muted(track.id)) play(track, nextTime, velocity)
+        if (muted(track.id)) continue
+        for (const note of notesAt(track, nextStep % track.steps)) play(track, nextTime, note.velocity, note.pitch)
       }
       booked.push({ step: nextStep, time: nextTime })
       nextStep++

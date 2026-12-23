@@ -1,10 +1,11 @@
 import type { LiveMessage } from '~/types/live'
+import { loadPiano } from '~/audio/instruments'
 import { loadSample } from '~/audio/samples'
 import type { Room, Suggestion, Track, UploadedSound } from '~/types/room'
 
-// The key of a step in the notes and suggestions state.
-export function stepKey(trackId: string, start: number) {
-  return `${trackId}:${start}`
+// The key of a note in the notes and suggestions state. Drums always sit on DEFAULT_PITCH.
+export function stepKey(trackId: string, start: number, pitch = DEFAULT_PITCH) {
+  return `${trackId}:${start}:${pitch}`
 }
 
 function without<T>(record: Record<string, T>, keep: (key: string, value: T) => boolean) {
@@ -27,18 +28,24 @@ export function useRoom() {
   const presence = usePresence()
 
   function receive(message: LiveMessage) {
+    handle(message)
+    // The piano loads in the background as soon as the room has one.
+    if (tracks.value.some(track => track.sound === 'piano')) loadPiano()
+  }
+
+  function handle(message: LiveMessage) {
     switch (message.type) {
       case 'snapshot':
         room.value = message.room
         tracks.value = message.tracks
-        notes.value = Object.fromEntries(message.notes.map(note => [stepKey(note.trackId, note.start), note.velocity]))
-        suggestions.value = Object.fromEntries(message.suggestions.map(s => [stepKey(s.trackId, s.start), s]))
+        notes.value = Object.fromEntries(message.notes.map(note => [stepKey(note.trackId, note.start, note.pitch), note.velocity]))
+        suggestions.value = Object.fromEntries(message.suggestions.map(s => [stepKey(s.trackId, s.start, s.pitch), s]))
         presence.reset(message.peers)
         sounds.value = []
         message.sounds.forEach(addSound)
         loaded.value = true
         break
-      case 'step-set': return applyStep(message.trackId, message.start, message.on)
+      case 'step-set': return applyStep(message.trackId, message.start, message.on, message.pitch)
       case 'bpm':
         if (room.value) room.value = { ...room.value, bpm: message.bpm }
         break
@@ -51,10 +58,10 @@ export function useRoom() {
         if (!message.track.ownerId) suggestions.value = without(suggestions.value, (_, s) => s.trackId !== message.track.id)
         break
       case 'sound': return addSound(message.sound)
-      case 'suggestion': return applySuggestion(message.trackId, message.start, message.suggestion)
+      case 'suggestion': return applySuggestion(message.trackId, message.start, message.pitch, message.suggestion)
       case 'resolved':
         suggestions.value = without(suggestions.value, (_, s) => s.trackId !== message.trackId)
-        if (message.accept) for (const s of message.suggestions) applyStep(s.trackId, s.start, s.wanted)
+        if (message.accept) for (const s of message.suggestions) applyStep(s.trackId, s.start, s.wanted, s.pitch)
         break
       case 'hover':
       case 'join':
@@ -82,19 +89,19 @@ export function useRoom() {
     presence.reset([])
   }
 
-  function applyStep(trackId: string, start: number, on: boolean) {
-    const key = stepKey(trackId, start)
+  function applyStep(trackId: string, start: number, on: boolean, pitch = DEFAULT_PITCH) {
+    const key = stepKey(trackId, start, pitch)
     notes.value = on ? { ...notes.value, [key]: 100 } : without(notes.value, k => k !== key)
   }
 
-  function applySuggestion(trackId: string, start: number, suggestion: Suggestion | null) {
-    const key = stepKey(trackId, start)
+  function applySuggestion(trackId: string, start: number, pitch: number, suggestion: Suggestion | null) {
+    const key = stepKey(trackId, start, pitch)
     suggestions.value = suggestion ? { ...suggestions.value, [key]: suggestion } : without(suggestions.value, k => k !== key)
   }
 
-  function setStep(trackId: string, start: number, on: boolean) {
-    applyStep(trackId, start, on)
-    live.send({ type: 'step-set', trackId, start, on })
+  function setStep(trackId: string, start: number, on: boolean, pitch = DEFAULT_PITCH) {
+    applyStep(trackId, start, on, pitch)
+    live.send({ type: 'step-set', trackId, start, pitch, on })
   }
 
   // Every client loads every sound of the room in the background, so it is ready when a track uses it.

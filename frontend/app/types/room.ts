@@ -36,6 +36,7 @@ export interface Track {
 export interface Suggestion {
   trackId: string
   start: number
+  pitch: number
   wanted: boolean
   userId: string
 }

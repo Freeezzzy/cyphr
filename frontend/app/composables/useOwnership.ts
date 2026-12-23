@@ -20,15 +20,15 @@ export function useOwnership() {
     return track.locked && !isMine(track)
   }
 
-  function pressStep(track: Track, start: number) {
-    const key = stepKey(track.id, start)
+  function pressStep(track: Track, start: number, pitch = DEFAULT_PITCH) {
+    const key = stepKey(track.id, start, pitch)
     const on = notes.value[key] !== undefined
-    if (!suggests(track)) return setStep(track.id, start, !on)
+    if (!suggests(track)) return setStep(track.id, start, !on, pitch)
     // A second click on my own suggestion takes it back; otherwise I suggest the opposite of what is there.
     const mine = suggestions.value[key]?.userId === user.value?.id
-    const suggestion = mine ? null : { trackId: track.id, start, wanted: !on, userId: user.value!.id }
-    applySuggestion(track.id, start, suggestion)
-    send({ type: 'suggest', trackId: track.id, start, wanted: suggestion?.wanted ?? null })
+    const suggestion = mine ? null : { trackId: track.id, start, pitch, wanted: !on, userId: user.value!.id }
+    applySuggestion(track.id, start, pitch, suggestion)
+    send({ type: 'suggest', trackId: track.id, start, pitch, wanted: suggestion?.wanted ?? null })
   }
 
   // Not applied here: the server decides (two people could claim the same track) and tells everyone.

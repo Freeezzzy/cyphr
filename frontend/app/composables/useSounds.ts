@@ -11,7 +11,28 @@ export const STOCK_SOUNDS = [
   { id: 'openhat', name: 'Open Hat' },
   { id: 'rim', name: 'Rimshot' },
   { id: 'bass', name: '808 Bass' },
+  { id: 'piano', name: 'Piano', melodic: true },
+  { id: 'lead', name: 'Synth Lead', melodic: true },
+  { id: 'pad', name: 'Synth Pad', melodic: true },
 ]
+
+// MIDI pitch 60 is middle C (C4). Drums always play on it; melodic sounds play any pitch.
+export const DEFAULT_PITCH = 60
+
+const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'H']
+
+// German note names, as on a piano at school: 60 = C4, 61 = C♯4, … 71 = H4.
+export function noteName(pitch: number) {
+  return `${NOTE_NAMES[pitch % 12]}${Math.floor(pitch / 12) - 1}`
+}
+
+export function isBlackKey(pitch: number) {
+  return NOTE_NAMES[pitch % 12]!.includes('♯')
+}
+
+export function isMelodic(sound: string) {
+  return STOCK_SOUNDS.some(stock => stock.id === sound && stock.melodic)
+}
 
 // 50 MB is the most Supabase takes per file. The length is about memory: every person in the room
 // keeps every sound decoded, about 23 MB per minute.

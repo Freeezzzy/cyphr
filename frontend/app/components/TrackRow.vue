@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { Volume2 as SoundIcon, VolumeX as MutedIcon } from '@lucide/vue'
+import { ChevronDown as OpenIcon, Volume2 as SoundIcon, VolumeX as MutedIcon } from '@lucide/vue'
 import type { Peer } from '~/types/live'
 import type { Track } from '~/types/room'
 
 // One instrument line: its head (owner, name with personal mute, who is pointing here)
-// and its steps, in groups of four (one beat each).
+// and its steps, in groups of four (one beat each). A melodic track shows its steps folded
+// (lit = any note) and opens its piano roll below.
 const props = defineProps<{ track: Track; focusedStep: number | null; hovers: Record<number, Peer> }>()
 const emit = defineEmits<{ focus: [start: number] }>()
+
+const roll = useRoll()
+const melodic = computed(() => isMelodic(props.track.sound))
+const rollOpen = computed(() => !!roll.open.value[props.track.id])
 
 const { muted, toggleMute } = useTransport()
 const { soundName } = useSounds()
@@ -43,6 +48,15 @@ const pointing = computed(() => [...new Map(Object.values(props.hovers).map(peer
         <MutedIcon v-if="isMuted" class="size-4 shrink-0 text-text-muted" aria-hidden="true" />
         <SoundIcon v-else class="hidden size-4 shrink-0 text-text-muted opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 sm:block" aria-hidden="true" />
       </button>
+      <button
+        v-if="melodic"
+        class="flex size-8 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-raised hover:text-text"
+        :aria-expanded="rollOpen"
+        :aria-label="`Pianoroll ${track.name} ${rollOpen ? 'schließen' : 'öffnen'}`"
+        @click="roll.toggle(track.id)"
+      >
+        <OpenIcon class="size-4 transition-transform duration-200 ease-out" :class="rollOpen && 'rotate-180'" aria-hidden="true" />
+      </button>
       <div class="hidden w-5 -space-x-2 sm:flex" aria-hidden="true">
         <PersonBadge v-for="peer in pointing" :key="peer.userId" :name="peer.name" :color-index="peer.colorIndex" class="size-5! text-[10px]" />
       </div>
@@ -50,7 +64,15 @@ const pointing = computed(() => [...new Map(Object.values(props.hovers).map(peer
     <div class="flex gap-4">
       <div v-for="(group, g) in groups" :key="g" class="flex gap-1">
         <div v-for="start in group" :key="start" role="gridcell">
-          <StepButton :track="track" :start="start" :focused="focusedStep === start" :hover="hovers[start]" @focus="emit('focus', start)" />
+          <StepButton
+            :track="track"
+            :start="start"
+            :summary="melodic"
+            :focused="focusedStep === start"
+            :hover="hovers[start]"
+            @focus="emit('focus', start)"
+            @expand="roll.show(track.id)"
+          />
         </div>
       </div>
     </div>

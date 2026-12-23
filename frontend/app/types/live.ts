@@ -6,12 +6,12 @@ export type Hover = { trackId: string; start: number } | null
 // Every change in the room is a small command. The same commands go to the server
 // and from there to everyone else who has the room open.
 export type RoomCommand =
-  | { type: 'step-set'; trackId: string; start: number; on: boolean }
+  | { type: 'step-set'; trackId: string; start: number; pitch: number; on: boolean }
   | { type: 'bpm'; bpm: number }
   | { type: 'hover'; hover: Hover }
   | { type: 'claim' | 'release'; trackId: string }
   | { type: 'lock'; trackId: string; locked: boolean }
-  | { type: 'suggest'; trackId: string; start: number; wanted: boolean | null }
+  | { type: 'suggest'; trackId: string; start: number; pitch: number; wanted: boolean | null }
   | { type: 'resolve'; trackId: string; accept: boolean }
   | { type: 'propose-play' | 'cancel-proposal' | 'stop-global' }
   | { type: 'object'; proposalId: string }
@@ -39,13 +39,13 @@ export type LiveMessage =
   | { type: 'snapshot'; room: Room; tracks: Track[]; notes: Note[]; suggestions: Suggestion[]; sounds: UploadedSound[]; peers: Peer[]; connectionId: string; proposal: Proposal | null; global: GlobalPlay | null }
   // Decided by the server, applied by everyone (the sender too): who owns a track, is it locked.
   | { type: 'track'; track: Track }
-  | { type: 'suggestion'; trackId: string; start: number; suggestion: Suggestion | null }
+  | { type: 'suggestion'; trackId: string; start: number; pitch: number; suggestion: Suggestion | null }
   | { type: 'resolved'; trackId: string; accept: boolean; suggestions: Suggestion[] }
   | { type: 'proposal'; proposal: Proposal | null; outcome?: 'started' | 'rejected' | 'cancelled' }
   | { type: 'global'; play: GlobalPlay | null; userId?: string }
   | { type: 'time'; sent: number; server: number }
   | { type: 'sound'; sound: UploadedSound }
-  | { type: 'step-set'; trackId: string; start: number; on: boolean; userId: string }
+  | { type: 'step-set'; trackId: string; start: number; pitch: number; on: boolean; userId: string }
   | { type: 'bpm'; bpm: number; userId: string }
   | { type: 'hover'; connectionId: string; hover: Hover }
   | ({ type: 'join' } & Peer)

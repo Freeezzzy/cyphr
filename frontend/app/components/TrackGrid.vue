@@ -14,7 +14,10 @@ const MAX_TRACKS = 16
 const rulerBeats = computed(() => Math.ceil(Math.max(16, ...tracks.value.map(track => track.steps)) / 4))
 const { peers, sendHover } = usePresence()
 
-const focus = ref({ row: 0, step: 0 })
+// Which pad can be reached with Tab. A lane is a track, or one pitch of an opened piano roll.
+const focusState = ref({ lane: '', step: 0 })
+const focus = computed(() => ({ lane: focusState.value.lane || tracks.value[0]?.id || '', step: focusState.value.step }))
+const { open: rollOpen } = useRoll()
 
 // Where the others point, per track and step. My own windows are not shown.
 const hovers = computed(() => {
@@ -37,15 +40,18 @@ function onClick(event: MouseEvent) {
 
 const MOVES: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
 
+// The lanes are read from the page in their order, so opened piano rolls are simply more lanes.
 function onKeydown(event: KeyboardEvent) {
   const move = MOVES[event.key]
   if (!move) return
   event.preventDefault()
-  const row = Math.min(tracks.value.length - 1, Math.max(0, focus.value.row + move[0]))
-  const steps = tracks.value[row]!.steps
+  const grid = event.currentTarget as HTMLElement
+  const lanes = [...new Set([...grid.querySelectorAll<HTMLElement>('[data-lane]')].map(pad => pad.dataset.lane!))]
+  const lane = lanes[Math.min(lanes.length - 1, Math.max(0, lanes.indexOf(focus.value.lane) + move[0]))]!
+  const steps = grid.querySelectorAll(`[data-lane="${lane}"]`).length
   const step = Math.min(steps - 1, Math.max(0, focus.value.step + move[1]))
-  focus.value = { row, step }
-  document.querySelector<HTMLElement>(`[data-track="${tracks.value[row]!.id}"][data-step="${step}"]`)?.focus()
+  focusState.value = { lane, step }
+  grid.querySelector<HTMLElement>(`[data-lane="${lane}"][data-step="${step}"]`)?.focus()
 }
 
 function onPointerOver(event: PointerEvent) {
@@ -82,12 +88,18 @@ function onPointerOver(event: PointerEvent) {
             @pointerover="onPointerOver"
             @pointerleave="sendHover(null)"
           >
-            <template v-for="(track, row) in tracks" :key="track.id">
+            <template v-for="track in tracks" :key="track.id">
               <TrackRow
                 :track="track"
-                :focused-step="focus.row === row ? focus.step : null"
+                :focused-step="focus.lane === track.id ? focus.step : null"
                 :hovers="hovers[track.id] ?? {}"
-                @focus="start => (focus = { row, step: start })"
+                @focus="start => (focusState = { lane: track.id, step: start })"
+              />
+              <PianoRoll
+                v-if="rollOpen[track.id] && isMelodic(track.sound)"
+                :track="track"
+                :focus="focus"
+                @focus="(lane, start) => (focusState = { lane, step: start })"
               />
               <SuggestionBar :track="track" />
             </template>

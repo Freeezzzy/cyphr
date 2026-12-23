@@ -1,4 +1,5 @@
 import { playSound } from '~/audio/drumSynth'
+import { loadPiano, playInstrument } from '~/audio/instruments'
 import { getSample, playSample, stopSamples } from '~/audio/samples'
 import { createScheduler, type SchedulerTrack } from '~/audio/scheduler'
 import type { GlobalPlay } from '~/types/live'
@@ -12,10 +13,15 @@ let scheduler: ReturnType<typeof createScheduler> | null = null
 let frame = 0
 let out: AudioNode | null = null
 
+// Melodic tracks look at these pitches (C1–C8); a drum only at its one pitch.
+const MELODIC_PITCHES = Array.from({ length: 85 }, (_, i) => 24 + i)
+
 // A stock sound by name, or an uploaded one by its id. key: which earlier hit it cuts off.
-function sound(ctx: AudioContext, key: string, soundId: string, time: number, velocity: number) {
+// stepSeconds: how long one step lasts, so held notes follow the tempo.
+function sound(ctx: AudioContext, key: string, soundId: string, time: number, velocity: number, pitch: number, stepSeconds: number) {
   const sample = getSample(soundId)
   if (sample) playSample(ctx, out!, key, sample, time, velocity)
+  else if (isMelodic(soundId)) playInstrument(ctx, out!, soundId, time, velocity, pitch, stepSeconds)
   else playSound(ctx, out!, soundId, time, velocity)
 }
 
@@ -31,20 +37,30 @@ export function useTransport() {
   const blocked = useState('audioBlocked', () => false)
   const clock = useClock()
 
+  function stepSeconds() {
+    return 60 / (room.value?.bpm ?? 100) / 4
+  }
+
   // Browsers only allow sound after a click; the context is created (and unlocked) on the first play.
   function audio() {
     if (!ctx) {
       ctx = new AudioContext()
       out = ctx.createDynamicsCompressor()
       out.connect(ctx.destination)
-      scheduler = createScheduler(ctx, (track: SchedulerTrack, time, velocity) => sound(ctx!, track.id, track.sound, time, velocity), () => ({
+      const play = (track: SchedulerTrack, time: number, velocity: number, pitch: number) =>
+        sound(ctx!, track.id, track.sound, time, velocity, pitch, stepSeconds())
+      scheduler = createScheduler(ctx, play, () => ({
         bpm: room.value?.bpm ?? 100,
         tracks: tracks.value,
-        velocityAt: (trackId, step) => {
-          const key = stepKey(trackId, step)
-          const suggestion = preview.value ? suggestions.value[key] : undefined
-          if (suggestion) return suggestion.wanted ? 100 : undefined
-          return notes.value[key]
+        notesAt: (track, step) => {
+          const found = []
+          for (const pitch of isMelodic(track.sound) ? MELODIC_PITCHES : [DEFAULT_PITCH]) {
+            const key = stepKey(track.id, step, pitch)
+            const suggestion = preview.value ? suggestions.value[key] : undefined
+            const velocity = suggestion ? (suggestion.wanted ? 100 : undefined) : notes.value[key]
+            if (velocity !== undefined) found.push({ pitch, velocity })
+          }
+          return found
         },
         muted: trackId => !!muted.value[trackId],
       }))
@@ -59,7 +75,8 @@ export function useTransport() {
       shown = step
       document.querySelectorAll('[data-now]').forEach(element => element.removeAttribute('data-now'))
       for (const track of tracks.value) {
-        document.querySelector(`[data-track="${track.id}"][data-step="${step % track.steps}"]`)?.setAttribute('data-now', '')
+        // A melodic track lights its column in the piano roll as well.
+        document.querySelectorAll(`[data-track="${track.id}"][data-step="${step % track.steps}"]`).forEach(element => element.setAttribute('data-now', ''))
       }
       // The LED row above the grid runs as long as the longest track.
       const ruler = document.querySelectorAll('[data-ruler-step]').length
@@ -103,7 +120,8 @@ export function useTransport() {
   // Plays one sound once right now, to hear it while choosing.
   async function audition(soundId: string) {
     const { ctx } = audio()
-    if (await unlocked()) sound(ctx, 'audition', soundId, ctx.currentTime, 100)
+    if (soundId === 'piano') await loadPiano()
+    if (await unlocked()) sound(ctx, 'audition', soundId, ctx.currentTime, 100, DEFAULT_PITCH, stepSeconds())
   }
 
   function stop() {
