@@ -12,13 +12,13 @@ import { HIGHEST_PITCH, LOWEST_PITCH, type RollNote, rollId, type useRollEditor 
 const clipboard = ref<RollNote[]>([])
 
 export function useRollKeys(track: Ref<Track | undefined>, editor: ReturnType<typeof useRollEditor>) {
-  const { list, selected, replace, noteAt, lastLength } = editor
+  const { list, selected, replace, noteAt, lastLength, limit } = editor
   const { suggests, pressStep } = useOwnership()
   const cursor = ref({ step: 0, pitch: DEFAULT_PITCH })
   const tool = useRollTool()
 
   const chosen = () => list.value.filter(n => selected.value.has(rollId(n)))
-  const fits = (notes: RollNote[]) => notes.every(n => n.start >= 0 && n.start + n.length <= (track.value?.steps ?? 0) && n.pitch >= LOWEST_PITCH && n.pitch <= HIGHEST_PITCH)
+  const fits = (notes: RollNote[]) => notes.every(n => n.start >= 0 && n.start + n.length <= limit() && n.pitch >= LOWEST_PITCH && n.pitch <= HIGHEST_PITCH)
 
   // Moves the selection; nothing happens if a note would leave the track or the keyboard.
   function shift(steps: number, pitches: number) {
@@ -41,7 +41,7 @@ export function useRollKeys(track: Ref<Track | undefined>, editor: ReturnType<ty
     const note = noteAt(cursor.value)
     if (suggests(t)) return pressStep(t, note?.start ?? cursor.value.step, cursor.value.pitch)
     if (note) return replace([note], [])
-    const length = Math.min(lastLength.value, t.steps - cursor.value.step)
+    const length = Math.min(lastLength.value, limit() - cursor.value.step)
     replace([], [{ ...cursor.value, start: cursor.value.step, length, velocity: DEFAULT_VELOCITY }])
   }
 
@@ -75,7 +75,7 @@ export function useRollKeys(track: Ref<Track | undefined>, editor: ReturnType<ty
     }
     else if (key.startsWith('arrow')) {
       const { step, pitch } = cursor.value
-      const steps = track.value?.steps ?? 1
+      const steps = limit() || 1
       if (key === 'arrowup') cursor.value = { step, pitch: Math.min(HIGHEST_PITCH, pitch + 1) }
       else if (key === 'arrowdown') cursor.value = { step, pitch: Math.max(LOWEST_PITCH, pitch - 1) }
       else cursor.value = { step: Math.min(steps - 1, Math.max(0, step + (key === 'arrowleft' ? -1 : 1))), pitch }

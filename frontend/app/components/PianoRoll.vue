@@ -39,7 +39,7 @@ const focused = ref(false)
 function cellAt(event: PointerEvent) {
   const rect = canvas.value!.getBoundingClientRect()
   const x = event.clientX - rect.left
-  const step = Math.min((track.value?.steps ?? 1) - 1, Math.max(0, Math.floor(x / CELL.value)))
+  const step = Math.min(Math.max(1, editor.limit()) - 1, Math.max(0, Math.floor(x / CELL.value)))
   const pitch = Math.min(HIGHEST_PITCH, Math.max(LOWEST_PITCH, HIGHEST_PITCH - Math.floor((event.clientY - rect.top) / ROW.value)))
   const note = editor.noteAt({ step, pitch })
   const nearEnd = !!note && x > (note.start + note.length) * CELL.value - Math.min(8, (note.length * CELL.value) / 3)
@@ -116,7 +116,7 @@ useWindowKeys('roll', (event) => {
           data-zoom-origin
           :aria-label="`Piano Roll ${track.name}. Pfeiltasten bewegen den Cursor, Enter setzt oder löscht eine Note, Strg+A wählt alles aus.`"
           class="relative shrink-0 touch-none select-none focus-visible:outline-offset-[-2px]"
-          :style="{ width: `${track.steps * CELL}px`, height: `${PITCHES.length * ROW}px`, cursor: pointer }"
+          :style="{ width: `${editor.limit() * CELL}px`, height: `${PITCHES.length * ROW}px`, cursor: pointer }"
           @pointerdown="onDown"
           @pointermove="onMove"
           @pointerup="editor.up()"
@@ -149,6 +149,8 @@ useWindowKeys('roll', (event) => {
             class="pointer-events-none absolute rounded-[2px] border-2 border-dashed"
             :style="{ left: `${s.start * CELL}px`, top: `${(HIGHEST_PITCH - s.pitch) * ROW}px`, width: `${CELL}px`, height: `${ROW}px`, borderColor: suggester(s.userId) }"
           />
+          <!-- The bar behind the end of the track: a note there makes the track longer (useRollSpace). -->
+          <div v-if="editor.limit() > track.steps" class="pointer-events-none absolute inset-y-0 right-0 border-l-2 border-line bg-black/30" :style="{ left: `${track.steps * CELL}px` }" />
           <div v-if="area" class="pointer-events-none absolute border border-text bg-text/10" :style="{ left: `${area.left}px`, top: `${area.top}px`, width: `${area.width}px`, height: `${area.height}px` }" />
           <div v-if="focused" class="pointer-events-none absolute rounded-[2px] outline-2 outline-text" :style="{ left: `${cursor.step * CELL}px`, top: `${(HIGHEST_PITCH - cursor.pitch) * ROW}px`, width: `${CELL}px`, height: `${ROW}px` }" />
           <div :data-roll-playhead="track.id" hidden class="pointer-events-none absolute inset-y-0 w-0.5 bg-led shadow-[0_0_8px_var(--led)]" :style="{ left: `calc(var(--step, 0) * ${CELL}px)` }" />
@@ -158,7 +160,7 @@ useWindowKeys('roll', (event) => {
       </div>
       <div class="sticky bottom-0 z-20 flex">
         <div class="sticky left-0 z-10 w-16 shrink-0 border-t bg-panel px-1 pt-1 text-[10px] text-text-muted">Velocity</div>
-        <VelocityLane :notes="shown" :selected="selected" :cell="CELL" :color="color" :editable="!locked" :style="{ width: `${track.steps * CELL}px` }" @change="replace" />
+        <VelocityLane :notes="shown" :selected="selected" :cell="CELL" :color="color" :editable="!locked" :style="{ width: `${editor.limit() * CELL}px` }" @change="replace" />
         <div class="min-w-8 flex-1 border-t bg-surface" aria-hidden="true" />
       </div>
       <p class="sr-only" aria-live="polite">{{ status }}</p>

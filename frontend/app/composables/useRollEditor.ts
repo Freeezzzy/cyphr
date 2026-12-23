@@ -30,6 +30,7 @@ export function useRollEditor(track: Ref<Track | undefined>) {
   const { suggests, pressStep } = useOwnership()
   const { audition } = useTransport()
   const tool = useRollTool()
+  const space = useRollSpace(track)
   const selected = ref(new Set<string>())
   // A new note is as long as the note last placed, moved or resized.
   const lastLength = ref(1)
@@ -45,7 +46,8 @@ export function useRollEditor(track: Ref<Track | undefined>) {
   })
 
   const noteAt = (cell: Cell) => list.value.find(n => n.pitch === cell.pitch && n.start <= cell.step && cell.step < n.start + n.length)
-  const steps = () => track.value?.steps ?? 0
+  // How far notes may go: one bar behind the end of the track, which then grows (useRollSpace).
+  const steps = space.limit
 
   function moved(d: Extract<Drag, { mode: 'move' | 'resize' }>, n: RollNote): RollNote {
     return d.mode === 'move' ? { ...n, start: n.start + d.steps, pitch: n.pitch + d.pitches } : { ...n, length: n.length + d.by }
@@ -100,6 +102,7 @@ export function useRollEditor(track: Ref<Track | undefined>) {
     selected.value = new Set()
     const length = Math.min(lastLength.value, steps() - cell.step)
     const placed = { start: cell.step, pitch: cell.pitch, length, velocity: DEFAULT_VELOCITY }
+    space.grow(placed.start + length)
     set(t.id, placed.start, placed.pitch, { length, velocity: placed.velocity })
     audition(t.sound, placed.pitch)
     drag.value = tool.value === 'paint'
@@ -165,6 +168,7 @@ export function useRollEditor(track: Ref<Track | undefined>) {
   // on the pitch under the mouse. Nothing beyond the end of the track.
   function paint(d: Extract<Drag, { mode: 'paint' }>, cell: Cell) {
     while (cell.step >= d.next && d.next + d.length <= steps() && track.value) {
+      space.grow(d.next + d.length)
       set(track.value.id, d.next, cell.pitch, { length: d.length, velocity: DEFAULT_VELOCITY })
       d.next += d.length
     }
@@ -174,6 +178,7 @@ export function useRollEditor(track: Ref<Track | undefined>) {
   function replace(away: RollNote[], put: RollNote[]) {
     const t = track.value
     if (!t) return
+    space.grow(Math.max(0, ...put.map(n => n.start + n.length)))
     const kept = new Set(put.map(rollId))
     for (const n of away) if (!kept.has(rollId(n))) set(t.id, n.start, n.pitch, null)
     for (const n of put) set(t.id, n.start, n.pitch, { length: n.length, velocity: n.velocity, muted: n.muted })
@@ -185,7 +190,7 @@ export function useRollEditor(track: Ref<Track | undefined>) {
     selected.value = new Set(list.value.filter(n => n.pitch >= p0 && n.pitch <= p1 && n.start <= s1 && n.start + n.length > s0).map(rollId))
   }
 
-  return { list, shown, selected, drag, lastLength, noteAt, down, over, up, replace }
+  return { list, shown, selected, drag, lastLength, limit: steps, noteAt, down, over, up, replace }
 }
 
 function clamp(value: number, min: number, max: number) {

@@ -658,3 +658,26 @@ Beim Zählen der Anschläge fehlten nach dem Stummschalten einer Note zwei statt
 - Test `rolltools.js`: T wählt Stumm; Klick sendet `on 0:60 M`, die Note wird durchgestrichen gezeichnet; Anschläge (nur Keys) 3 → 1; Strg+Z sendet die Note wieder laut; Pinsel von Step 2 bis 6 setzt 5 Noten; Löschen-Klick löscht; Auswahl-Ziehen wählt 3; Zoom ×1,5; Rechtsklick löscht im Stift.
 - Alte Tests: gleiche Werte. Der Test mit gesperrter Spur brauchte einmal direkt nach dem Server-Neustart länger; dreimal wiederholt, gleiche Werte wie vorher.
 - Typprüfung von Frontend und Backend sauber.
+
+---
+
+## Piano Roll wächst mit (23.12.2026)
+
+Anlass: ein Screenshot von dir. Das Raster des Piano Rolls hörte am Ende der Spur auf (16 Steps), dahinter war nur dunkle Fläche. In FL geht das Piano Roll weiter, und das Pattern wird länger, wenn man dort schreibt.
+
+- **Ein Takt mehr:** Hinter dem Spurende zeigt das Piano Roll einen weiteren Takt Raster, leicht abgedunkelt und durch eine Linie abgetrennt.
+- **Die Spur wächst von selbst:** Setzt, malt, verschiebt oder fügt man eine Note dorthin ein, wird die Spur in diesem Pattern bis zum Ende dieses Takts länger. Dahinter erscheint wieder ein freier Takt, bis zur Höchstlänge von 64 Steps. Das Pattern wird damit auch länger (das Pattern-Feld zeigt z. B. „3T“).
+- **Kürzer wird sie nicht von selbst,** wie in FL. Das geht weiter mit dem Griff am Zeilenende im Channel Rack.
+- **Nur, wo ich direkt bearbeiten darf.** Auf einer fremden, gesperrten Spur gibt es keinen Zusatztakt, weil Vorschläge die Länge nicht ändern können.
+
+### So hängt es zusammen
+
+- `useRollSpace.ts` kennt die Reichweite (Spurlänge plus ein Takt, höchstens 64) und `grow(end)`: Reicht eine Note über das Spurende, schickt es die neue Länge (`steps`, auf volle Takte aufgerundet).
+- **Reihenfolge:** Erst die Länge, dann die Note. Der Server übernimmt die Länge sofort und prüft die Note erst danach; sonst würde er eine Note hinter dem alten Ende ablehnen.
+- `useRollEditor` und `useRollKeys` rechnen mit der Reichweite statt mit der Spurlänge; `replace()` (Verschieben, Einfügen, Duplizieren, Tasten) und die beiden Stellen, die direkt eine Note setzen (Klick, Pinsel), rufen `grow`. Der Code dafür liegt in einer eigenen Datei, weil `useRollEditor` sonst über 200 Zeilen gekommen wäre.
+
+### Geprüft
+
+- Test `rollgrow.js`: Raster am Anfang 32 Steps (16 + 1 Takt); Klick auf Step 20 sendet `steps 32`, dann die Note, danach ist das Raster 48 breit; Pinsel von 30 bis 40 sendet `steps 48` genau vor der Note auf Step 32; Verschieben auf Step 60 → `steps 64`, Raster bleibt bei 64; fremde, gesperrte Spur: 16, kein Zusatztakt.
+- Zwei alte Tests rechneten die Step-Breite als „Rasterbreite ÷ 16“; das Raster ist jetzt 32 breit, die Tests sind angepasst und liefern wieder dieselben Werte. Beim Zoom-Test bleibt die Stelle unter der Maus jetzt sogar genau stehen (5,5 statt vorher 3,67), weil das breitere Raster scrollen kann.
+- Typprüfung sauber.
