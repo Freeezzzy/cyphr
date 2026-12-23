@@ -77,7 +77,7 @@ const CARD = 'flex min-h-11 cursor-pointer items-center justify-between gap-2 ro
       <UploadIcon v-else class="size-4" aria-hidden="true" />
       <span class="flex flex-col">
         <span class="text-sm">{{ busy ? 'Lade hoch …' : 'Eigenen Sound hochladen' }}</span>
-        <span class="text-xs text-text-muted">WAV, MP3, OGG oder M4A · bis 10&nbsp;MB und 30&nbsp;s</span>
+        <span class="text-xs text-text-muted">WAV, MP3, OGG oder M4A · bis 50&nbsp;MB und 3&nbsp;min</span>
       </span>
     </label>
     <p v-if="error" class="text-sm text-destructive" role="alert">

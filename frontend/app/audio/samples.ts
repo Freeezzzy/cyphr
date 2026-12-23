@@ -61,7 +61,7 @@ export function playSample(ctx: AudioContext, out: AudioNode, key: string, buffe
   source.onended = () => sounding.get(key) === entry && sounding.delete(key)
 }
 
-// On stop: samples can be up to 30 s long and would otherwise ring on.
+// On stop: samples can be up to 3 min long and would otherwise ring on.
 export function stopSamples() {
   for (const { source } of sounding.values()) source.stop()
   sounding.clear()

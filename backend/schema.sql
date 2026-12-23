@@ -102,5 +102,5 @@ grant select, insert, update, delete on profiles, rooms, room_members, tracks, n
 
 -- The files of uploaded sounds. Private: only the backend reads and writes them, for room members.
 insert into storage.buckets (id, name, public, file_size_limit)
-values ('sounds', 'sounds', false, 10485760)
+values ('sounds', 'sounds', false, 52428800)
 on conflict (id) do nothing;

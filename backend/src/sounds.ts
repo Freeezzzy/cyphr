@@ -8,11 +8,12 @@ import { saveSound, soundFile } from './storage/sounds.js'
 // The file goes through the backend: the bucket stays private and the membership check is the same as everywhere.
 export const sounds = new Hono<Env>()
 
-const MAX_SIZE = 10 * 1024 * 1024
+// The most a single file may have in this Supabase project (free plan).
+const MAX_SIZE = 50 * 1024 * 1024
 const MAX_NAME = 24
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
-// The length (at most 30 s) is checked in the browser, which has to decode the file anyway.
+// The length (at most 3 min) is checked in the browser, which has to decode the file anyway.
 sounds.post('/', bodyLimit({ maxSize: MAX_SIZE + 64 * 1024, onError: c => c.json({ error: 'File too large' }, 413) }), async (c) => {
   const roomId = c.req.param('id')!
   const body = await c.req.parseBody()

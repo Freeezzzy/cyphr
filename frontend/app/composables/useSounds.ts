@@ -13,8 +13,15 @@ export const STOCK_SOUNDS = [
   { id: 'bass', name: '808 Bass' },
 ]
 
-const MAX_SIZE = 10 * 1024 * 1024
-const MAX_SECONDS = 30
+// 50 MB is the most Supabase takes per file. The length is about memory: every person in the room
+// keeps every sound decoded, about 23 MB per minute.
+const MAX_SIZE = 50 * 1024 * 1024
+const MAX_SECONDS = 180
+
+function minutes(seconds: number) {
+  const s = Math.round(seconds)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
 
 export function useSounds() {
   const { room, sounds, addSound } = useRoom()
@@ -27,7 +34,7 @@ export function useSounds() {
   // Checked here first, with messages that say what to do: the server only checks size and type.
   // The decoded sound is kept, so it is ready to play without loading it again.
   async function upload(file: File): Promise<UploadedSound> {
-    if (file.size > MAX_SIZE) throw new Error('Die Datei ist größer als 10 MB. Kürze den Sound oder speichere ihn als MP3.')
+    if (file.size > MAX_SIZE) throw new Error('Die Datei ist größer als 50 MB. Kürze den Sound oder speichere ihn als MP3.')
     let buffer: AudioBuffer
     try {
       buffer = await decode(await file.arrayBuffer())
@@ -35,7 +42,7 @@ export function useSounds() {
     catch {
       throw new Error('Diese Datei kann der Browser nicht abspielen. Versuch es mit WAV, MP3, OGG oder M4A.')
     }
-    if (buffer.duration > MAX_SECONDS) throw new Error(`Der Sound ist ${Math.round(buffer.duration)} s lang, erlaubt sind 30 s. Kürze ihn und lade ihn noch mal hoch.`)
+    if (buffer.duration > MAX_SECONDS) throw new Error(`Der Sound ist ${minutes(buffer.duration)} min lang, erlaubt sind 3 min. Kürze ihn und lade ihn noch mal hoch.`)
     // The id is chosen here, so the sound is ready before the room hears of it and nobody loads it twice.
     const id = crypto.randomUUID()
     remember(id, buffer)
@@ -50,7 +57,7 @@ export function useSounds() {
     catch (error) {
       const status = (error as { statusCode?: number }).statusCode
       if (status === 415) throw new Error('Der Server nimmt nur Audiodateien an. Speichere den Sound als WAV oder MP3.')
-      if (status === 413) throw new Error('Die Datei ist größer als 10 MB. Kürze den Sound oder speichere ihn als MP3.')
+      if (status === 413) throw new Error('Die Datei ist größer als 50 MB. Kürze den Sound oder speichere ihn als MP3.')
       throw new Error('Hochladen hat nicht geklappt. Prüf deine Verbindung und versuch es noch mal.')
     }
   }
