@@ -45,8 +45,8 @@ export function useArrangement() {
         const at = local % cellOf(patternId, track.id).steps
         for (const pitch of isMelodic(track.sound) ? MELODIC_PITCHES : [DEFAULT_PITCH]) {
           const suggestion = preview && patternId === current.value ? suggestions.value[stepKey(track.id, at, pitch)] : undefined
-          const velocity = suggestion ? (suggestion.wanted ? 100 : undefined) : allNotes.value[noteKey(patternId, track.id, at, pitch)]
-          if (velocity !== undefined) events.push({ track, pitch, velocity })
+          const note = suggestion ? (suggestion.wanted ? { length: 1, velocity: DEFAULT_VELOCITY } : undefined) : allNotes.value[noteKey(patternId, track.id, at, pitch)]
+          if (note) events.push({ track, pitch, velocity: note.velocity, length: note.length })
         }
       }
     }

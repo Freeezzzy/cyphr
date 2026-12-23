@@ -2,7 +2,8 @@ import { decode } from './samples'
 
 // The melodic stock sounds. Piano is recorded (a synthesized piano sounds cheap): one sample every
 // three semitones, the notes in between are the nearest sample played slightly faster or slower.
-// Lead and pad are synthesized. duration: one step in seconds, so notes follow the tempo.
+// Lead and pad are synthesized. duration: how long the note is held in seconds (its length in
+// steps at the current tempo), as a key held down; then each sound fades out in its own release.
 const NAMES: [string, number][] = [['C', 0], ['Ds', 3], ['Fs', 6], ['A', 9]]
 const PIANO = [2, 3, 4, 5, 6].flatMap(octave => NAMES.map(([name, semitone]) => ({ file: `${name}${octave}`, pitch: (octave + 1) * 12 + semitone })))
 const pianoBuffers = new Map<number, AudioBuffer>()
@@ -41,8 +42,8 @@ function piano(ctx: BaseAudioContext, out: AudioNode, time: number, v: number, p
   const source = ctx.createBufferSource()
   source.buffer = pianoBuffers.get(nearest)!
   source.playbackRate.value = 2 ** ((pitch - nearest) / 12)
-  // Held for one beat, then released like a key let go.
-  const { gain, end } = envelope(ctx, out, time, v, 0.002, Math.max(0.3, duration * 4), 0.4)
+  // Held as long as the note, then released like a key let go.
+  const { gain, end } = envelope(ctx, out, time, v, 0.002, duration, 0.4)
   source.connect(gain)
   source.start(time)
   source.stop(end)
@@ -74,7 +75,7 @@ function lead(ctx: BaseAudioContext, out: AudioNode, time: number, v: number, pi
 }
 
 function pad(ctx: BaseAudioContext, out: AudioNode, time: number, v: number, pitch: number, duration: number) {
-  const { gain, end } = envelope(ctx, out, time, v * 0.12, 0.12, duration * 4, 0.6)
+  const { gain, end } = envelope(ctx, out, time, v * 0.12, 0.12, Math.max(0, duration - 0.12), 0.6)
   saws(ctx, gain, time, end, pitch, [-12, 0, 12], 1400)
 }
 

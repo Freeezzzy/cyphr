@@ -1,75 +1,155 @@
 <script setup lang="ts">
+import { useMediaQuery } from '@vueuse/core'
 import type { Track } from '~/types/room'
 
-// The piano roll window: one melodic track of the pattern I work on, one row per pitch from C7 down to C2,
-// with a drawn keyboard on the left. Several notes on one step make a chord. It opens around C4.
-// Rows are lanes of the same keyboard grid as the channel rack (see useGridFocus).
-const HIGHEST = 96
-const LOWEST = 36
-const PITCHES = Array.from({ length: HIGHEST - LOWEST + 1 }, (_, i) => HIGHEST - i)
-
-const { tracks } = useRoom()
+// The piano roll window, as in FL Studio: one melodic track of the pattern I work on, pitches from
+// C7 down to C2 next to a drawn keyboard, time in steps from left to right. Notes are bars with a
+// length; the velocity lane sits underneath. The mouse is read over the whole grid and turned into
+// a step and a pitch (see useRollEditor); the keyboard works through useRollKeys.
+const { room, tracks, suggestions } = useRoom()
 const { trackId } = useRoll()
-const melodic = computed(() => tracks.value.filter(track => isMelodic(track.sound)))
+const { ownerOf, suggests } = useOwnership()
+const melodic = computed(() => tracks.value.filter(t => isMelodic(t.sound)))
 const track = computed<Track | undefined>(() => melodic.value.find(t => t.id === trackId.value) ?? melodic.value[0])
-const lane = (pitch: number) => `${track.value?.id}:${pitch}`
-const { focus, set, onKeydown } = useGridFocus(() => lane(DEFAULT_PITCH))
+const editor = useRollEditor(track)
+const { shown, selected, drag, replace } = editor
+const { cursor, onKeydown } = useRollKeys(track, editor)
 
-const groups = computed(() => {
-  const steps = [...Array(track.value?.steps ?? 0).keys()]
-  return Array.from({ length: Math.ceil(steps.length / 4) }, (_, i) => steps.slice(i * 4, i * 4 + 4))
+// Bigger cells for fingers.
+const coarse = useMediaQuery('(pointer: coarse)')
+const CELL = computed(() => (coarse.value ? 40 : 28))
+const ROW = computed(() => (coarse.value ? 28 : 20))
+const PITCHES = Array.from({ length: HIGHEST_PITCH - LOWEST_PITCH + 1 }, (_, i) => HIGHEST_PITCH - i)
+const color = computed(() => (track.value && ownerOf(track.value) ? personColor(ownerOf(track.value)!.colorIndex) : 'var(--free-note)'))
+const locked = computed(() => !!track.value && suggests(track.value))
+const open = computed(() => Object.entries(suggestions.value).filter(([key]) => key.startsWith(`${track.value?.id}:`)).map(([, s]) => s))
+
+const suggester = (userId: string) => personColor(room.value?.members.find(m => m.id === userId)?.colorIndex ?? -1)
+
+const canvas = ref<HTMLElement>()
+const pointer = ref('default')
+const focused = ref(false)
+
+// Where the pointer is: the step and pitch under it, and whether it is on the right end of a note.
+function cellAt(event: PointerEvent) {
+  const rect = canvas.value!.getBoundingClientRect()
+  const x = event.clientX - rect.left
+  const step = Math.min((track.value?.steps ?? 1) - 1, Math.max(0, Math.floor(x / CELL.value)))
+  const pitch = Math.min(HIGHEST_PITCH, Math.max(LOWEST_PITCH, HIGHEST_PITCH - Math.floor((event.clientY - rect.top) / ROW.value)))
+  const note = editor.noteAt({ step, pitch })
+  const nearEnd = !!note && x > (note.start + note.length) * CELL.value - Math.min(8, (note.length * CELL.value) / 3)
+  return { cell: { step, pitch }, note, nearEnd }
+}
+
+function onDown(event: PointerEvent) {
+  canvas.value!.setPointerCapture(event.pointerId)
+  canvas.value!.focus({ preventScroll: true })
+  const { cell, nearEnd } = cellAt(event)
+  cursor.value = cell
+  editor.down(event, cell, nearEnd)
+}
+
+function onMove(event: PointerEvent) {
+  const { cell, note, nearEnd } = cellAt(event)
+  if (drag.value) editor.over(cell)
+  else pointer.value = locked.value ? 'pointer' : nearEnd ? 'ew-resize' : note ? 'grab' : 'default'
+}
+
+const area = computed(() => {
+  const d = drag.value
+  if (d?.mode !== 'select') return null
+  const [s0, s1] = [Math.min(d.from.step, d.to.step), Math.max(d.from.step, d.to.step)]
+  return { left: s0 * CELL.value, top: (HIGHEST_PITCH - Math.max(d.from.pitch, d.to.pitch)) * ROW.value, width: (s1 - s0 + 1) * CELL.value, height: (Math.abs(d.from.pitch - d.to.pitch) + 1) * ROW.value }
+})
+const status = computed(() => {
+  const note = editor.noteAt(cursor.value)
+  return `${noteName(cursor.value.pitch)}, Schritt ${cursor.value.step + 1}${note ? `, Note über ${note.length} ${note.length === 1 ? 'Step' : 'Steps'}` : ''}${selected.value.size ? `, ${selected.value.size} ausgewählt` : ''}`
 })
 
 // Open with the octave above C4 at the top, so C4 and the notes around it are in view.
-const grid = ref<HTMLElement>()
 watch(() => track.value?.id, async () => {
   await nextTick()
-  grid.value?.querySelector(`[data-pitch="${DEFAULT_PITCH + 12}"]`)?.scrollIntoView({ block: 'start', inline: 'nearest' })
+  document.querySelector(`[data-pitch="${DEFAULT_PITCH + 12}"]`)?.scrollIntoView({ block: 'start', inline: 'nearest' })
 }, { immediate: true })
+watch(() => track.value?.id, () => (selected.value = new Set()))
 </script>
 
 <template>
-  <div class="flex min-h-full flex-col [--pad:2rem] pointer-coarse:[--pad:2.75rem]">
+  <div class="flex min-h-full w-max min-w-full flex-col">
     <p v-if="!track" class="max-w-[60ch] p-4 text-sm text-text-muted">
       In diesem Pattern gibt es noch keine Spur mit Tönen. Leg im Browser links Piano, Synth Lead oder Synth Pad als Spur an, dann spielst du hier Melodien und Akkorde.
     </p>
     <template v-else>
-      <div class="sticky left-0 top-0 z-30 flex items-center gap-3 border-b bg-panel px-3 py-2">
-        <label class="flex items-center gap-2 text-sm">
-          <span class="text-text-muted">Spur</span>
-          <select :value="track.id" class="h-9 rounded-sm border border-line bg-surface px-2 pointer-coarse:h-11" @change="trackId = ($event.target as HTMLSelectElement).value">
-            <option v-for="t in melodic" :key="t.id" :value="t.id">{{ t.name }}</option>
-          </select>
-        </label>
-      </div>
-      <div ref="grid" role="grid" :aria-label="`Piano Roll ${track.name}`" class="flex w-max flex-col gap-px p-3" @keydown="onKeydown">
-        <div v-for="pitch in PITCHES" :key="pitch" role="row" :data-pitch="pitch" class="flex items-center gap-3 scroll-mt-16">
-          <div
-            role="rowheader"
-            class="sticky left-0 z-10 flex h-6 w-16 shrink-0 items-center justify-end rounded-r-sm pr-1.5 font-mono text-[10px] pointer-coarse:h-8"
-            :class="isBlackKey(pitch) ? 'bg-[linear-gradient(to_right,var(--lcd)_65%,var(--text)_65%)] text-text-muted' : 'bg-text text-on-text'"
-          >
-            <span :class="pitch % 12 !== 0 && 'sr-only'">{{ noteName(pitch) }}</span>
-          </div>
-          <div class="flex gap-2">
-            <div v-for="(group, g) in groups" :key="g" class="flex gap-0.5">
-              <div v-for="start in group" :key="start" role="gridcell">
-                <StepButton
-                  :track="track"
-                  :start="start"
-                  :pitch="pitch"
-                  compact
-                  :focused="focus.lane === lane(pitch) && focus.step === start"
-                  @focus="set(lane(pitch), start)"
-                />
-              </div>
-            </div>
-          </div>
+      <div class="sticky top-0 z-30 border-b bg-panel">
+        <div class="sticky left-0 flex w-max flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm">
+          <label class="flex items-center gap-2">
+            <span class="text-text-muted">Spur</span>
+            <select :value="track.id" class="h-9 rounded-sm border border-line bg-surface px-2 pointer-coarse:h-11" @change="trackId = ($event.target as HTMLSelectElement).value">
+              <option v-for="t in melodic" :key="t.id" :value="t.id">{{ t.name }}</option>
+            </select>
+          </label>
+          <span v-if="locked" class="text-text-muted">Gesperrt von {{ ownerOf(track)?.name }}: deine Klicks werden Vorschläge.</span>
+          <span v-else class="hidden text-text-muted lg:inline">Klick setzt · Ziehen verschiebt · rechtes Ende ziehen ändert die Länge · Rechtsklick löscht · Strg + Ziehen wählt aus</span>
+        </div>
+        <div v-if="open.length" class="sticky left-0 w-max px-3 pb-2">
+          <SuggestionBar :track="track" />
         </div>
       </div>
-      <div class="sticky bottom-0 left-0 bg-panel px-3 pb-2">
-        <SuggestionBar :track="track" />
+      <div class="flex flex-1">
+        <RollKeyboard :pitches="PITCHES" :row="ROW" :sound="track.sound" />
+        <div
+          ref="canvas"
+          tabindex="0"
+          role="application"
+          :aria-label="`Piano Roll ${track.name}. Pfeiltasten bewegen den Cursor, Enter setzt oder löscht eine Note, Strg+A wählt alles aus.`"
+          class="relative shrink-0 touch-none select-none focus-visible:outline-offset-[-2px]"
+          :style="{ width: `${track.steps * CELL}px`, height: `${PITCHES.length * ROW}px`, cursor: pointer }"
+          @pointerdown="onDown"
+          @pointermove="onMove"
+          @pointerup="editor.up()"
+          @pointercancel="editor.up()"
+          @contextmenu.prevent
+          @keydown="onKeydown"
+          @focus="focused = true"
+          @blur="focused = false"
+        >
+          <div v-for="pitch in PITCHES" :key="pitch" class="border-b border-border" :class="isBlackKey(pitch) ? 'bg-surface' : 'bg-pad/60'" :style="{ height: `${ROW}px` }" />
+          <!-- Lines per step, stronger every beat, strongest every bar. -->
+          <div
+            class="pointer-events-none absolute inset-0"
+            :style="{
+              backgroundImage: 'linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to right, var(--pad-edge) 1px, transparent 1px), linear-gradient(to right, var(--border) 1px, transparent 1px)',
+              backgroundSize: `${CELL * 16}px 100%, ${CELL * 4}px 100%, ${CELL}px 100%`,
+            }"
+          />
+          <div
+            v-for="note in shown"
+            :key="rollId(note)"
+            class="pointer-events-none absolute flex items-center overflow-hidden rounded-[2px] border px-1 font-mono text-[10px] text-surface"
+            :class="selected.has(rollId(note)) ? 'border-text ring-1 ring-text' : 'border-black/30'"
+            :style="{ left: `${note.start * CELL}px`, top: `${(HIGHEST_PITCH - note.pitch) * ROW}px`, width: `${note.length * CELL - 1}px`, height: `${ROW - 1}px`, backgroundColor: color, opacity: 0.55 + 0.45 * (note.velocity / 127) }"
+          >
+            <span v-if="note.length * CELL > 34">{{ noteName(note.pitch) }}</span>
+          </div>
+          <div
+            v-for="s in open"
+            :key="`s${s.start}:${s.pitch}`"
+            class="pointer-events-none absolute rounded-[2px] border-2 border-dashed"
+            :style="{ left: `${s.start * CELL}px`, top: `${(HIGHEST_PITCH - s.pitch) * ROW}px`, width: `${CELL}px`, height: `${ROW}px`, borderColor: suggester(s.userId) }"
+          />
+          <div v-if="area" class="pointer-events-none absolute border border-text bg-text/10" :style="{ left: `${area.left}px`, top: `${area.top}px`, width: `${area.width}px`, height: `${area.height}px` }" />
+          <div v-if="focused" class="pointer-events-none absolute rounded-[2px] outline-2 outline-text" :style="{ left: `${cursor.step * CELL}px`, top: `${(HIGHEST_PITCH - cursor.pitch) * ROW}px`, width: `${CELL}px`, height: `${ROW}px` }" />
+          <div :data-roll-playhead="track.id" hidden class="pointer-events-none absolute inset-y-0 w-0.5 bg-led shadow-[0_0_8px_var(--led)]" :style="{ left: `calc(var(--step, 0) * ${CELL}px)` }" />
+        </div>
+        <!-- Behind the end of the track, as in FL: darker, nothing to place there. -->
+        <div class="min-w-8 flex-1 border-l-2 border-line bg-surface" aria-hidden="true" />
       </div>
+      <div class="sticky bottom-0 z-20 flex">
+        <div class="sticky left-0 z-10 w-16 shrink-0 border-t bg-panel px-1 pt-1 text-[10px] text-text-muted">Velocity</div>
+        <VelocityLane :notes="shown" :selected="selected" :cell="CELL" :color="color" :editable="!locked" :style="{ width: `${track.steps * CELL}px` }" @change="replace" />
+        <div class="min-w-8 flex-1 border-t bg-surface" aria-hidden="true" />
+      </div>
+      <p class="sr-only" aria-live="polite">{{ status }}</p>
     </template>
   </div>
 </template>

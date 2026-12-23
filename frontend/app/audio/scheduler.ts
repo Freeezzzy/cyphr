@@ -7,14 +7,15 @@ const TICK = 25
 const LOOKAHEAD = 0.1
 
 export type SchedulerTrack = { id: string; sound: string }
-export type SchedulerEvent = { track: SchedulerTrack; pitch: number; velocity: number }
+// length: how many steps the note is held.
+export type SchedulerEvent = { track: SchedulerTrack; pitch: number; velocity: number; length: number }
 export type SchedulerState = {
   bpm: number
   // Everything that sounds on this step. Asked anew every step, so changes are heard right away.
   eventsAt: (step: number) => SchedulerEvent[]
 }
 
-export function createScheduler(ctx: AudioContext, play: (track: SchedulerTrack, time: number, velocity: number, pitch: number) => void, state: () => SchedulerState) {
+export function createScheduler(ctx: AudioContext, play: (event: SchedulerEvent, time: number) => void, state: () => SchedulerState) {
   let timer: ReturnType<typeof setInterval> | undefined
   let nextStep = 0
   let nextTime = 0
@@ -27,7 +28,7 @@ export function createScheduler(ctx: AudioContext, play: (track: SchedulerTrack,
 
   function book() {
     while (nextTime < ctx.currentTime + LOOKAHEAD) {
-      for (const event of state().eventsAt(nextStep)) play(event.track, nextTime, event.velocity, event.pitch)
+      for (const event of state().eventsAt(nextStep)) play(event, nextTime)
       booked.push({ step: nextStep, time: nextTime })
       nextStep++
       // Reading the tempo per step: a change is heard from the next step on.

@@ -11,15 +11,22 @@ const MAX_BPM = 240
 const SAVE_DELAY = 300
 const bpmTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
+// A note lasts at least one step and at most to the end of its track; velocity as in MIDI, 1–127.
+function isNote(steps: number, start: number, length: unknown, velocity: unknown) {
+  return Number.isInteger(length) && (length as number) >= 1 && start + (length as number) <= steps
+    && Number.isInteger(velocity) && (velocity as number) >= 1 && (velocity as number) <= 127
+}
+
+// Sets, changes (length, velocity) or clears one note.
 // Returns false if the change is not allowed: then the sender has to be set right.
-export function handleStep(room: LiveRoom, socket: WSContext, connection: Connection, patternId: string, trackId: string, start: number, pitch: number, on: boolean) {
+export function handleStep(room: LiveRoom, socket: WSContext, connection: Connection, patternId: string, trackId: string, start: number, pitch: number, on: boolean, length: number, velocity: number) {
   const track = room.tracks.get(trackId)
   const cell = cellOf(room, patternId, trackId)
-  if (!track || !isStep(cell, start) || !isPitch(track, pitch) || typeof on !== 'boolean') return true
+  if (!track || !isStep(cell, start) || !isPitch(track, pitch) || typeof on !== 'boolean' || !isNote(cell.steps, start, length, velocity)) return true
   // A track its owner locked in this pattern only changes through its owner; everyone else can only suggest.
   if (!mayEdit(track, cell, connection.user.id)) return false
-  broadcast(room, socket, { type: 'step-set', patternId, trackId, start, pitch, on, userId: connection.user.id })
-  queueSave(`${patternId}:${trackId}:${start}:${pitch}`, () => setStep(patternId, trackId, start, on, pitch))
+  broadcast(room, socket, { type: 'step-set', patternId, trackId, start, pitch, on, length, velocity, userId: connection.user.id })
+  queueSave(`${patternId}:${trackId}:${start}:${pitch}`, () => setStep(patternId, trackId, start, on, pitch, length, velocity))
   // The owner editing a step decides about a suggestion for it as well.
   if (track.ownerId && cell.locked) {
     broadcast(room, null, { type: 'suggestion', patternId, trackId, start, pitch, suggestion: null })

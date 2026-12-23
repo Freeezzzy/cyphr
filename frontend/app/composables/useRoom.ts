@@ -3,26 +3,6 @@ import { loadPiano } from '~/audio/instruments'
 import { loadSample } from '~/audio/samples'
 import type { Room, StoredTrack, Suggestion, Track, UploadedSound } from '~/types/room'
 
-// The key of a note in the pattern on screen. Drums always sit on DEFAULT_PITCH.
-export function stepKey(trackId: string, start: number, pitch = DEFAULT_PITCH) {
-  return `${trackId}:${start}:${pitch}`
-}
-
-// The key of a note in the whole room: the pattern comes first.
-export function noteKey(patternId: string, trackId: string, start: number, pitch = DEFAULT_PITCH) {
-  return `${patternId}:${stepKey(trackId, start, pitch)}`
-}
-
-function without<T>(record: Record<string, T>, keep: (key: string, value: T) => boolean) {
-  return Object.fromEntries(Object.entries(record).filter(([key, value]) => keep(key, value)))
-}
-
-// Only the part of a room-wide record that belongs to one pattern, keyed without the pattern.
-function inPattern<T>(record: Record<string, T>, patternId: string) {
-  const prefix = `${patternId}:`
-  return Object.fromEntries(Object.entries(record).filter(([key]) => key.startsWith(prefix)).map(([key, value]) => [key.slice(prefix.length), value]))
-}
-
 // The room state is the single source of truth for tracks, notes, suggestions and tempo.
 // It holds every pattern, but shows the components only the pattern I am working on
 // (see usePatterns): tracks with their length and lock there, and its notes and suggestions.
@@ -31,8 +11,7 @@ function inPattern<T>(record: Record<string, T>, patternId: string) {
 export function useRoom() {
   const room = useState<Room | null>('room', () => null)
   const storedTracks = useState<StoredTrack[]>('tracks', () => [])
-  // Velocity per set step, by noteKey; a missing key is an empty step.
-  const allNotes = useState<Record<string, number>>('notes', () => ({}))
+  const notes = useNotes()
   const allSuggestions = useState<Record<string, Suggestion>>('suggestions', () => ({}))
   const sounds = useState<UploadedSound[]>('sounds', () => [])
   const loaded = useState('roomLoaded', () => false)
@@ -44,7 +23,6 @@ export function useRoom() {
     const cell = patterns.cellOf(patterns.current.value, track.id)
     return { ...track, steps: cell.steps, locked: !!track.ownerId && cell.locked }
   }))
-  const notes = computed(() => inPattern(allNotes.value, patterns.current.value))
   const suggestions = computed(() => inPattern(allSuggestions.value, patterns.current.value))
 
   function receive(message: LiveMessage) {
@@ -58,7 +36,7 @@ export function useRoom() {
       case 'snapshot':
         room.value = message.room
         storedTracks.value = message.tracks
-        allNotes.value = Object.fromEntries(message.notes.map(n => [noteKey(n.patternId, n.trackId, n.start, n.pitch), n.velocity]))
+        notes.replace(message.notes)
         allSuggestions.value = Object.fromEntries(message.suggestions.map(s => [noteKey(s.patternId, s.trackId, s.start, s.pitch), s]))
         patterns.receive(message)
         presence.reset(message.peers)
@@ -66,7 +44,10 @@ export function useRoom() {
         message.sounds.forEach(addSound)
         loaded.value = true
         break
-      case 'step-set': return applyStep(message.patternId, message.trackId, message.start, message.on, message.pitch)
+      case 'step-set': {
+        const note = message.on ? { length: message.length ?? 1, velocity: message.velocity ?? DEFAULT_VELOCITY } : null
+        return notes.apply(message.patternId, message.trackId, message.start, message.pitch, note)
+      }
       case 'bpm':
         if (room.value) room.value = { ...room.value, bpm: message.bpm }
         break
@@ -79,17 +60,17 @@ export function useRoom() {
         if (!message.track.ownerId) allSuggestions.value = without(allSuggestions.value, (_, s) => s.trackId !== message.track.id)
         break
       case 'pattern':
-        for (const n of message.notes ?? []) allNotes.value = { ...allNotes.value, [noteKey(n.patternId, n.trackId, n.start, n.pitch)]: n.velocity }
+        notes.add(message.notes ?? [])
         return patterns.receive(message)
       case 'pattern-removed':
-        allNotes.value = without(allNotes.value, key => !key.startsWith(`${message.patternId}:`))
+        notes.drop(note => note.patternId === message.patternId)
         allSuggestions.value = without(allSuggestions.value, key => !key.startsWith(`${message.patternId}:`))
         return patterns.receive(message)
       case 'cell': {
         // A shorter track loses the notes behind its new end (the server deletes them as well).
         const { patternId, trackId, steps } = message.cell
         const behind = (n: { patternId?: string; trackId: string; start: number }) => n.patternId === patternId && n.trackId === trackId && n.start >= steps
-        allNotes.value = without(allNotes.value, key => !behind(parseKey(key)))
+        notes.drop(behind)
         allSuggestions.value = without(allSuggestions.value, (_, s) => !behind(s))
         return patterns.receive(message)
       }
@@ -97,18 +78,13 @@ export function useRoom() {
       case 'suggestion': return applySuggestion(message.trackId, message.start, message.pitch, message.suggestion, message.patternId)
       case 'resolved':
         allSuggestions.value = without(allSuggestions.value, (_, s) => !(s.patternId === message.patternId && s.trackId === message.trackId))
-        if (message.accept) for (const s of message.suggestions) applyStep(s.patternId, s.trackId, s.start, s.wanted, s.pitch)
+        if (message.accept) for (const s of message.suggestions) notes.apply(s.patternId, s.trackId, s.start, s.pitch, s.wanted ? { length: 1, velocity: DEFAULT_VELOCITY } : null)
         break
       case 'hover':
       case 'view':
       case 'join':
       case 'leave': return presence.receive(message)
     }
-  }
-
-  function parseKey(key: string) {
-    const [patternId, trackId, start] = key.split(':')
-    return { patternId, trackId: trackId!, start: Number(start) }
   }
 
   // Opens a room. Everything else arrives over the live connection, starting with the snapshot.
@@ -125,16 +101,11 @@ export function useRoom() {
     live.disconnect()
     room.value = null
     storedTracks.value = []
-    allNotes.value = {}
+    notes.replace([])
     allSuggestions.value = {}
     sounds.value = []
     patterns.reset()
     presence.reset([])
-  }
-
-  function applyStep(patternId: string, trackId: string, start: number, on: boolean, pitch = DEFAULT_PITCH) {
-    const key = noteKey(patternId, trackId, start, pitch)
-    allNotes.value = on ? { ...allNotes.value, [key]: 100 } : without(allNotes.value, k => k !== key)
   }
 
   function applySuggestion(trackId: string, start: number, pitch: number, suggestion: Suggestion | null, patternId = patterns.current.value) {
@@ -142,10 +113,9 @@ export function useRoom() {
     allSuggestions.value = suggestion ? { ...allSuggestions.value, [key]: suggestion } : without(allSuggestions.value, k => k !== key)
   }
 
+  // A step in the channel rack: a note of one step, or none.
   function setStep(trackId: string, start: number, on: boolean, pitch = DEFAULT_PITCH) {
-    const patternId = patterns.current.value
-    applyStep(patternId, trackId, start, on, pitch)
-    live.send({ type: 'step-set', patternId, trackId, start, pitch, on })
+    notes.set(trackId, start, pitch, on ? { length: 1, velocity: DEFAULT_VELOCITY } : null)
   }
 
   // Every client loads every sound of the room in the background, so it is ready when a track uses it.
@@ -175,9 +145,9 @@ export function useRoom() {
   return {
     room: readonly(room),
     tracks,
-    notes,
+    notes: notes.notes,
     suggestions,
-    allNotes: readonly(allNotes),
+    allNotes: readonly(notes.all),
     sounds: readonly(sounds),
     loaded: readonly(loaded),
     open,

@@ -1,7 +1,7 @@
 import { playSound } from '~/audio/drumSynth'
 import { loadPiano, playInstrument } from '~/audio/instruments'
 import { getSample, playSample, stopSamples } from '~/audio/samples'
-import { createScheduler, type SchedulerTrack } from '~/audio/scheduler'
+import { createScheduler, type SchedulerEvent } from '~/audio/scheduler'
 import type { GlobalPlay, PlayMode } from '~/types/live'
 
 // Playing, for myself or along with everyone (see useTogether). Mute is personal either way.
@@ -14,11 +14,11 @@ let frame = 0
 let out: AudioNode | null = null
 
 // A stock sound by name, or an uploaded one by its id. key: which earlier hit it cuts off.
-// stepSeconds: how long one step lasts, so held notes follow the tempo.
-function sound(ctx: AudioContext, key: string, soundId: string, time: number, velocity: number, pitch: number, stepSeconds: number) {
+// seconds: how long the note is held, from its length in steps and the tempo.
+function sound(ctx: AudioContext, key: string, soundId: string, time: number, velocity: number, pitch: number, seconds: number) {
   const sample = getSample(soundId)
   if (sample) playSample(ctx, out!, key, sample, time, velocity)
-  else if (isMelodic(soundId)) playInstrument(ctx, out!, soundId, time, velocity, pitch, stepSeconds)
+  else if (isMelodic(soundId)) playInstrument(ctx, out!, soundId, time, velocity, pitch, seconds)
   else playSound(ctx, out!, soundId, time, velocity)
 }
 
@@ -56,8 +56,8 @@ export function useTransport() {
       ctx = new AudioContext()
       out = ctx.createDynamicsCompressor()
       out.connect(ctx.destination)
-      const hit = (track: SchedulerTrack, time: number, velocity: number, pitch: number) =>
-        sound(ctx!, track.id, track.sound, time, velocity, pitch, stepSeconds())
+      const hit = (event: SchedulerEvent, time: number) =>
+        sound(ctx!, event.track.id, event.track.sound, time, event.velocity, event.pitch, event.length * stepSeconds())
       scheduler = createScheduler(ctx, hit, () => ({
         bpm: room.value?.bpm ?? 100,
         eventsAt: step => arrangement.eventsAt(play(), step, muted.value, preview.value),
@@ -82,6 +82,13 @@ export function useTransport() {
         // The LED row above the grid runs as long as the longest track.
         const ruler = document.querySelectorAll('[data-ruler-step]').length
         if (ruler) document.querySelector(`[data-ruler-step="${local % ruler}"]`)?.setAttribute('data-now', '')
+      }
+      // The line in the piano roll, in steps of the track it shows, while the pattern on screen sounds.
+      const roll = document.querySelector<HTMLElement>('[data-roll-playhead]')
+      const rolled = tracks.value.find(track => track.id === roll?.dataset.rollPlayhead)
+      if (roll) {
+        roll.hidden = local === null || !rolled
+        roll.style.setProperty('--step', String(local !== null && rolled ? local % rolled.steps : 0))
       }
       // The playhead of the playlist, in bars, only while the song plays.
       const head = document.querySelector<HTMLElement>('[data-song-playhead]')
@@ -127,11 +134,11 @@ export function useTransport() {
     begin(clock.toAudioTime(ctx!, global.startAt + firstStep * stepMs), firstStep)
   }
 
-  // Plays one sound once right now, to hear it while choosing.
-  async function audition(soundId: string) {
+  // Plays one sound once right now, held for a beat, to hear it while choosing (or a key of the piano roll).
+  async function audition(soundId: string, pitch = DEFAULT_PITCH) {
     const { ctx } = audio()
     if (soundId === 'piano') await loadPiano()
-    if (await unlocked()) sound(ctx, 'audition', soundId, ctx.currentTime, 100, DEFAULT_PITCH, stepSeconds())
+    if (await unlocked()) sound(ctx, 'audition', soundId, ctx.currentTime, DEFAULT_VELOCITY, pitch, 4 * stepSeconds())
   }
 
   function stop() {
@@ -139,7 +146,7 @@ export function useTransport() {
     stopSamples()
     cancelAnimationFrame(frame)
     document.querySelectorAll('[data-now]').forEach(element => element.removeAttribute('data-now'))
-    document.querySelector('[data-song-playhead]')?.setAttribute('hidden', '')
+    document.querySelectorAll('[data-song-playhead], [data-roll-playhead]').forEach(element => element.setAttribute('hidden', ''))
     playing.value = false
     following.value = null
   }

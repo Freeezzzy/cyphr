@@ -11,6 +11,7 @@ export type TrackRow = { id: string; name: string; sound: string; position: numb
 type NoteRow = { pattern_id: string; track_id: string; start: number; pitch: number; length: number; velocity: number }
 
 export const DEFAULT_PITCH = 60
+export const DEFAULT_VELOCITY = 100
 export const DEFAULT_STEPS = 16
 export const TRACK_COLUMNS = 'id, name, sound, position, owner_id'
 export const NOTE_COLUMNS = 'pattern_id, track_id, start, pitch, length, velocity'
@@ -57,10 +58,11 @@ export async function insertTrack(roomId: string, ownerId: string, track: { id: 
   return toTrack(check(await supabase.from('tracks').insert(row).select(TRACK_COLUMNS).single()) as TrackRow)
 }
 
-// Sets or clears one step. Both are idempotent: setting a set step or clearing an empty one changes nothing,
-// so two people clicking the same step at the same moment cannot create a second note.
-export async function setStep(patternId: string, trackId: string, start: number, on: boolean, pitch = DEFAULT_PITCH) {
+// Sets, changes or clears one note. A note is found by its step and pitch, so setting it twice
+// only overwrites its length and velocity: two people clicking the same step at the same moment
+// cannot create a second note.
+export async function setStep(patternId: string, trackId: string, start: number, on: boolean, pitch = DEFAULT_PITCH, length = 1, velocity = DEFAULT_VELOCITY) {
   const note = { pattern_id: patternId, track_id: trackId, start, pitch }
-  if (on) check(await supabase.from('notes').upsert(note, { ignoreDuplicates: true }))
+  if (on) check(await supabase.from('notes').upsert({ ...note, length, velocity }, { onConflict: 'pattern_id,track_id,start,pitch' }))
   else check(await supabase.from('notes').delete().match(note))
 }

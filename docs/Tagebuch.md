@@ -160,3 +160,58 @@ Maus, Tastenkürzel und Größe-Ziehen sollen sich verhalten wie in FL Studio. R
 4. **Tastenkürzel:**
    - Leertaste, L, F5, F6, F7, F2, F4.
    - Strg+Z nimmt **nur die eigenen Schritte** zurück, wie bei Figma oder Google Docs. Ein gemeinsames Rückgängig würde die Arbeit anderer löschen.
+
+---
+
+## Piano Roll wie FL Studio (23.12.2026)
+
+**Ziel:** Das Piano Roll arbeitet wie in FL Studio. Ein Ton ist ein Balken mit Länge, und alles geht mit Maus und Tastenkürzeln.
+
+### Was es kann
+
+| Eingabe | Wirkung (wie FL) |
+|---|---|
+| Linksklick ins Leere | setzt eine Note, so lang wie die zuletzt angefasste, und behält sie „in der Hand“ zum Weiterziehen |
+| Note ziehen | verschiebt sie in Zeit und Tonhöhe, mit Vorhören |
+| rechtes Ende ziehen | ändert die Länge |
+| Shift + Ziehen | kopiert statt zu verschieben |
+| Rechtsklick / rechts ziehen | löscht, was unter der Maus ist |
+| Strg + Ziehen | wählt alle Noten im Rechteck aus; eine ausgewählte Note nimmt beim Ziehen die ganze Auswahl mit |
+| Strg+A / Strg+C / Strg+V / Strg+B | alles auswählen / kopieren / an derselben Stelle einfügen / direkt dahinter duplizieren |
+| Entf, Escape | Auswahl löschen, Auswahl aufheben |
+| ↑ ↓ (Strg: Oktave), ← → | Auswahl transponieren, verschieben |
+| Taste der Klaviatur | spielt den Ton |
+| Velocity-Leiste unten | Stab hochziehen = lauter; bei einer Auswahl nur die ausgewählten Noten |
+
+### Entscheidungen
+
+- **Die Notenlänge gilt jetzt überall.** Die Datenbank hatte die Spalten `length` und `velocity` schon, sie wurden nur nicht benutzt. Jetzt:
+  - Der Server prüft beide Werte: Länge mindestens 1 und höchstens bis zum Spurende, Velocity 1–127.
+  - Der Browser merkt sich beide pro Note.
+  - Die Instrumente halten den Ton so lange wie die Note.
+- **Verschieben = alte Note weg, neue Note dazu.** Es gibt keinen eigenen Befehl „verschieben“. Der Server kennt weiter nur „Note setzen“ und „Note löschen“. Das hält die Regeln an einer Stelle und funktioniert ohne Sonderfälle mit Sperren und Vorschlägen.
+- **Gesendet wird erst beim Loslassen.** Während man zieht, ändert sich nur der eigene Bildschirm. Sonst ginge bei jedem Mauszucken eine Nachricht an alle. Ausnahme ist das Löschen mit Rechts-Ziehen: Es wirkt sofort, wie in FL.
+- **Die Maus wird über dem ganzen Raster ausgewertet.** Aus der Mausposition werden Step und Tonhöhe berechnet. Vorher war jede Zelle ein eigener Button (61 Tonhöhen × bis zu 64 Steps). Das ist schneller und erlaubt Balken über mehrere Steps.
+
+### Bewusste Abweichungen von FL (wegen Zusammenarbeit oder Zugänglichkeit)
+
+- **Fremde gesperrte Spur:** Ein Klick wird zum **Vorschlag** („setzen“, oder „entfernen“ auf einer Note). Ziehen, Länge und Velocity gibt es dort nicht. So bleibt die Regel „gesperrt = nur Vorschläge“ einfach.
+- **Tastatur-Cursor:** Ohne Auswahl bewegen die Pfeiltasten einen Cursor, und Enter setzt oder löscht eine Note. FL hat das nicht. Es ist nötig, damit das Piano Roll ohne Maus bedienbar ist, und eine Statuszeile sagt Screenreadern die Position an.
+- **Raster:** Die kleinste Einheit ist ein Step (eine Sechzehntel). FL kann feiner einrasten. Die Daten speichern Steps als ganze Zahlen, feinere Raster würden ein anderes Datenmodell brauchen.
+- **Die Zwischenablage gehört jeder Person selbst,** wie in FL. Sie wird nicht im Raum geteilt.
+
+### Hürden
+
+- **Umbau des Notenzustands:** Bisher stand pro Note nur die Velocity im Zustand. Das ist in ein eigenes Composable `useNotes` umgezogen, das Länge und Velocity speichert. Nebenbei wurde `useRoom` kürzer (unter die 200-Zeilen-Grenze).
+- **Klavier und Pad klangen vorher immer einen ganzen Beat** (die Dauer war fest „1 Step × 4“). Mit echten Längen klingt eine kurze Note jetzt auch kurz, wie in FL. Beim Vorhören im Browser wird ein Beat lang gehalten, damit man den Sound gut hört.
+- **Test:** Ein Klick in die Velocity-Leiste nimmt dem Raster den Fokus, danach gehen Tastenkürzel ins Leere. Ein Mensch klickt dann wieder ins Raster; im Test wurde der Fokus gesetzt.
+
+### Geprüft
+
+- **Speichertest gegen die echte Datenbank, 5/5:**
+  - Note mit Länge und Velocity speichern.
+  - Erneutes Setzen überschreibt, statt zu verdoppeln.
+  - Löschen.
+  - Standardwerte 1 und 100.
+- **Browser-Test aller Gesten aus der Tabelle oben.** Jede Geste sendet genau die erwarteten Befehle, auf einer fremden gesperrten Spur nur Vorschläge.
+- **Channel Rack und Playlist** liefern dieselben Ergebnisse wie vorher, auch die Zahl der Anschläge beim Abspielen.
