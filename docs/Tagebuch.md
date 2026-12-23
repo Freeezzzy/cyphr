@@ -511,3 +511,21 @@ Im ersten Test kam beim Loslassen scheinbar keine Nachricht an. Der Griff funkti
 
 - Test `steps.js`: Griff bei Kick und Hi-Hat, keiner bei der gesperrten Snare. Die Vorschau zeigt „20 Steps“. +4 Steps sendet `steps: 20`, −6 sendet `steps: 10`, ein Klick ohne Ziehen sendet nichts, ein Doppelklick bei schon 16 Steps sendet nichts.
 - Alter Channel-Rack-Test (`paint.js`): gleiche Werte. Typprüfung sauber.
+
+---
+
+## Playlist-Optik wie FL, Feinschliff (23.12.2026)
+
+Verglichen mit einem Screenshot der Playlist fehlten zu FL noch: lesbare Clip-Namen, eine echte Notenvorschau, eine Übersichtsleiste mit Inhalt und eine feinere Einteilung beim Hineinzoomen.
+
+- **Notenvorschau im Clip** (`PlaylistClip.vue`): Wie in FL hat jede Spur und jede Tonhöhe eine eigene Zeile (höhere Töne oben, Spuren in der Reihenfolge des Channel Racks), und jede Note ist so lang, wie sie klingt. Vorher stand eine Zeile pro Spur und jede Note war einen Step lang, eine Melodie sah also aus wie ein Strich. Die Zeilen werden höchstens 3 px dick, damit ein Pattern mit vielen Tönen nicht zu einem Block verschwimmt.
+- **Clip-Name:** Ist ein Clip schmaler als 64 px (ein Takt bei normalem Zoom), fällt das Pattern-Symbol weg, damit der Name Platz hat („Strophe“ statt „Strop“).
+- **Übersichtsleiste:** Jeder Clip ist ein kleiner Block in der Farbe der Person, die ihn gesetzt hat; stumme Clips sind blass. Vorher waren es graue 1-px-Striche, die man kaum sah.
+- **Schlaglinien:** Ab 32 px pro Takt zeigt das Raster ganz schwache Linien für jeden Schlag, wie FL beim Hineinzoomen. Bei kleinerem Zoom würden sie nur flimmern.
+- **Bewusst gleich gelassen:** die Lämpchen der Spuren. Sie sehen aus wie im Channel Rack und bedeuten dasselbe (für mich stumm).
+
+### Geprüft
+
+- Screenshots mit Schlagzeug-Pattern und Melodie (verschiedene Längen und Tonhöhen), normal und hineingezoomt.
+- Werkzeug-Test (`tools.js`) und Playlist-Test (`playlist.js`): gleiche Werte wie vorher. `place` ist in beiden Ständen leer, weil der Test die Nachricht liest, bevor sie ankommt; der Clip erscheint in der nächsten Zeile.
+- Typprüfung sauber.

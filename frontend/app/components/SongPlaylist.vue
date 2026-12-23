@@ -93,7 +93,7 @@ function onRuler(event: MouseEvent) {
         </div>
         <div class="flex">
           <PlaylistLanes v-model:height="LANE" :lanes="lanes" />
-          <!-- The grid is the canvas of the song: one line per bar (stronger every four) and per lane. -->
+          <!-- The grid is the canvas of the song: one line per bar (stronger every four) and per lane; zoomed in, faint lines per beat. -->
           <div
             :class="CURSORS[tool]"
           class="relative shrink-0 touch-none bg-surface outline-none"
@@ -101,8 +101,8 @@ function onRuler(event: MouseEvent) {
             :style="{
               width: `${bars * BAR}px`,
               height: `${lanes * LANE}px`,
-              backgroundImage: `linear-gradient(to bottom, var(--border) 1px, transparent 1px), linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to right, var(--border) 1px, transparent 1px)`,
-              backgroundSize: `100% ${LANE}px, ${BAR * 4}px 100%, ${BAR}px 100%`,
+              backgroundImage: `linear-gradient(to bottom, var(--border) 1px, transparent 1px), linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to right, var(--border) 1px, transparent 1px)${BAR >= 32 ? ', linear-gradient(to right, rgb(255 255 255 / 0.03) 1px, transparent 1px)' : ''}`,
+              backgroundSize: `100% ${LANE}px, ${BAR * 4}px 100%, ${BAR}px 100%${BAR >= 32 ? `, ${BAR / 4}px 100%` : ''}`,
             }"
             role="group"
             aria-label="Song"
@@ -126,7 +126,7 @@ function onRuler(event: MouseEvent) {
               :title="nameOf(clip.patternId)"
               :aria-label="`${nameOf(clip.patternId)}, Reihe ${clip.lane + 1}, ab Takt ${clip.bar + 1}, ${shown(clip).length} ${shown(clip).length === 1 ? 'Takt' : 'Takte'}${clip.muted ? ', stumm' : ''}${selected.includes(clip.id) ? ', ausgewählt' : ''}. Pfeiltasten verschieben, Entf entfernt, Enter öffnet das Pattern`"
             >
-              <PlaylistClip :pattern-id="clip.patternId" :name="nameOf(clip.patternId)" :color="colorOf(clip.userId)" :repeats="shown(clip).length / barsOf(clip.patternId)" :muted="clip.muted" />
+              <PlaylistClip :pattern-id="clip.patternId" :name="nameOf(clip.patternId)" :color="colorOf(clip.userId)" :repeats="shown(clip).length / barsOf(clip.patternId)" :muted="clip.muted" :narrow="shown(clip).length * BAR < 64" />
               <span data-edge class="absolute inset-y-0 right-0 w-2 cursor-ew-resize rounded-r-sm hover:bg-text/30" title="Ziehen ändert die Länge" aria-hidden="true" />
             </button>
             <div v-for="ghost in ghosts" :key="`ghost-${ghost.id}`" class="pointer-events-none absolute z-10 rounded-sm border-2 border-dashed border-text" :style="box(ghost)" aria-hidden="true" />

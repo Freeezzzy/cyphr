@@ -7,6 +7,9 @@ import { useElementSize, useScroll } from '@vueuse/core'
 const props = defineProps<{ scroller?: HTMLElement; bars: number; lanes: number }>()
 const barWidth = defineModel<number>('bar', { required: true })
 const { clips, clipBars } = usePlaylist()
+const { room } = useRoom()
+const colorOf = (userId?: string) => personColor(room.value?.members.find(member => member.id === userId)?.colorIndex ?? -1)
+const HEIGHT = 20 // h-5
 const HEAD = 112 // the lane heads (w-28) on the left do not belong to the bars
 const MIN_BAR = 12
 const MAX_BAR = 160
@@ -52,15 +55,22 @@ function jump(event: MouseEvent) {
 </script>
 
 <template>
-  <div ref="strip" class="relative h-4 cursor-pointer bg-surface" aria-hidden="true" @click="jump">
+  <div ref="strip" class="relative h-5 cursor-pointer bg-surface" aria-hidden="true" @click="jump">
     <span
       v-for="clip in clips"
       :key="clip.id"
-      class="absolute h-px bg-text-muted"
-      :style="{ left: `${clip.bar * scale}px`, width: `${Math.max(1, clipBars(clip) * scale)}px`, top: `${2 + (clip.lane / Math.max(1, lanes)) * 12}px` }"
+      class="absolute rounded-[1px]"
+      :class="clip.muted && 'opacity-40'"
+      :style="{
+        left: `${clip.bar * scale}px`,
+        width: `${Math.max(2, clipBars(clip) * scale - 1)}px`,
+        top: `${2 + (clip.lane / Math.max(1, lanes)) * (HEIGHT - 4)}px`,
+        height: `${Math.max(2, (HEIGHT - 4) / Math.max(1, lanes) - 0.5)}px`,
+        backgroundColor: colorOf(clip.userId),
+      }"
     />
     <div
-      class="absolute inset-y-0 cursor-grab rounded-[2px] border border-text-muted bg-text/10 active:cursor-grabbing"
+      class="absolute inset-y-0 cursor-grab rounded-[2px] border border-text/70 bg-text/10 active:cursor-grabbing"
       :style="{ left: `${view.start * scale}px`, width: `${Math.max(8, view.bars * scale)}px` }"
       title="Ziehen scrollt, an den Enden ziehen zoomt"
       @pointerdown="drag($event, '')"
