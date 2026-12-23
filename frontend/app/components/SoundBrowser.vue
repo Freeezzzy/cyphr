@@ -7,7 +7,7 @@ import { sampleStatus } from '~/audio/samples'
 const { sounds, soundName } = useSounds()
 const { tracks, addTrack } = useRoom()
 const { audition } = useTransport()
-const view = useState<'rack' | 'song'>('roomView', () => 'rack')
+const view = useRoomView()
 
 const full = computed(() => tracks.value.length >= MAX_TRACKS)
 const groups = computed(() => [

@@ -6,7 +6,7 @@ import type { Track } from '~/types/room'
 // One step of a track, drawn as a pad. Set = lit in the owner's color (light grey on a free track).
 // A suggestion is dashed in the color of whoever made it, with + (set it) or − (clear it),
 // so it reads without color as well. The playhead is set from outside as data-now (see useTransport).
-// In a piano roll a pad is one pitch (compact). summary: the folded row of a melodic track,
+// Every other beat is tinted, so the groups of four read at a glance. In the piano roll a pad is one pitch (compact). summary: the folded row of a melodic track,
 // lit when the step holds any note; a click opens the piano roll instead of setting a note.
 const props = withDefaults(defineProps<{ track: Track; start: number; focused: boolean; hover?: Peer; pitch?: number; compact?: boolean; summary?: boolean }>(), { pitch: DEFAULT_PITCH })
 const emit = defineEmits<{ focus: []; expand: [] }>()
@@ -27,7 +27,7 @@ const suggestColor = computed(() => personColor(suggester.value?.colorIndex ?? -
 
 // A lit pad glows a little in its own color, like an LED under a rubber pad.
 const glow = computed(() => (on.value && !suggestion.value ? `0 0 14px -4px ${noteColor.value}, inset 0 1px 0 rgb(255 255 255 / 0.3)` : ''))
-const ring = computed(() => (props.hover ? `0 0 0 2px var(--device), 0 0 0 4px ${personColor(props.hover.colorIndex)}` : ''))
+const ring = computed(() => (props.hover ? `0 0 0 2px var(--panel), 0 0 0 4px ${personColor(props.hover.colorIndex)}` : ''))
 
 const style = computed(() => ({
   ...(on.value && { backgroundColor: suggestion.value ? `color-mix(in srgb, ${noteColor.value} 35%, var(--pad))` : noteColor.value, borderColor: noteColor.value }),
@@ -55,10 +55,10 @@ const label = computed(() => {
     :aria-haspopup="summary ? 'true' : undefined"
     :aria-label="label"
     :style="style"
-    class="flex w-11 items-center justify-center rounded-[3px] border transition-transform duration-100 ease-out active:scale-90"
-    :class="[compact ? 'h-7' : 'h-11', on
+    class="flex w-(--pad) items-center justify-center rounded-[3px] border transition-transform duration-100 ease-out active:scale-90"
+    :class="[compact ? 'h-6 pointer-coarse:h-8' : 'h-(--pad)', on
       ? 'data-now:scale-90 data-now:brightness-125'
-      : [compact && isBlackKey(pitch) ? 'bg-surface' : start % 4 === 0 ? 'bg-downbeat' : 'bg-pad', 'border-pad-edge shadow-pad hover:border-pad-hi data-now:border-pad-hi data-now:bg-playhead']]"
+      : [compact && isBlackKey(pitch) ? 'bg-surface' : Math.floor(start / 4) % 2 ? 'bg-downbeat' : 'bg-pad', 'border-pad-edge shadow-pad hover:border-pad-hi data-now:border-pad-hi data-now:bg-playhead']]"
     @click="summary ? emit('expand') : pressStep(track, start, pitch)"
     @focus="emit('focus')"
   >

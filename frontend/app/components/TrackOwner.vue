@@ -25,27 +25,27 @@ function choose(action: () => void) {
   <div ref="root" class="relative" @keydown.escape="open = false">
     <button
       v-if="!track.ownerId"
-      class="flex size-11 items-center justify-center rounded-full hover:bg-raised"
+      class="flex size-9 items-center justify-center rounded-full hover:bg-raised pointer-coarse:size-11"
       :aria-label="`${track.name} übernehmen`"
       :title="`${track.name} übernehmen`"
       @click="claim(track)"
     >
-      <span class="flex size-8 items-center justify-center rounded-full border border-dashed border-line text-text-muted">
+      <span class="flex size-7 items-center justify-center rounded-full border border-dashed border-line text-text-muted">
         <PlusIcon class="size-4" aria-hidden="true" />
       </span>
     </button>
     <component
       :is="isMine(track) ? 'button' : 'span'"
       v-else
-      class="relative flex size-11 items-center justify-center rounded-full"
+      class="relative flex size-9 items-center justify-center rounded-full pointer-coarse:size-11"
       :class="isMine(track) && 'hover:bg-raised'"
       :aria-expanded="isMine(track) ? open : undefined"
       :aria-label="isMine(track) ? `${track.name}: deine Spur, Optionen` : undefined"
       :title="owner ? `Gehört ${owner.name}${track.locked ? ' · gesperrt' : ''}` : undefined"
       @click="isMine(track) && (open = !open)"
     >
-      <PersonBadge :name="owner?.name ?? '?'" :color-index="owner?.colorIndex" />
-      <span v-if="track.locked" class="absolute bottom-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-surface text-pad-hi">
+      <PersonBadge :name="owner?.name ?? '?'" :color-index="owner?.colorIndex" class="size-7!" />
+      <span v-if="track.locked" class="absolute bottom-0 right-0 flex size-4 items-center justify-center rounded-full bg-surface text-pad-hi">
         <LockIcon class="size-2.5" aria-hidden="true" />
         <span class="sr-only">gesperrt</span>
       </span>

@@ -41,7 +41,7 @@ onBeforeUnmount(() => {
         class="lg:static lg:flex lg:shadow-none"
         @keydown.escape="browserOpen = false"
       />
-      <TrackGrid v-if="loaded" />
+      <RoomWindow v-if="loaded" />
       <p v-else class="p-4 text-sm text-text-muted" role="status">
         Lade den Raum …
       </p>
