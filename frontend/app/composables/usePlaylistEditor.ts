@@ -1,6 +1,8 @@
 import type { Clip } from '~/types/room'
 
 // The mouse and keys in the playlist, as in FL Studio:
+// - which tool I hold decides what the left button does (usePlaylistTool): the pen (draw) as below,
+//   the brush paints the pattern again and again, delete removes, mute silences, select selects
 // - left click on an empty spot places the pattern I work on; dragging on moves the new clip
 // - drag a clip to move it (with all selected clips); with Shift a copy is moved instead
 // - drag the right edge of a clip to make it longer (the pattern repeats) or shorter (it is cut)
@@ -16,9 +18,12 @@ type Drag =
   | { kind: 'resize'; clip: Clip; x: number; length: number }
   | { kind: 'select'; from: { bar: number; lane: number }; to: { bar: number; lane: number } }
   | { kind: 'erase' }
+  | { kind: 'paint'; patternId: string; lane: number; next: number; length: number }
+  | { kind: 'mute'; muted: boolean; done: string[] }
 
 export function usePlaylistEditor(bar: () => number, lane: () => number) {
-  const { clips, clipBars, place, move, resize, remove } = usePlaylist()
+  const { clips, clipBars, barsOf, place, move, resize, remove, setMuted } = usePlaylist()
+  const tool = usePlaylistTool()
   const { current, select } = usePatterns()
   const drag = ref<Drag | null>(null)
   const selected = ref<string[]>([])
@@ -61,12 +66,23 @@ export function usePlaylistEditor(bar: () => number, lane: () => number) {
     const clip = id ? clips.value[id] : undefined
     if (event.button !== 0 && event.button !== 2) return
     canvas.setPointerCapture(event.pointerId)
-    if (event.button === 2) {
+    if (event.button === 2 || tool.value === 'delete') {
       drag.value = { kind: 'erase' }
       if (clip) remove(clip.id)
       return
     }
-    if (event.ctrlKey || event.metaKey) {
+    if (tool.value === 'mute') {
+      drag.value = { kind: 'mute', muted: !clip?.muted, done: [] }
+      return over(event)
+    }
+    if (tool.value === 'paint' && !clip && current.value) {
+      const at = cellAt(event)
+      const length = barsOf(current.value)
+      const first = place(current.value, Math.floor(at.lane), Math.floor(at.bar))
+      drag.value = { kind: 'paint', patternId: current.value, lane: first.lane, next: first.bar + length, length }
+      return
+    }
+    if (event.ctrlKey || event.metaKey || (tool.value === 'select' && !clip)) {
       const at = cellAt(event)
       drag.value = { kind: 'select', from: at, to: at }
       return
@@ -97,6 +113,19 @@ export function usePlaylistEditor(bar: () => number, lane: () => number) {
     if (d.kind === 'erase') {
       const id = clipAt(event)
       if (id) remove(id)
+    }
+    else if (d.kind === 'mute') {
+      // Every clip passed over gets the state the first one got, once.
+      const clip = clips.value[clipAt(event) ?? '']
+      if (!clip || d.done.includes(clip.id)) return
+      if (!!clip.muted !== d.muted) setMuted(clip, d.muted)
+      drag.value = { ...d, done: [...d.done, clip.id] }
+    }
+    else if (d.kind === 'paint') {
+      // The pattern again right behind the last one, for as far as the mouse goes along the lane.
+      let next = d.next
+      while (cellAt(event).bar >= next) next = place(d.patternId, d.lane, next).bar + d.length
+      if (next !== d.next) drag.value = { ...d, next }
     }
     else if (d.kind === 'select') drag.value = { ...d, to: cellAt(event) }
     else if (d.kind === 'resize') drag.value = { ...d, length: Math.max(1, clipBars(d.clip) + Math.round((event.clientX - d.x) / bar())) }

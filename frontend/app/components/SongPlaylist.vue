@@ -17,6 +17,15 @@ const LANE = zoom.height
 const editor = usePlaylistEditor(() => BAR.value, () => LANE.value)
 const { drag, selected, shown, ghosts, area } = editor
 const onKey = usePlaylistKeys(selected)
+const tool = usePlaylistTool()
+const scroller = ref<HTMLElement>()
+const CURSORS = { draw: 'cursor-copy', paint: 'cursor-copy', delete: 'cursor-not-allowed', mute: 'cursor-pointer', select: 'cursor-crosshair', zoom: 'cursor-zoom-in' }
+
+// The zoom tool zooms where it is clicked (left in, right out); every other tool edits.
+function onDown(event: PointerEvent) {
+  if (tool.value !== 'zoom') return editor.down(event)
+  if (event.button === 0 || event.button === 2) zoom.zoomAt(event, event.button === 2 ? 1 / 1.5 : 1.5)
+}
 
 const nameOf = (patternId: string) => patterns.value.find(p => p.id === patternId)?.name ?? ''
 const colorOf = (userId?: string) => personColor(room.value?.members.find(member => member.id === userId)?.colorIndex ?? -1)
@@ -46,12 +55,12 @@ function onRuler(event: MouseEvent) {
   <div class="flex h-full">
     <PlaylistPicker v-if="pickerOpen" />
     <!-- The arrangement scrolls by itself; the picker beside it stays. -->
-    <div class="@container min-w-0 flex-1 overflow-auto">
+    <div ref="scroller" class="@container min-w-0 flex-1 overflow-auto">
       <div class="w-max min-w-full" @wheel="zoom.onWheel">
         <!-- Toolbar and bar numbers stay on top together, however high the toolbar wraps. -->
         <div class="sticky top-0 z-30">
           <div class="border-b bg-panel">
-            <div class="sticky left-0 flex min-h-12 w-max max-w-[100cqw] flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 text-sm">
+            <div class="sticky left-0 flex h-12 w-[100cqw] items-center gap-x-3 px-3 text-sm">
               <button
               class="flex size-9 shrink-0 items-center justify-center rounded-sm hover:bg-raised aria-pressed:bg-raised pointer-coarse:size-11"
               :aria-pressed="pickerOpen"
@@ -64,12 +73,14 @@ function onRuler(event: MouseEvent) {
             <button class="h-9 shrink-0 rounded-sm border border-line px-3 hover:bg-raised pointer-coarse:h-11" @click="place(current, 0, songBars)">
                 „{{ nameOf(current) }}“ ans Songende setzen
               </button>
-              <p class="hidden text-text-muted sm:block">
-                Klick setzt „{{ nameOf(current) }}“ · Ziehen verschiebt, Shift kopiert · rechter Rand ändert die Länge · Rechtsklick löscht · Strg + Ziehen wählt aus · Strg/Alt + Mausrad zoomt
-              </p>
+              <PlaylistTools />
             </div>
           </div>
-          <div class="flex h-6 bg-panel font-mono text-[10px] text-text-muted">
+          <div class="sticky left-0 flex w-[100cqw] border-b bg-panel">
+          <span class="w-28 shrink-0 border-r px-2 text-[10px] leading-4 text-text-muted">Übersicht</span>
+          <PlaylistOverview v-model:bar="BAR" class="min-w-0 flex-1" :scroller="scroller" :bars="bars" :lanes="lanes" />
+        </div>
+        <div class="flex h-6 bg-panel font-mono text-[10px] text-text-muted">
             <span class="sticky left-0 z-10 w-28 shrink-0 border-r bg-panel" aria-hidden="true" />
             <div class="relative flex cursor-pointer" title="Klick setzt den Start des Songs" @click="onRuler">
               <span v-for="bar in bars" :key="bar" class="shrink-0 overflow-hidden border-l border-border pl-1 leading-6" :class="(bar - 1) % 4 === 0 && 'border-line text-text'" :style="{ width: `${BAR}px` }" aria-hidden="true">
@@ -84,7 +95,8 @@ function onRuler(event: MouseEvent) {
           <PlaylistLanes v-model:height="LANE" :lanes="lanes" />
           <!-- The grid is the canvas of the song: one line per bar (stronger every four) and per lane. -->
           <div
-            class="relative shrink-0 cursor-copy touch-none bg-surface outline-none"
+            :class="CURSORS[tool]"
+          class="relative shrink-0 touch-none bg-surface outline-none"
             tabindex="-1"
             :style="{
               width: `${bars * BAR}px`,
@@ -95,7 +107,7 @@ function onRuler(event: MouseEvent) {
             role="group"
             aria-label="Song"
             data-zoom-origin
-            @pointerdown="editor.down"
+            @pointerdown="onDown"
             @pointermove="editor.over"
             @pointerup="editor.up"
             @pointercancel="drag = null"

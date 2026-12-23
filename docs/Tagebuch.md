@@ -436,3 +436,44 @@ Anlass: ein Screenshot von FLs Playlist von dir. Entschieden: Pattern-Liste wie 
 
 - Speichertest gegen die echte Datenbank, 8/8 (neu: Vorlagen-Clip ist nicht stumm, Stumm speichern).
 - Browser-Test: Pattern-Liste im Fenster (Aufklappen, Klick, +, in die Playlist ziehen, Breite 200 → 279 px, ein/aus), Spur 2 per Lämpchen stumm, Spurhöhe 44 → 75 px per Ziehen.
+
+---
+
+## Playlist nach FL-Vorbild, Teil 2: Werkzeuge und Übersichtsleiste (23.12.2026)
+
+### Was jetzt geht
+
+| Werkzeug (Taste) | Linke Maustaste |
+|---|---|
+| Stift (P) | wie bisher: setzen, verschieben, Shift kopiert, rechter Rand ändert die Länge |
+| Pinsel (B) | Ziehen malt das Pattern immer wieder lückenlos hintereinander |
+| Löschen (D) | Klick oder Ziehen löscht |
+| Stumm (T) | Klick schaltet einen Clip stumm/laut (für alle); Ziehen gibt allen berührten Clips denselben Zustand |
+| Auswahl (E) | Ziehen wählt aus (mit jedem Werkzeug geht das auch mit Strg + Ziehen) |
+| Zoom (Z) | Klick zoomt hinein, Rechtsklick hinaus |
+
+Die rechte Maustaste löscht in jedem Werkzeug (außer Zoom), wie in FL. Die Tasten wirken, wenn die Playlist den Fokus hat. Neben den Werkzeugen steht ein Hinweis zum gewählten Werkzeug (FL zeigt das in seiner Hinweisleiste).
+
+**Übersichtsleiste** über den Taktzahlen: der ganze Song in klein, ein Rahmen zeigt den sichtbaren Ausschnitt. Rahmen ziehen scrollt, ein Ende ziehen zoomt (das andere Ende bleibt stehen), Klick daneben springt dorthin.
+
+### So hängt es zusammen
+
+- `usePlaylistTool.ts`: welches Werkzeug ich halte (persönlich) und die Liste der Werkzeuge mit Taste und Hinweis. Daraus bauen sich die Knöpfe (`PlaylistTools.vue`) und die Tasten (`usePlaylistKeys.ts`).
+- `usePlaylistEditor.ts` fragt beim Drücken das Werkzeug ab und kennt zwei neue Gesten: **Malen** (merkt sich, wo der nächste Clip hinkommt, und setzt so viele, wie die Maus weit gezogen wird) und **Stumm** (merkt sich, welche Clips schon dran waren, damit ein Clip beim Hin- und Herziehen nicht flackert).
+- Das Zoom-Werkzeug benutzt `useZoom.zoomAt`, dieselbe Rechnung wie das Mausrad.
+- `PlaylistOverview.vue` liest den Scroll der Playlist mit `useScroll` und rechnet zwischen Takten und Pixeln der Leiste um. Beim Zoomen über die Enden wird die Taktbreite so gesetzt, dass genau der gezogene Bereich ins Fenster passt.
+
+### Bewusst weggelassen
+
+- **Schneiden (C) und Slip (S)** aus FL: Beide brauchen einen Versatz im Pattern (ein Clip beginnt mitten im Pattern), den Cyphr nicht speichert – siehe Etappe Playlist, „linker Rand“.
+- **Wiedergabe-Werkzeug (Y)**: In Cyphr startet man über die Startmarke auf den Taktzahlen.
+
+### Hürde: springendes Raster
+
+Beim ersten Test landeten Clips eine Spur zu tief, und Klicks trafen nichts. Ursache: Der Hinweistext ist je nach Werkzeug unterschiedlich lang. Ein langer Text brach in eine zweite Zeile um und schob das ganze Raster nach unten – genau zwischen Messen und Klicken. Für Menschen wäre das genauso störend. Lösung: Die Werkzeugzeile ist immer einzeilig; ein zu langer Hinweis wird mit „…“ gekürzt und steht ganz im Tooltip.
+
+### Geprüft
+
+- Werkzeug-Test: Taste B wählt den Pinsel; Pinsel von Takt 11 bis 15 malt 5 Clips; Löschen-Klick löscht; Stumm-Klick und Stumm-Ziehen senden `muted` (die Beschriftung sagt „stumm“); Auswahl-Ziehen wählt 3; Zoom ×1,5 und zurück; Rechtsklick löscht im Stift; Übersichtsleiste scrollt und zoomt (×1,98).
+- **Klang-Test** (Anschläge gezählt, 240 BPM): stummer Clip 0, normaler Clip 1, Clip mit 3 Takten Länge 3 → zusammen 4; mit stumm geschalteter Spur 2 → 3. Damit ist auch das Wiederholen eines verlängerten Clips jetzt nachgewiesen, nicht nur ausgerechnet.
+- Alter Playlist-Test: gleiche Werte.

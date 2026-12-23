@@ -10,17 +10,13 @@ export function useZoom(name: string, x: Range, y: Range) {
   const height = useLocalStorage(`cyphr-zoom-${name}-y`, y.start)
   const clamp = (value: number, range: Range) => Math.round(Math.min(range.max, Math.max(range.min, value)))
 
-  async function onWheel(event: WheelEvent) {
-    const horizontal = event.ctrlKey || event.metaKey
-    if (!horizontal && !event.altKey) return
-    event.preventDefault()
+  // Sets a new size; the scrolling window around the editor scrolls by as much as the spot under
+  // the mouse moves, measured from the start of the grid (marked data-zoom-origin; the keyboard or
+  // lane names beside it do not grow). Set after Vue has drawn the new size, or the browser cuts it short.
+  async function zoomTo(horizontal: boolean, wanted: number, event: MouseEvent) {
     const size = horizontal ? width : height
-    const range = horizontal ? x : y
-    const next = clamp(size.value * Math.exp(-(event.deltaY || event.deltaX) * 0.002), range)
+    const next = clamp(wanted, horizontal ? x : y)
     if (next === size.value) return
-    // The scrolling window around the editor scrolls by as much as the spot under the mouse moves,
-    // measured from the start of the grid (marked data-zoom-origin; the keyboard or lane names
-    // beside it do not grow). Set after Vue has drawn the new size, or the browser cuts it short.
     const target = event.currentTarget as HTMLElement
     const scroller = target.closest<HTMLElement>('.overflow-auto')
     const origin = (target.querySelector<HTMLElement>('[data-zoom-origin]') ?? target).getBoundingClientRect()
@@ -33,5 +29,19 @@ export function useZoom(name: string, x: Range, y: Range) {
     else scroller.scrollTop += shift
   }
 
-  return { width, height, onWheel, reset: () => ((width.value = x.start), (height.value = y.start)) }
+  function onWheel(event: WheelEvent) {
+    const horizontal = event.ctrlKey || event.metaKey
+    if (!horizontal && !event.altKey) return
+    event.preventDefault()
+    zoomTo(horizontal, (horizontal ? width : height).value * Math.exp(-(event.deltaY || event.deltaX) * 0.002), event)
+  }
+
+  return {
+    width,
+    height,
+    onWheel,
+    // The zoom tool: a click makes the columns wider by factor (narrower with a factor below 1).
+    zoomAt: (event: MouseEvent, factor: number) => zoomTo(true, width.value * factor, event),
+    reset: () => ((width.value = x.start), (height.value = y.start)),
+  }
 }

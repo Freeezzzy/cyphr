@@ -3,12 +3,13 @@ import type { Ref } from 'vue'
 // The keys of the playlist, as in FL Studio. On the focused clip: arrows move it (with all selected
 // clips if it is one of them), Enter opens its pattern. Anywhere in the playlist: Delete removes
 // the selection (or the focused clip), Ctrl+A selects all, Ctrl+B duplicates the selection behind
-// itself, Escape lets go of it.
+// itself, Escape lets go of it. P, B, D, T, E and Z choose a tool (see usePlaylistTool).
 const ARROWS: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
 
 export function usePlaylistKeys(selected: Ref<string[]>) {
   const { clips, clipBars, place, move, remove } = usePlaylist()
   const { select } = usePatterns()
+  const tool = usePlaylistTool()
 
   return function onKey(event: KeyboardEvent) {
     const focused = clips.value[(event.target as HTMLElement).closest<HTMLElement>('[data-clip]')?.dataset.clip ?? '']
@@ -35,6 +36,8 @@ export function usePlaylistKeys(selected: Ref<string[]>) {
       selected.value = chosen.map(clip => place(clip.patternId, clip.lane, clip.bar + span, clip.length ?? null).id)
     }
     else if (event.key === 'Escape' && selected.value.length) selected.value = []
+    // The tools, by their letter as in FL Studio (P, B, D, T, E, Z).
+    else if (!ctrl && !event.altKey && PLAYLIST_TOOLS.some(t => t.key === event.key.toUpperCase())) tool.value = PLAYLIST_TOOLS.find(t => t.key === event.key.toUpperCase())!.id
     else return
     event.preventDefault()
   }
