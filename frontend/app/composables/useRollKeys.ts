@@ -2,7 +2,7 @@ import type { Track } from '~/types/room'
 import { HIGHEST_PITCH, LOWEST_PITCH, type RollNote, rollId, type useRollEditor } from './useRollEditor'
 
 // The keyboard in the piano roll, as in FL Studio:
-// Ctrl+A selects all, Ctrl+C copies (the selection, or all), Ctrl+V pastes at the same place,
+// Ctrl+A selects all, Ctrl+C copies (the selection, or all), Ctrl+X cuts the selection, Ctrl+V pastes at the same place,
 // Ctrl+B duplicates the selection right behind it, Delete removes it, Escape clears it.
 // With a selection, ↑/↓ transpose by a semitone (with Ctrl by an octave) and ←/→ move by a step.
 // Without one, the arrows move a cursor and Enter sets or clears the note under it (Space plays, see useRoomKeys):
@@ -49,6 +49,11 @@ export function useRollKeys(track: Ref<Track | undefined>, editor: ReturnType<ty
     const mine = track.value && !suggests(track.value)
     if (ctrl && key === 'a') selected.value = new Set(list.value.map(rollId))
     else if (ctrl && key === 'c') clipboard.value = chosen().length ? chosen() : [...list.value]
+    else if (ctrl && key === 'x' && mine && selected.value.size) {
+      clipboard.value = chosen()
+      replace(chosen(), [])
+      selected.value = new Set()
+    }
     else if (ctrl && key === 'v' && mine) put(clipboard.value)
     else if (ctrl && key === 'b' && mine) {
       const notes = chosen()

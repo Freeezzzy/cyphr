@@ -29,6 +29,19 @@ export async function listTracks(roomId: string) {
   return rows.map(toTrack)
 }
 
+// Moves a track one place up (-1) or down (1) in the channel rack: it swaps places with its neighbour.
+// Returns both tracks with their new places, or nothing at the top or bottom end.
+export async function moveTrack(roomId: string, trackId: string, by: -1 | 1) {
+  const tracks = await listTracks(roomId)
+  const at = tracks.findIndex(track => track.id === trackId)
+  const track = tracks[at]
+  const other = tracks[at + by]
+  if (!track || !other) return []
+  check(await supabase.from('tracks').update({ position: other.position }).eq('id', track.id))
+  check(await supabase.from('tracks').update({ position: track.position }).eq('id', other.id))
+  return [{ ...track, position: other.position }, { ...other, position: track.position }]
+}
+
 export async function listNotes(patternIds: string[]) {
   const rows = checkList(await supabase.from('notes').select(NOTE_COLUMNS).in('pattern_id', patternIds))
   return rows.map(toNote)

@@ -1,4 +1,4 @@
-import { insertTrack } from '../storage/music.js'
+import { insertTrack, moveTrack } from '../storage/music.js'
 import { changeTrack, deleteTrack, setTrackSound } from '../storage/ownership.js'
 import { soundInRoom } from '../storage/sounds.js'
 import { STOCK_SOUNDS } from '../templates.js'
@@ -59,6 +59,13 @@ export function handleChangeTrack(room: LiveRoom, connection: Connection, trackI
   const changes = { ...knobs(change), ...(name && { name }) }
   if (!Object.keys(changes).length) return
   changeTrack(trackId, connection.user.id, changes).then(track => announce(room, track)).catch(logError)
+}
+
+// Moving a track up or down in the channel rack (Alt+↑/↓ as in FL). The order belongs to everyone,
+// like the song: anyone may change it, and the last change wins.
+export function handleMoveTrack(room: LiveRoom, trackId: string, by: unknown) {
+  if (!room.tracks.has(trackId) || (by !== -1 && by !== 1)) return
+  moveTrack(room.id, trackId, by).then(tracks => tracks.forEach(track => announce(room, track))).catch(logError)
 }
 
 // Deleting a track: its owner only. Everyone drops it with its notes in every pattern.

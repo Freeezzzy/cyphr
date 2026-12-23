@@ -27,6 +27,7 @@ export type RoomCommand =
   | { type: 'set-sound'; trackId: string; sound: string }
   | { type: 'track-change'; trackId: string; name?: string; volume?: number; pan?: number }
   | { type: 'track-delete'; trackId: string }
+  | { type: 'track-move'; trackId: string; by: -1 | 1 }
   | { type: 'pattern-add'; pattern: { id: string; name: string }; copyOf?: string }
   | { type: 'pattern-change'; patternId: string; name?: string; bars?: number | null }
   | { type: 'pattern-delete'; patternId: string }

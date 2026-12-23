@@ -12,14 +12,23 @@ const { peers, sendHover } = usePresence()
 const { current: pattern } = usePatterns()
 const { focus, set, onKeydown } = useGridFocus(() => tracks.value[0]?.id ?? '')
 const paint = usePaint()
-const { renameSelected } = useTrackMenu()
+const trackMenu = useTrackMenu()
+const { moveTrack } = useRoom()
 
-// The keys of the channel rack while it is the active window (see useWindowKeys): F2 renames the
-// selected channel, as in FL. In the grid the arrows move between the pads (onKeydown).
+// The keys of the channel rack while it is the active window (see useWindowKeys), as in FL:
+// ↑/↓ select another channel, Alt+↑/↓ move the selected one, F2 renames it, Alt+Delete deletes it.
+// In the grid the plain arrows move between the pads instead (onKeydown).
 useWindowKeys('rack', (event) => {
-  if (event.key !== 'F2') return
+  const list = tracks.value
+  const at = list.findIndex(track => track.id === trackMenu.selected.value)
+  const by = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0
+  const selected = list[at]
+  if (by && event.altKey && selected) moveTrack(selected.id, by)
+  else if (by && !event.altKey && !event.ctrlKey && !event.metaKey && list.length) trackMenu.selected.value = list[at < 0 ? (by > 0 ? 0 : list.length - 1) : Math.min(list.length - 1, Math.max(0, at + by))]!.id
+  else if (event.key === 'F2') trackMenu.renameSelected()
+  else if ((event.key === 'Delete' || event.key === 'Backspace') && event.altKey && selected) trackMenu.remove(selected)
+  else return
   event.preventDefault()
-  renameSelected()
 })
 
 // The LED row runs as long as the longest track (at least one bar), in beats of four steps.

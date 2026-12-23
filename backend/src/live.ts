@@ -6,7 +6,7 @@ import { handleBpm, handleHover, handleStep } from './live/notes.js'
 import { handleClaim, handleRelease, handleResolve, handleSuggest } from './live/ownership.js'
 import { handleLock, handlePatternAdd, handlePatternChange, handlePatternDelete, handleSteps, handleView } from './live/patterns.js'
 import { broadcast, type Connection, type Hover, type LiveRoom, liveRooms, type PlayMode, toPeer } from './live/state.js'
-import { handleAddTrack, handleChangeTrack, handleDeleteTrack, handleSetSound, type NewTrack } from './live/tracks.js'
+import { handleAddTrack, handleChangeTrack, handleDeleteTrack, handleMoveTrack, handleSetSound, type NewTrack } from './live/tracks.js'
 import type { Env } from './middleware.js'
 import { type Clip, listClips } from './storage/clips.js'
 import { DEFAULT_PITCH, DEFAULT_VELOCITY, listNotes, listTracks } from './storage/music.js'
@@ -35,6 +35,7 @@ type Command =
   | { type: 'set-sound'; trackId: string; sound: string }
   | { type: 'track-change'; trackId: string; name?: string; volume?: number; pan?: number }
   | { type: 'track-delete'; trackId: string }
+  | { type: 'track-move'; trackId: string; by: -1 | 1 }
   | { type: 'pattern-add'; pattern: { id: string; name: string }; copyOf?: string }
   | { type: 'pattern-change'; patternId: string; name?: string; bars?: number | null }
   | { type: 'pattern-delete'; patternId: string }
@@ -67,6 +68,7 @@ function handle(room: LiveRoom, socket: WSContext, connection: Connection, comma
     case 'set-sound': return handleSetSound(room, connection, command.trackId, command.sound)
     case 'track-change': return handleChangeTrack(room, connection, command.trackId, command)
     case 'track-delete': return handleDeleteTrack(room, connection, command.trackId)
+    case 'track-move': return handleMoveTrack(room, command.trackId, command.by)
     case 'pattern-add': return handlePatternAdd(room, connection, command.pattern, command.copyOf)
     case 'pattern-change': return handlePatternChange(room, command.patternId, command)
     case 'pattern-delete': return handlePatternDelete(room, command.patternId)

@@ -14,7 +14,7 @@ export function useGridFocus(firstLane: () => string) {
 
   function onKeydown(event: KeyboardEvent) {
     const move = MOVES[event.key]
-    if (!move) return
+    if (!move || event.altKey) return
     event.preventDefault()
     const grid = event.currentTarget as HTMLElement
     const lanes = [...new Set([...grid.querySelectorAll<HTMLElement>('[data-lane]')].map(pad => pad.dataset.lane!))]

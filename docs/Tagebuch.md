@@ -590,3 +590,29 @@ Wunsch: Fenster standardmäßig maximiert, „umgekehrt zu FL nicht am Anfang sc
 
 - Test `active.js`: Playlist und Channel Rack füllen die Fläche (1199 × 798), Piano Roll zu; Klick auf „Pinsel“, dann T wählt „Stumm“; B wirkt nicht, solange das Channel Rack vorne ist; F7 öffnet das Piano Roll maximiert.
 - Alte Tests angepasst, wo sie die Fenster per Doppelklick maximiert hatten (das schaltet jetzt in die andere Richtung) bzw. schwebende Fenster brauchen (`windows.js` macht das Channel Rack zuerst schwebend). Sonst gleiche Werte. Typprüfung sauber.
+
+---
+
+## Weitere FL-Kürzel (23.12.2026)
+
+| Wo | Taste | Wirkung |
+|---|---|---|
+| Überall | Num + / Num − | nächstes / voriges Pattern (am Ende der Liste bleibt es stehen) |
+| Channel Rack | ↑ / ↓ | andere Spur auswählen (ohne Auswahl: erste bzw. letzte) |
+| Channel Rack | Alt+↑ / Alt+↓ | ausgewählte Spur eine Stelle nach oben / unten |
+| Channel Rack | Alt+Entf (Mac: Alt+Backspace) | ausgewählte Spur löschen, mit Rückfrage, nur die eigene |
+| Playlist | Strg+C / Strg+X / Strg+V | Auswahl (oder fokussierten Clip) kopieren / ausschneiden / an der Startmarke einfügen |
+| Piano Roll | Strg+X | Auswahl ausschneiden |
+
+### Entscheidungen
+
+- **Einfügen in der Playlist an der Startmarke** (Klick auf die Taktzahlen), mit denselben Spuren und Abständen; die eingefügten Clips sind danach ausgewählt. An derselben Stelle wie das Original (wie im Piano Roll) lägen die Kopien unsichtbar auf den Originalen.
+- **Spuren verschieben darf jede Person.** Die Reihenfolge im Channel Rack gehört allen, wie der Song; die letzte Änderung gewinnt. Neuer Befehl `track-move`: Der Server tauscht die Spur mit ihrer Nachbarin (zwei Updates der Spalte `position`) und schickt beide Spuren an alle; der Client sortiert die Spuren nach `position`.
+- **Im Raster des Channel Racks** wandern die Pfeiltasten weiter zwischen den Pads (Barrierefreiheit); ↑/↓ wählen eine Spur, wenn der Fokus nicht im Raster ist. Alt+Pfeil im Raster bewegt nicht mehr den Fokus, sondern geht an das Verschieben weiter.
+- **Strg+Q (Quantisieren) gibt es nicht:** Noten liegen in Cyphr immer genau auf einem Step (Start und Länge sind ganze Steps), es gäbe also nie etwas auszurichten.
+
+### Geprüft
+
+- Test `keys2.js`: Num+ wählt „Hook“, Num− wieder „Drums“; ↓ ↓ wählt Snare, Alt+↑ sendet `track-move` (−1), nach der Antwort des Servers steht die Snare oben; Strg+A, Strg+C, Startmarke bei Takt 10, Strg+V setzt die zwei Clips an Takt 10 und 11 auf ihre Spuren; Strg+X entfernt alle vier; im Piano Roll nimmt Strg+X beide Noten heraus, Strg+V setzt sie zurück; Alt+Entf bei der fremden Snare sendet nichts, bei der eigenen Kick `track-delete`.
+- **Speichertest gegen die echte Datenbank, 6/6:** Snare nach oben, Reihenfolge stimmt, ganz oben/unten passiert nichts, Kick nach unten.
+- Alte Tests: gleiche Werte. Typprüfung von Frontend und Backend sauber.

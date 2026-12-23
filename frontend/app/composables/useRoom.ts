@@ -56,6 +56,8 @@ export function useRoom() {
         storedTracks.value = storedTracks.value.some(track => track.id === message.track.id)
           ? storedTracks.value.map(track => (track.id === message.track.id ? message.track : track))
           : [...storedTracks.value, message.track]
+        // A moved track (Alt+↑/↓) has a new position: the channel rack shows them in order.
+        storedTracks.value = [...storedTracks.value].sort((a, b) => a.position - b.position)
         // A released track has nobody to decide about suggestions any more.
         if (!message.track.ownerId) allSuggestions.value = without(allSuggestions.value, (_, s) => s.trackId !== message.track.id)
         break
@@ -175,6 +177,8 @@ export function useRoom() {
     changeTrack,
     cloneTrack,
     deleteTrack: (trackId: string) => live.send({ type: 'track-delete', trackId }),
+    // One place up (-1) or down (1); the server swaps it with its neighbour and tells everyone.
+    moveTrack: (trackId: string, by: -1 | 1) => live.send({ type: 'track-move', trackId, by }),
     addSound,
     applySuggestion,
   }
