@@ -46,6 +46,13 @@ export async function insertTemplate(roomId: string, template: Template) {
   if (notes.length) check(await supabase.from('notes').insert(notes))
 }
 
+// A track someone added to the room, at the end. Whoever adds it owns it.
+export async function insertTrack(roomId: string, ownerId: string, track: { id: string; name: string; sound: string; steps: number }) {
+  const last = check(await supabase.from('tracks').select('position').eq('room_id', roomId).order('position', { ascending: false }).limit(1).maybeSingle())
+  const row = { ...track, room_id: roomId, owner_id: ownerId, position: (last?.position ?? -1) + 1 }
+  return toTrack(check(await supabase.from('tracks').insert(row).select(TRACK_COLUMNS).single()) as TrackRow)
+}
+
 // Sets or clears one step. Both are idempotent: setting a set step or clearing an empty one changes nothing,
 // so two people clicking the same step at the same moment cannot create a second note.
 export async function setStep(trackId: string, start: number, on: boolean) {

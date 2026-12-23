@@ -2,7 +2,9 @@ import { Hono } from 'hono'
 import { liveMembers } from './live/state.js'
 import { type Env, requireRoomMember } from './middleware.js'
 import { insertTemplate } from './storage/music.js'
+import { removeRoomSounds } from './storage/sounds.js'
 import { addMember, deleteRoom, findProfileByEmail, getRoom, insertRoom, listRooms, renameRoom } from './storage/rooms.js'
+import { sounds } from './sounds.js'
 import { findTemplate } from './templates.js'
 
 // REST routes for the rooms. Tracks and notes are loaded and changed over the live connection (see live.ts).
@@ -11,6 +13,7 @@ export const rooms = new Hono<Env>()
 
 // Every route with a room id is only for members of that room.
 rooms.use('/:id/*', requireRoomMember)
+rooms.route('/:id/sounds', sounds)
 
 // With everyone who has the room open right now; that is only known here, not in the database.
 rooms.get('/', async (c) => {
@@ -57,6 +60,7 @@ rooms.patch('/:id', async (c) => {
 })
 
 rooms.delete('/:id', async (c) => {
+  await removeRoomSounds(c.req.param('id'))
   if (!(await deleteRoom(c.req.param('id')))) return c.json({ error: 'Room not found' }, 404)
   return c.body(null, 204)
 })

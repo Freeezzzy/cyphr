@@ -7,6 +7,7 @@ drop table if exists board_members;
 drop table if exists objects;
 drop table if exists boards;
 
+drop table if exists sounds;
 drop table if exists suggestions;
 drop table if exists notes;
 drop table if exists tracks;
@@ -74,6 +75,17 @@ create table suggestions (
   primary key (track_id, start, pitch)
 );
 
+-- A sound someone uploaded to a room. The file lies in Storage, bucket sounds, at <room_id>/<id>.
+-- A track uses it by setting its sound to this id instead of a stock sound name.
+create table sounds (
+  id         text primary key,
+  room_id    text not null references rooms(id) on delete cascade,
+  name       text not null,
+  owner_id   uuid references profiles(id) on delete set null,
+  type       text not null,
+  created_at timestamptz not null default now()
+);
+
 -- Only the backend (with the secret key) may read and write. Without policies,
 -- the Data API gives nothing to anyone holding just the publishable key.
 alter table profiles enable row level security;
@@ -82,7 +94,13 @@ alter table room_members enable row level security;
 alter table tracks enable row level security;
 alter table notes enable row level security;
 alter table suggestions enable row level security;
+alter table sounds enable row level security;
 
 -- New Supabase projects no longer expose new tables to the Data API by default.
 -- Only the backend (secret key = service_role) gets access; anon and authenticated get none.
-grant select, insert, update, delete on profiles, rooms, room_members, tracks, notes, suggestions to service_role;
+grant select, insert, update, delete on profiles, rooms, room_members, tracks, notes, suggestions, sounds to service_role;
+
+-- The files of uploaded sounds. Private: only the backend reads and writes them, for room members.
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('sounds', 'sounds', false, 10485760)
+on conflict (id) do nothing;

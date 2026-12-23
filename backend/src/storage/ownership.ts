@@ -20,6 +20,11 @@ async function updateTrack(trackId: string, changes: Record<string, unknown>, co
   return row ? toTrack(row as TrackRow) : undefined
 }
 
+// Only the owner chooses the sound of a track.
+export function setTrackSound(trackId: string, userId: string, sound: string) {
+  return updateTrack(trackId, { sound }, { owner_id: userId })
+}
+
 export function claimTrack(trackId: string, userId: string) {
   return updateTrack(trackId, { owner_id: userId }, { owner_id: null })
 }

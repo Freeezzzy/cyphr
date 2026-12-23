@@ -6,7 +6,7 @@ import { broadcast, type Connection, isStep, type LiveRoom, logError, queueSave 
 // Who owns what is decided by the database (see storage/ownership.ts), not by whoever was first
 // to send. So these commands are not applied by the sender right away: everyone, the sender
 // included, applies the result the server sends back.
-function announce(room: LiveRoom, track: Track | undefined) {
+export function announce(room: LiveRoom, track: Track | undefined) {
   if (!track) return
   room.tracks.set(track.id, { steps: track.steps, ownerId: track.ownerId, locked: track.locked })
   broadcast(room, null, { type: 'track', track })

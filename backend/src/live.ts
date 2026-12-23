@@ -4,9 +4,11 @@ import { checkMajority, globalSnapshot, handleCancel, handleObject, handlePropos
 import { handleBpm, handleHover, handleStep } from './live/notes.js'
 import { handleClaim, handleLock, handleRelease, handleResolve, handleSuggest } from './live/ownership.js'
 import { broadcast, type Connection, type Hover, type LiveRoom, liveRooms, toPeer } from './live/state.js'
+import { handleAddTrack, handleSetSound, type NewTrack } from './live/tracks.js'
 import type { Env } from './middleware.js'
 import { listNotes, listTracks } from './storage/music.js'
 import { listSuggestions } from './storage/ownership.js'
+import { listSounds } from './storage/sounds.js'
 import { getRoom } from './storage/rooms.js'
 
 // What travels over the WebSocket. Every change is a small command, not the whole room.
@@ -21,6 +23,8 @@ type Command =
   | { type: 'propose-play' | 'cancel-proposal' | 'stop-global' }
   | { type: 'object'; proposalId: string }
   | { type: 'time'; sent: number }
+  | { type: 'add-track'; track: NewTrack }
+  | { type: 'set-sound'; trackId: string; sound: string }
 
 function handle(room: LiveRoom, socket: WSContext, connection: Connection, command: Command) {
   switch (command.type) {
@@ -42,14 +46,16 @@ function handle(room: LiveRoom, socket: WSContext, connection: Connection, comma
     case 'cancel-proposal': return handleCancel(room, connection)
     case 'stop-global': return handleStopGlobal(room, connection)
     case 'time': return handleTime(socket, command.sent)
+    case 'add-track': return handleAddTrack(room, connection, command.track)
+    case 'set-sound': return handleSetSound(room, connection, command.trackId, command.sound)
   }
 }
 
-// Everything the newcomer needs in one message: the room, its tracks, notes and suggestions, and who is there.
+// Everything the newcomer needs in one message: the room, its tracks, notes, suggestions and sounds, and who is there.
 // Sent over the live connection itself, so nothing can change between loading and connecting,
 // and a reconnect gets the full state again.
 async function sendSnapshot(room: LiveRoom, socket: WSContext, connection: Connection) {
-  const [stored, tracks] = await Promise.all([getRoom(room.id), listTracks(room.id)])
+  const [stored, tracks, sounds] = await Promise.all([getRoom(room.id), listTracks(room.id), listSounds(room.id)])
   const trackIds = tracks.map(track => track.id)
   const [notes, suggestions] = await Promise.all([listNotes(trackIds), listSuggestions(trackIds)])
   for (const track of tracks) room.tracks.set(track.id, { steps: track.steps, ownerId: track.ownerId, locked: track.locked })
@@ -57,7 +63,7 @@ async function sendSnapshot(room: LiveRoom, socket: WSContext, connection: Conne
   const peers = [...room.connections.values()].filter(other => other !== connection).map(toPeer)
   const bpm = room.bpm ?? stored?.bpm
   room.bpm ??= stored?.bpm
-  socket.send(JSON.stringify({ type: 'snapshot', room: { ...stored, bpm }, tracks, notes, suggestions, peers, connectionId: connection.id, ...globalSnapshot(room) }))
+  socket.send(JSON.stringify({ type: 'snapshot', room: { ...stored, bpm }, tracks, notes, suggestions, sounds, peers, connectionId: connection.id, ...globalSnapshot(room) }))
 }
 
 // Runs once per connection. Login and membership were already checked by the middleware,
