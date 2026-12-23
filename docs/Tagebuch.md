@@ -412,3 +412,27 @@ Lösung: Jedes Fenster ist jetzt ein CSS-Container (`@container`), und die Kopfz
 - Zoom-Test: Strg + Mausrad → Schrittbreite 28 → 62 px, Alt + Mausrad → Reihenhöhe 20 → 40 px; die Tonhöhe unter der Maus bleibt exakt (59,15 vorher und nachher). Horizontal kann das Fenster nur so weit scrollen, wie der Inhalt breiter ist – ein Takt passt fast ganz hinein, deshalb verschiebt sich die Stelle dort leicht. Ein Klick nach dem Zoomen trifft die richtige Zelle; nach Neuladen ist der Zoom noch da.
 - Gemessen nach der Korrektur: Kopfzeile 938 px = Fensterbreite.
 - Piano-Roll- und Playlist-Tests liefern dieselben Werte wie vorher.
+
+---
+
+## Playlist nach FL-Vorbild, Teil 1: Aufbau (23.12.2026)
+
+Anlass: ein Screenshot von FLs Playlist von dir. Entschieden: Pattern-Liste wie FL **in** die Playlist (links), Spurköpfe, Werkzeuge, Clips und Übersichtsleiste wie FL, Kopfleiste einzeilig. Die Pattern-Liste rechts von vorhin ist damit wieder weg – das ist die Folge davon, dass wir erst danach das FL-Bild verglichen haben.
+
+### Was sich ändert
+
+- **Pattern-Liste links im Playlist-Fenster** (wie FLs Picker): dieselbe Liste wie vorher, Breite am rechten Rand ziehbar, ein-/ausblenden mit dem Knopf oben links in der Playlist oder Ansicht → Pattern-Liste in der Playlist. Die Anordnung scrollt jetzt für sich, die Liste bleibt stehen.
+- **Spurköpfe wie FL:** „Spur 1“, „Spur 2“ … mit einem Lämpchen rechts. Das Lämpchen schaltet die Spur **für mich** stumm (wie das Lämpchen im Channel Rack). Am unteren Rand eines Spurkopfs ziehen macht alle Spuren höher oder niedriger.
+- **Clips wie FL:** dunkler Körper, Noten hell, die Personenfarbe nur noch im Namensstreifen mit Pattern-Symbol.
+- **Clips stummschalten** (für alle, kommt mit dem Stumm-Werkzeug in Teil 2): neue Spalte `clips.muted`. Ein stummer Clip ist blass, sein Name durchgestrichen, und er klingt nicht.
+
+### Entscheidungen
+
+- **Spur stumm = persönlich, Clip stumm = für alle.** Das Lämpchen ist wie Kopfhörer: Ich will etwas kurz nicht hören. Das Stumm-Werkzeug ändert den Song selbst, also sehen und hören es alle.
+- **Alle Spuren gleich hoch.** In FL kann jede Spur eine eigene Höhe haben. Hier ändert das Ziehen alle Spuren zusammen (wie Alt + Mausrad). Einzelhöhen hätten jede Berechnung „welche Spur liegt unter der Maus“ verkompliziert. Damit der Rand trotzdem genau unter der Maus bleibt, wächst jede Spur um (Mausweg) ÷ (Nummer der Spur).
+- **Breite ziehen** gibt es jetzt an drei Stellen (Sound-Browser, Pattern-Liste, später mehr). Deshalb steckt die Logik in `useDragWidth.ts` und der Griff in `WidthHandle.vue`.
+
+### Geprüft
+
+- Speichertest gegen die echte Datenbank, 8/8 (neu: Vorlagen-Clip ist nicht stumm, Stumm speichern).
+- Browser-Test: Pattern-Liste im Fenster (Aufklappen, Klick, +, in die Playlist ziehen, Breite 200 → 279 px, ein/aus), Spur 2 per Lämpchen stumm, Spurhöhe 44 → 75 px per Ziehen.

@@ -42,6 +42,8 @@ export function usePlaylist() {
   const songBars = computed(() => Math.max(0, ...Object.values(clips.value).map(clip => clip.bar + clipBars(clip))))
   // Where the song starts when I play it (a click on the bar numbers, as in FL). Personal.
   const songStart = useState('songStart', () => 0)
+  // Lanes I muted with their light; personal, like muting a channel.
+  const mutedLanes = useState<Record<number, boolean>>('mutedLanes', () => ({}))
   const lanes = computed(() => Math.max(MIN_LANES, ...Object.values(clips.value).map(clip => clip.lane + 2)))
   const bars = computed(() => Math.max(MIN_BARS, songBars.value + ROOM_BEHIND))
 
@@ -78,13 +80,17 @@ export function usePlaylist() {
     barsOf,
     clipBars,
     songStart,
+    mutedLanes,
+    toggleLane: (lane: number) => (mutedLanes.value = { ...mutedLanes.value, [lane]: !mutedLanes.value[lane] }),
     receive,
     // Places a pattern (or a copy of a clip, with its length); returns the new clip.
     place(patternId: string, lane: number, bar: number, length: number | null = null) {
-      const clip = { id: crypto.randomUUID(), patternId, lane: Math.max(0, lane), bar: Math.max(0, bar), length, userId: user.value?.id }
+      const clip = { id: crypto.randomUUID(), patternId, lane: Math.max(0, lane), bar: Math.max(0, bar), length, muted: false, userId: user.value?.id }
       set(clip)
       return clip
     },
+    // The mute tool: the clip stays but is silent, for everyone.
+    setMuted: (clip: Clip, muted: boolean) => set({ ...clip, muted }),
     move: (clip: Clip, lane: number, bar: number) => set({ ...clip, lane: Math.max(0, lane), bar: Math.max(0, bar) }),
     // The length in bars; as long as the pattern again counts as "not set", so it follows the pattern.
     resize: (clip: Clip, length: number) => set({ ...clip, length: length === barsOf(clip.patternId) ? null : Math.max(1, length) }),

@@ -10,7 +10,7 @@ const MELODIC_PITCHES = Array.from({ length: 85 }, (_, i) => 24 + i)
 export function useArrangement() {
   const { tracks, allNotes, suggestions } = useRoom()
   const { current, cellOf } = usePatterns()
-  const { clips, songBars, barsOf, clipBars } = usePlaylist()
+  const { clips, songBars, barsOf, clipBars, mutedLanes } = usePlaylist()
 
   // Where the song is at a global step, or null without clips. The song loops after its last clip.
   function songStep(step: number) {
@@ -25,6 +25,8 @@ export function useArrangement() {
     if (at === null) return []
     const found: [string, number][] = []
     for (const clip of Object.values(clips.value)) {
+      // Muted clips and the clips on lanes I muted stay silent.
+      if (clip.muted || mutedLanes.value[clip.lane]) continue
       // A clip longer than its pattern plays the pattern again from the start.
       const from = clip.bar * STEPS_PER_BAR
       if (at >= from && at < from + clipBars(clip) * STEPS_PER_BAR) found.push([clip.patternId, (at - from) % (barsOf(clip.patternId) * STEPS_PER_BAR)])

@@ -111,6 +111,7 @@ create table clips (
   lane       integer not null,
   bar        integer not null,
   length     integer check (length between 1 and 1000),
+  muted      boolean not null default false,
   user_id    uuid references profiles(id) on delete set null
 );
 

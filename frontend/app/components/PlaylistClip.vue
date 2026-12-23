@@ -1,9 +1,12 @@
 <script setup lang="ts">
-// What a clip in the playlist shows: a header strip in the color of whoever placed it, with the
-// pattern's name, and below it a small picture of its notes, one line per track, as in a DAW.
+import { LayoutGrid as PatternIcon } from '@lucide/vue'
+
+// What a clip in the playlist shows, as in FL Studio: a strip with a pattern symbol and the
+// pattern's name, in the color of whoever placed it, and a dark body with a small picture of its
+// notes, one line per track. A muted clip (mute tool) is pale and its name crossed out.
 // repeats: how often the pattern fits into the clip (2.5 = a clip two and a half patterns long);
 // each repetition is drawn again, separated by a thin line, as in FL Studio.
-const props = defineProps<{ patternId: string; name: string; color: string; repeats: number }>()
+const props = defineProps<{ patternId: string; name: string; color: string; repeats: number; muted?: boolean }>()
 const { allNotes } = useRoom()
 const { barsOf } = usePlaylist()
 
@@ -24,17 +27,19 @@ const notes = computed(() => {
 </script>
 
 <template>
-  <span class="flex h-full w-full flex-col overflow-hidden rounded-sm border" :style="{ borderColor: color, backgroundColor: `color-mix(in srgb, ${color} 22%, var(--surface))` }">
-    <span class="truncate px-1 text-[10px] font-semibold leading-3.5 text-surface" :style="{ backgroundColor: color }">{{ name }}</span>
+  <span class="flex h-full w-full flex-col overflow-hidden rounded-[2px] border border-pad-edge bg-titlebar" :class="muted && 'opacity-40 grayscale'">
+    <span class="flex items-center gap-1 truncate px-1 text-[10px] font-semibold leading-4 text-surface" :class="muted && 'line-through'" :style="{ backgroundColor: color }">
+      <PatternIcon class="size-2.5 shrink-0" aria-hidden="true" />{{ name }}
+    </span>
     <span class="relative my-1 flex-1 overflow-hidden" aria-hidden="true">
       <span
         v-for="r in Math.ceil(repeats)"
         :key="r"
         class="absolute inset-y-0"
-        :class="r > 1 && 'border-l'"
-        :style="{ left: `${((r - 1) / repeats) * 100}%`, width: `${100 / repeats}%`, borderColor: color }"
+        :class="r > 1 && 'border-l border-line'"
+        :style="{ left: `${((r - 1) / repeats) * 100}%`, width: `${100 / repeats}%` }"
       >
-        <span v-for="(note, i) in notes" :key="i" class="absolute h-0.5 min-w-0.5 -translate-y-1/2" :style="{ ...note, backgroundColor: color }" />
+        <span v-for="(note, i) in notes" :key="i" class="absolute h-0.5 min-w-0.5 -translate-y-1/2 bg-text-muted" :style="note" />
       </span>
     </span>
   </span>

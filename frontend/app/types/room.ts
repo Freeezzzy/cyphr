@@ -65,6 +65,8 @@ export interface Clip {
   bar: number
   // How many bars it lasts; null or missing = as long as its pattern (longer repeats the pattern).
   length?: number | null
+  // Silenced with the mute tool: it stays in the song but does not sound (for everyone).
+  muted?: boolean
   userId?: string
 }
 

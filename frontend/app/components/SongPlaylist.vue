@@ -1,5 +1,8 @@
 <script setup lang="ts">
-// The song, as the playlist of FL Studio: lanes from top to bottom, bars from left to right.
+import { PanelLeft as PickerIcon } from '@lucide/vue'
+
+// The song, as the playlist of FL Studio: the pattern picker on the left (PlaylistPicker), then
+// the lanes from top to bottom (PlaylistLanes) and the bars from left to right.
 // The mouse and keys are in usePlaylistEditor and usePlaylistKeys; Ctrl + wheel zooms the bars,
 // Alt + wheel the lanes (useZoom). A click on the bar numbers sets where the song starts when I play it.
 // Each clip has the color of whoever placed it. The playlist grows with the song; the bar numbers
@@ -7,7 +10,8 @@
 const { clips, lanes, bars, songBars, barsOf, songStart, place } = usePlaylist()
 const { patterns, current } = usePatterns()
 const { room } = useRoom()
-const zoom = useZoom('song', { min: 12, max: 160, start: 48 }, { min: 28, max: 96, start: 44 })
+const zoom = useZoom('song', { min: 12, max: 160, start: 48 }, { min: 28, max: 160, start: 44 })
+const { pickerOpen } = useWindows()
 const BAR = zoom.width
 const LANE = zoom.height
 const editor = usePlaylistEditor(() => BAR.value, () => LANE.value)
@@ -39,74 +43,85 @@ function onRuler(event: MouseEvent) {
 </script>
 
 <template>
-  <div class="w-max min-w-full" @wheel="zoom.onWheel">
-    <!-- Toolbar and bar numbers stay on top together, however high the toolbar wraps. -->
-    <div class="sticky top-0 z-30">
-      <div class="border-b bg-panel">
-        <div class="sticky left-0 flex min-h-12 w-max max-w-[100cqw] flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 text-sm">
-          <button class="h-9 shrink-0 rounded-sm border border-line px-3 hover:bg-raised pointer-coarse:h-11" @click="place(current, 0, songBars)">
-            „{{ nameOf(current) }}“ ans Songende setzen
-          </button>
-          <p class="hidden text-text-muted sm:block">
-            Klick setzt „{{ nameOf(current) }}“ · Ziehen verschiebt, Shift kopiert · rechter Rand ändert die Länge · Rechtsklick löscht · Strg + Ziehen wählt aus · Strg/Alt + Mausrad zoomt
-          </p>
+  <div class="flex h-full">
+    <PlaylistPicker v-if="pickerOpen" />
+    <!-- The arrangement scrolls by itself; the picker beside it stays. -->
+    <div class="@container min-w-0 flex-1 overflow-auto">
+      <div class="w-max min-w-full" @wheel="zoom.onWheel">
+        <!-- Toolbar and bar numbers stay on top together, however high the toolbar wraps. -->
+        <div class="sticky top-0 z-30">
+          <div class="border-b bg-panel">
+            <div class="sticky left-0 flex min-h-12 w-max max-w-[100cqw] flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 text-sm">
+              <button
+              class="flex size-9 shrink-0 items-center justify-center rounded-sm hover:bg-raised aria-pressed:bg-raised pointer-coarse:size-11"
+              :aria-pressed="pickerOpen"
+              aria-label="Pattern-Liste"
+              title="Pattern-Liste ein/aus"
+              @click="pickerOpen = !pickerOpen"
+            >
+              <PickerIcon class="size-4" aria-hidden="true" />
+            </button>
+            <button class="h-9 shrink-0 rounded-sm border border-line px-3 hover:bg-raised pointer-coarse:h-11" @click="place(current, 0, songBars)">
+                „{{ nameOf(current) }}“ ans Songende setzen
+              </button>
+              <p class="hidden text-text-muted sm:block">
+                Klick setzt „{{ nameOf(current) }}“ · Ziehen verschiebt, Shift kopiert · rechter Rand ändert die Länge · Rechtsklick löscht · Strg + Ziehen wählt aus · Strg/Alt + Mausrad zoomt
+              </p>
+            </div>
+          </div>
+          <div class="flex h-6 bg-panel font-mono text-[10px] text-text-muted">
+            <span class="sticky left-0 z-10 w-28 shrink-0 border-r bg-panel" aria-hidden="true" />
+            <div class="relative flex cursor-pointer" title="Klick setzt den Start des Songs" @click="onRuler">
+              <span v-for="bar in bars" :key="bar" class="shrink-0 overflow-hidden border-l border-border pl-1 leading-6" :class="(bar - 1) % 4 === 0 && 'border-line text-text'" :style="{ width: `${BAR}px` }" aria-hidden="true">
+                {{ BAR >= 24 || (bar - 1) % 4 === 0 ? bar : '' }}
+              </span>
+              <span class="pointer-events-none absolute bottom-0 size-0 -translate-x-1/2 border-x-[5px] border-t-[6px] border-x-transparent border-t-led" :style="{ left: `${songStart * BAR}px` }" aria-hidden="true" />
+              <span class="sr-only" role="status">Song startet bei Takt {{ songStart + 1 }}</span>
+            </div>
+          </div>
         </div>
-      </div>
-      <div class="flex h-6 bg-panel font-mono text-[10px] text-text-muted">
-        <span class="sticky left-0 z-10 w-20 shrink-0 border-r bg-panel" aria-hidden="true" />
-        <div class="relative flex cursor-pointer" title="Klick setzt den Start des Songs" @click="onRuler">
-          <span v-for="bar in bars" :key="bar" class="shrink-0 overflow-hidden border-l border-border pl-1 leading-6" :class="(bar - 1) % 4 === 0 && 'border-line text-text'" :style="{ width: `${BAR}px` }" aria-hidden="true">
-            {{ BAR >= 24 || (bar - 1) % 4 === 0 ? bar : '' }}
-          </span>
-          <span class="pointer-events-none absolute bottom-0 size-0 -translate-x-1/2 border-x-[5px] border-t-[6px] border-x-transparent border-t-led" :style="{ left: `${songStart * BAR}px` }" aria-hidden="true" />
-          <span class="sr-only" role="status">Song startet bei Takt {{ songStart + 1 }}</span>
+        <div class="flex">
+          <PlaylistLanes v-model:height="LANE" :lanes="lanes" />
+          <!-- The grid is the canvas of the song: one line per bar (stronger every four) and per lane. -->
+          <div
+            class="relative shrink-0 cursor-copy touch-none bg-surface outline-none"
+            tabindex="-1"
+            :style="{
+              width: `${bars * BAR}px`,
+              height: `${lanes * LANE}px`,
+              backgroundImage: `linear-gradient(to bottom, var(--border) 1px, transparent 1px), linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to right, var(--border) 1px, transparent 1px)`,
+              backgroundSize: `100% ${LANE}px, ${BAR * 4}px 100%, ${BAR}px 100%`,
+            }"
+            role="group"
+            aria-label="Song"
+            data-zoom-origin
+            @pointerdown="editor.down"
+            @pointermove="editor.over"
+            @pointerup="editor.up"
+            @pointercancel="drag = null"
+            @contextmenu.prevent
+            @keydown="onKey"
+            @dragover="onDragOver"
+            @drop="onDrop"
+          >
+            <button
+              v-for="clip in clips"
+              :key="clip.id"
+              :data-clip="clip.id"
+              class="absolute flex cursor-grab rounded-sm text-left shadow-[0_2px_4px_rgb(0_0_0/0.4)]"
+              :class="[drag?.kind === 'move' && !drag.copy && drag.ids.includes(clip.id) && 'z-10 opacity-80', selected.includes(clip.id) && 'ring-2 ring-text ring-offset-1 ring-offset-surface']"
+              :style="box(shown(clip))"
+              :title="nameOf(clip.patternId)"
+              :aria-label="`${nameOf(clip.patternId)}, Reihe ${clip.lane + 1}, ab Takt ${clip.bar + 1}, ${shown(clip).length} ${shown(clip).length === 1 ? 'Takt' : 'Takte'}${clip.muted ? ', stumm' : ''}${selected.includes(clip.id) ? ', ausgewählt' : ''}. Pfeiltasten verschieben, Entf entfernt, Enter öffnet das Pattern`"
+            >
+              <PlaylistClip :pattern-id="clip.patternId" :name="nameOf(clip.patternId)" :color="colorOf(clip.userId)" :repeats="shown(clip).length / barsOf(clip.patternId)" :muted="clip.muted" />
+              <span data-edge class="absolute inset-y-0 right-0 w-2 cursor-ew-resize rounded-r-sm hover:bg-text/30" title="Ziehen ändert die Länge" aria-hidden="true" />
+            </button>
+            <div v-for="ghost in ghosts" :key="`ghost-${ghost.id}`" class="pointer-events-none absolute z-10 rounded-sm border-2 border-dashed border-text" :style="box(ghost)" aria-hidden="true" />
+            <div v-if="area" class="pointer-events-none absolute z-20 border border-text bg-text/10" :style="{ left: `${area.bar * BAR}px`, top: `${area.lane * LANE}px`, width: `${area.bars * BAR}px`, height: `${area.lanes * LANE}px` }" aria-hidden="true" />
+            <div data-song-playhead hidden class="pointer-events-none absolute inset-y-0 w-0.5 bg-led shadow-[0_0_8px_var(--led)]" :style="{ left: `calc(var(--bar, 0) * ${BAR}px)` }" />
+          </div>
         </div>
-      </div>
-    </div>
-    <div class="flex">
-      <ol class="sticky left-0 z-20 w-20 shrink-0 border-r bg-panel" aria-hidden="true">
-        <li v-for="lane in lanes" :key="lane" class="flex items-center border-b px-2 text-xs text-text-muted" :style="{ height: `${LANE}px` }">
-          Reihe {{ lane }}
-        </li>
-      </ol>
-      <!-- The grid is the canvas of the song: one line per bar (stronger every four) and per lane. -->
-      <div
-        class="relative shrink-0 cursor-copy touch-none bg-surface outline-none"
-        tabindex="-1"
-        :style="{
-          width: `${bars * BAR}px`,
-          height: `${lanes * LANE}px`,
-          backgroundImage: `linear-gradient(to bottom, var(--border) 1px, transparent 1px), linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to right, var(--border) 1px, transparent 1px)`,
-          backgroundSize: `100% ${LANE}px, ${BAR * 4}px 100%, ${BAR}px 100%`,
-        }"
-        role="group"
-        aria-label="Song"
-        data-zoom-origin
-        @pointerdown="editor.down"
-        @pointermove="editor.over"
-        @pointerup="editor.up"
-        @pointercancel="drag = null"
-        @contextmenu.prevent
-        @keydown="onKey"
-        @dragover="onDragOver"
-        @drop="onDrop"
-      >
-        <button
-          v-for="clip in clips"
-          :key="clip.id"
-          :data-clip="clip.id"
-          class="absolute flex cursor-grab rounded-sm text-left shadow-[0_2px_4px_rgb(0_0_0/0.4)]"
-          :class="[drag?.kind === 'move' && !drag.copy && drag.ids.includes(clip.id) && 'z-10 opacity-80', selected.includes(clip.id) && 'ring-2 ring-text ring-offset-1 ring-offset-surface']"
-          :style="box(shown(clip))"
-          :title="nameOf(clip.patternId)"
-          :aria-label="`${nameOf(clip.patternId)}, Reihe ${clip.lane + 1}, ab Takt ${clip.bar + 1}, ${shown(clip).length} ${shown(clip).length === 1 ? 'Takt' : 'Takte'}${selected.includes(clip.id) ? ', ausgewählt' : ''}. Pfeiltasten verschieben, Entf entfernt, Enter öffnet das Pattern`"
-        >
-          <PlaylistClip :pattern-id="clip.patternId" :name="nameOf(clip.patternId)" :color="colorOf(clip.userId)" :repeats="shown(clip).length / barsOf(clip.patternId)" />
-          <span data-edge class="absolute inset-y-0 right-0 w-2 cursor-ew-resize rounded-r-sm hover:bg-text/30" title="Ziehen ändert die Länge" aria-hidden="true" />
-        </button>
-        <div v-for="ghost in ghosts" :key="`ghost-${ghost.id}`" class="pointer-events-none absolute z-10 rounded-sm border-2 border-dashed border-text" :style="box(ghost)" aria-hidden="true" />
-        <div v-if="area" class="pointer-events-none absolute z-20 border border-text bg-text/10" :style="{ left: `${area.bar * BAR}px`, top: `${area.lane * LANE}px`, width: `${area.bars * BAR}px`, height: `${area.lanes * LANE}px` }" aria-hidden="true" />
-        <div data-song-playhead hidden class="pointer-events-none absolute inset-y-0 w-0.5 bg-led shadow-[0_0_8px_var(--led)]" :style="{ left: `calc(var(--bar, 0) * ${BAR}px)` }" />
       </div>
     </div>
   </div>
