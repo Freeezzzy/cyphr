@@ -7,6 +7,9 @@ import type { Peer } from '~/types/live'
 // Only the grid scrolls sideways on a narrow screen; the track names stay in place.
 const { tracks } = useRoom()
 const { addTrack } = useTrackDialog()
+// Which view I look at: the channel rack (the pattern I am working on) or the playlist (the song). Mine alone.
+const VIEWS = [{ id: 'rack', label: 'Channel Rack' }, { id: 'song', label: 'Playlist' }] as const
+const view = useState<'rack' | 'song'>('roomView', () => 'rack')
 // The same limit as on the server: more rows than this no longer fit on a screen anyway.
 const MAX_TRACKS = 16
 
@@ -65,8 +68,21 @@ function onPointerOver(event: PointerEvent) {
   <section class="mx-auto w-full max-w-[1200px] py-4 sm:px-6 sm:py-6">
     <div class="faceplate shadow-edge sm:rounded-[6px]">
       <TransportBar />
+      <div role="tablist" aria-label="Ansicht" class="flex gap-1 border-b px-3 pt-2 sm:px-5">
+        <button
+          v-for="tab in VIEWS"
+          :key="tab.id"
+          role="tab"
+          :aria-selected="view === tab.id"
+          class="silk -mb-px h-11 border-b-2 border-transparent px-3 text-text-muted hover:text-text aria-selected:border-text aria-selected:text-text"
+          @click="view = tab.id"
+        >
+          {{ tab.label }}
+        </button>
+      </div>
       <PatternBar />
-      <div class="overflow-x-auto px-3 pb-3 pt-3 sm:px-5 sm:pb-5">
+      <SongPlaylist v-if="view === 'song'" />
+      <div v-else class="overflow-x-auto px-3 pb-3 pt-3 sm:px-5 sm:pb-5">
         <div class="flex w-max flex-col gap-2">
           <!-- LED row: beat numbers and one light per step; the playhead lights it (see useTransport). -->
           <div class="flex items-end gap-4" aria-hidden="true">
@@ -109,7 +125,7 @@ function onPointerOver(event: PointerEvent) {
           </div>
         </div>
       </div>
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-3 py-3 sm:px-5">
+      <div v-if="view === 'rack'" class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-3 py-3 sm:px-5">
         <button
           class="silk flex h-11 items-center gap-2 rounded-sm border-2 border-dashed border-line px-3 hover:bg-raised disabled:opacity-50"
           :disabled="tracks.length >= MAX_TRACKS"

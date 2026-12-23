@@ -15,6 +15,13 @@ const seconds = computed(() => (proposal.value ? Math.max(0, Math.ceil((proposal
 const mine = computed(() => proposal.value?.userId === user.value?.id)
 const objected = computed(() => !!user.value && !!proposal.value?.objections.includes(user.value.id))
 const proposer = computed(() => room.value?.members.find(member => member.id === proposal.value?.userId))
+const { patterns } = usePatterns()
+// What would be played: the song, or a pattern by its name.
+const what = computed(() => {
+  const play = proposal.value?.play
+  if (play?.mode !== 'pattern') return 'den Song'
+  return `„${patterns.value.find(p => p.id === play.patternId)?.name ?? 'Pattern'}“`
+})
 </script>
 
 <template>
@@ -22,7 +29,7 @@ const proposer = computed(() => room.value?.members.find(member => member.id ===
     <div v-if="proposal" class="mt-4 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-y bg-raised px-3 py-2 sm:rounded-sm sm:border sm:px-4">
       <PersonBadge v-if="proposer" :name="proposer.name" :color-index="proposer.colorIndex" :you="mine" />
       <p class="min-w-0 flex-1 text-sm">
-        {{ mine ? 'Du willst' : `${nameOf(proposal.userId)} will` }} für alle abspielen
+        {{ mine ? 'Du willst' : `${nameOf(proposal.userId)} will` }} {{ what }} für alle abspielen
         <span class="text-text-muted">
           · startet <span aria-hidden="true">in <span class="font-mono tabular-nums">{{ seconds }}</span> s</span>
           <span class="sr-only">in wenigen Sekunden, wenn die Mehrheit nicht widerspricht</span>

@@ -6,8 +6,15 @@ const exists = !!(await useRooms().getRoom(roomId))
 const { loaded, open, close } = useRoom()
 const { stop } = useTransport()
 const together = useTogether()
+const playlist = usePlaylist()
 
-if (exists) open(roomId, together.receive)
+// Playing for everyone and the song listen to the live connection as well.
+if (exists) {
+  open(roomId, (message) => {
+    together.receive(message)
+    if (message.type === 'snapshot' || message.type === 'clip' || message.type === 'clip-removed' || message.type === 'pattern-removed') playlist.receive(message)
+  })
+}
 onBeforeUnmount(() => {
   stop()
   close()

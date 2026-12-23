@@ -20,7 +20,6 @@ export function useTogether() {
   const { user } = useAuth()
   const clock = useClock()
   const transport = useTransport()
-  const patterns = usePatterns()
 
   function nameOf(userId: string) {
     return room.value?.members.find(member => member.id === userId)?.name ?? 'Jemand'
@@ -93,8 +92,8 @@ export function useTogether() {
     receive,
     setListening,
     leave,
-    // For now always the pattern I am working on; the song follows with the playlist.
-    propose: () => send({ type: 'propose-play', play: { mode: 'pattern', patternId: patterns.current.value } }),
+    // What I would play for myself: the pattern I am working on, or the song.
+    propose: () => send({ type: 'propose-play', play: transport.play() }),
     cancel: () => send({ type: 'cancel-proposal' }),
     object: (proposalId: string) => send({ type: 'object', proposalId }),
     stopGlobal: () => send({ type: 'stop-global' }),

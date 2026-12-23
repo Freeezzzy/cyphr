@@ -1,19 +1,17 @@
-// Plays the pattern in time. A browser timer alone is too unsteady for music (it can be late by
-// tens of milliseconds), so this is a lookahead scheduler: every TICK ms it looks LOOKAHEAD seconds
+// Plays in time. A browser timer alone is too unsteady for music (it can be late by tens of
+// milliseconds), so this is a lookahead scheduler: every TICK ms it looks LOOKAHEAD seconds
 // ahead and books every step that falls into that window on the audio clock, which is exact.
-// A step is a sixteenth note. All tracks share one global step count; a track with fewer steps
-// simply starts over sooner (global step modulo its length): that is the polymeter.
+// A step is a sixteenth note. The scheduler only counts steps; what sounds on a step
+// (a pattern in a loop, or the song) is worked out elsewhere (see useArrangement).
 const TICK = 25
 const LOOKAHEAD = 0.1
 
-export type SchedulerTrack = { id: string; sound: string; steps: number }
+export type SchedulerTrack = { id: string; sound: string }
+export type SchedulerEvent = { track: SchedulerTrack; pitch: number; velocity: number }
 export type SchedulerState = {
   bpm: number
-  tracks: readonly SchedulerTrack[]
-  // The notes on this step of this track (one for a drum, a chord for a melodic track).
-  // Asked anew every step, so changes are heard right away.
-  notesAt: (track: SchedulerTrack, step: number) => { pitch: number; velocity: number }[]
-  muted: (trackId: string) => boolean
+  // Everything that sounds on this step. Asked anew every step, so changes are heard right away.
+  eventsAt: (step: number) => SchedulerEvent[]
 }
 
 export function createScheduler(ctx: AudioContext, play: (track: SchedulerTrack, time: number, velocity: number, pitch: number) => void, state: () => SchedulerState) {
@@ -29,11 +27,7 @@ export function createScheduler(ctx: AudioContext, play: (track: SchedulerTrack,
 
   function book() {
     while (nextTime < ctx.currentTime + LOOKAHEAD) {
-      const { tracks, notesAt, muted } = state()
-      for (const track of tracks) {
-        if (muted(track.id)) continue
-        for (const note of notesAt(track, nextStep % track.steps)) play(track, nextTime, note.velocity, note.pitch)
-      }
+      for (const event of state().eventsAt(nextStep)) play(event.track, nextTime, event.velocity, event.pitch)
       booked.push({ step: nextStep, time: nextTime })
       nextStep++
       // Reading the tempo per step: a change is heard from the next step on.
