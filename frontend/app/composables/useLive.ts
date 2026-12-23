@@ -11,8 +11,9 @@ let socket: WebSocket | null = null
 let retry: ReturnType<typeof setTimeout> | undefined
 
 export function useLive() {
-  // Same server, other protocol: http://localhost:3001 becomes ws://localhost:3001.
-  const liveBase = useRuntimeConfig().public.apiBase.replace(/^http/, 'ws')
+  // Same server, other protocol: http becomes ws, https becomes wss.
+  // Online apiBase is empty, then it is the address of this page.
+  const liveBase = (useRuntimeConfig().public.apiBase || window.location.origin).replace(/^http/, 'ws')
   const status = useState<LiveStatus>('liveStatus', () => 'closed')
 
   // The handshake is a normal HTTP request, so the browser sends the login cookies along
@@ -20,7 +21,7 @@ export function useLive() {
   function connect(roomId: string, onMessage: (message: LiveMessage) => void) {
     disconnect()
     status.value = 'connecting'
-    const opening = new WebSocket(`${liveBase}/rooms/${roomId}/live`)
+    const opening = new WebSocket(`${liveBase}/api/rooms/${roomId}/live`)
     opening.onopen = () => (status.value = 'open')
     opening.onmessage = event => onMessage(JSON.parse(event.data))
     // Only reconnect if this is still the connection we want, not one we closed on purpose.

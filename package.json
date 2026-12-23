@@ -1,13 +1,17 @@
 {
   "name": "cyphr",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "workspaces": [
     "frontend",
     "backend"
   ],
   "scripts": {
     "dev": "concurrently -n frontend,backend -c cyan,magenta \"npm run dev -w frontend\" \"npm run dev -w backend\"",
-    "build": "npm run build --workspaces"
+    "build": "npm run build --workspaces",
+    "start": "npm run start -w backend"
   },
   "devDependencies": {
     "concurrently": "^10.0.5"

@@ -37,6 +37,7 @@ Every client plays audio locally (Web Audio). Only the pattern data is synchroni
 - **Supabase Auth** (Google) for login; tokens live in cookies set by the backend
 - **Supabase Storage** for uploaded sounds (private bucket `sounds`, served to members through the backend)
 - **Web Audio API** for playback in the browser
+- **Hosting**: one Node process under one address; the backend also delivers the built frontend. API and WebSocket lie under `/api`, the login under `/auth` (see `docs/Hosting.md`)
 - **Bruno** for testing the API, usable directly in VS Code (`bruno/`)
 
 ## Design

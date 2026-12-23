@@ -21,6 +21,8 @@ npm run dev
 Frontend: http://localhost:3000 · Backend: http://localhost:3001
 Vorher `backend/.env` nach dem Muster von `backend/.env.example` anlegen.
 
+Online läuft alles als eine App: `npm run build`, dann `npm start`. Schritte dazu: [docs/Hosting.md](docs/Hosting.md).
+
 ## Systemarchitektur
 
 <!-- Überblick: welche Teile es gibt und wie sie zusammenhängen (Frontend, Backend, Datenbank, Storage, WebSocket). Diagramm folgt. -->

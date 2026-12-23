@@ -681,3 +681,32 @@ Anlass: ein Screenshot von dir. Das Raster des Piano Rolls hörte am Ende der Sp
 - Test `rollgrow.js`: Raster am Anfang 32 Steps (16 + 1 Takt); Klick auf Step 20 sendet `steps 32`, dann die Note, danach ist das Raster 48 breit; Pinsel von 30 bis 40 sendet `steps 48` genau vor der Note auf Step 32; Verschieben auf Step 60 → `steps 64`, Raster bleibt bei 64; fremde, gesperrte Spur: 16, kein Zusatztakt.
 - Zwei alte Tests rechneten die Step-Breite als „Rasterbreite ÷ 16“; das Raster ist jetzt 32 breit, die Tests sind angepasst und liefern wieder dieselben Werte. Beim Zoom-Test bleibt die Stelle unter der Maus jetzt sogar genau stehen (5,5 statt vorher 3,67), weil das breitere Raster scrollen kann.
 - Typprüfung sauber.
+
+---
+
+## Bereit fürs Hosting: eine App, eine Adresse (23.12.2026)
+
+Anlass: Cyphr soll online laufen, um es mit einem Freund zu testen.
+
+### Entscheidungen
+
+- **Kein Vercel fürs Backend:** Räume, Anwesenheit und Timer liegen im Arbeitsspeicher. Das braucht einen einzigen, dauerhaft laufenden Node-Prozess. Dort könnten zwei Personen auf verschiedenen Instanzen landen und sich nicht sehen. Vorgesehen ist Render.
+- **Eine Adresse statt zwei:** Das Backend liefert online auch die gebauten Seiten aus. So bleiben die Login-Cookies (`SameSite=Lax`) gültig; bei zwei verschiedenen Domains würde der Browser sie bei API-Anfragen nicht mitschicken.
+- **API und WebSocket unter `/api`:** `/rooms/:id` ist schon eine Seite im Frontend und wäre sonst mit der API-Route zusammengestoßen.
+- **Der Login bleibt unter `/auth`:** Dort gibt es keine Seite, und die in Supabase eingetragene Rückkehr-Adresse gilt weiter.
+
+### So hängt es zusammen
+
+- `BACKEND_URL`, `FRONTEND_URL` und `PORT` kommen aus Umgebungsvariablen, ohne sie gelten die localhost-Werte.
+- Im gebauten Frontend ist `apiBase` leer: Anfragen gehen an die Adresse, von der die Seite kam. Nur `npm run dev` nutzt `http://localhost:3001`.
+- Gibt es zu einer Adresse keine Datei, schickt das Backend `index.html`, und der Router im Browser zeigt die richtige Seite. Unbekannte `/api`-Adressen bekommen 404.
+- Cookies sind `secure`, sobald `BACKEND_URL` mit `https://` beginnt.
+- `npm run build` und `npm start` im Hauptordner bauen und starten alles. Schritte zum Eintragen: `docs/Hosting.md`.
+
+### Geprüft
+
+- Gebaute App auf eigenem Port: Startseite, direkter Aufruf von `/rooms/…`, Skripte und Piano-Sounds kommen an; `/api/rooms` ohne Login 401, unbekannte API-Adresse 404; Login-Cookie mit `Secure` und Rückkehr-Adresse auf die Online-Adresse.
+- WebSocket: ohne Login 401; mit nachgebauter Datenbank und Login kommt die Verbindung zustande und der Schnappschuss an.
+- Lokal mit `npm run dev`: Seite und API antworten, Login-Cookie ohne `Secure`, Rückkehr-Adresse unverändert.
+- Typprüfung des Backends sauber.
+- **Noch offen:** echter Google-Login im Browser nach dem Umbau und der Betrieb bei Render.

@@ -129,7 +129,7 @@ export function useRoom() {
   function addSound(sound: UploadedSound) {
     if (!room.value || sounds.value.some(known => known.id === sound.id)) return
     sounds.value = [...sounds.value, sound]
-    loadSample(sound.id, `${useRuntimeConfig().public.apiBase}/rooms/${room.value.id}/sounds/${sound.id}`)
+    loadSample(sound.id, `${useRuntimeConfig().public.apiBase}/api/rooms/${room.value.id}/sounds/${sound.id}`)
   }
 
   // Adding a track and changing its sound are decided by the server, like ownership:

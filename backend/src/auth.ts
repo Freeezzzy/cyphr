@@ -4,13 +4,15 @@ import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { saveProfile } from './storage/rooms.js'
 
-const BACKEND_URL = 'http://localhost:3001'
+// Online both are the same address, because this server also delivers the frontend (see index.ts).
+const BACKEND_URL = process.env.BACKEND_URL ?? 'http://localhost:3001'
 export const FRONTEND_URL = process.env.FRONTEND_URL ?? 'http://localhost:3000'
 
 // Supabase only does the OAuth part (talking to Google). Which cookies the browser
 // gets, and what is in them, is decided here.
 // The cookies are httpOnly: JavaScript in the browser cannot read them, only send them along.
-const COOKIE = { httpOnly: true, sameSite: 'Lax', path: '/' } as const
+// secure: online the browser only sends them over https. Locally there is no https.
+const COOKIE = { httpOnly: true, secure: BACKEND_URL.startsWith('https://'), sameSite: 'Lax', path: '/' } as const
 const THIRTY_DAYS = 60 * 60 * 24 * 30
 
 // supabase-js wants a storage for the login flow. On the server every request gets a

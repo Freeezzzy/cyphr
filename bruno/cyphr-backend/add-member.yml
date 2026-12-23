@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: http://localhost:3001/rooms/:id/members
+  url: http://localhost:3001/api/rooms/:id/members
   params:
     - name: id
       value: room-from-bruno

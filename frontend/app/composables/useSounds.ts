@@ -46,7 +46,7 @@ function minutes(seconds: number) {
 
 export function useSounds() {
   const { room, sounds, addSound } = useRoom()
-  const api = $fetch.create({ baseURL: useRuntimeConfig().public.apiBase, credentials: 'include' })
+  const api = $fetch.create({ baseURL: `${useRuntimeConfig().public.apiBase}/api`, credentials: 'include' })
 
   function soundName(id: string) {
     return STOCK_SOUNDS.find(sound => sound.id === id)?.name ?? sounds.value.find(sound => sound.id === id)?.name ?? 'Sound'

@@ -7,8 +7,13 @@ export default defineNuxtConfig({
   ssr: false,
   modules: ['shadcn-nuxt'],
   css: ['~/assets/css/tailwind.css'],
+  // Built, the backend delivers the pages, so requests go to the same address (empty).
+  // Locally it runs on another port. NUXT_PUBLIC_API_BASE overrides both.
   runtimeConfig: {
-    public: { apiBase: 'http://localhost:3001' },
+    public: { apiBase: '' },
+  },
+  $development: {
+    runtimeConfig: { public: { apiBase: 'http://localhost:3001' } },
   },
   // Workaround for Nuxt 4.6 on Windows: without it Nitro leaves Nuxt's own renderer unbundled,
   // and every page fails with "Either manifest or precomputed data must be provided".

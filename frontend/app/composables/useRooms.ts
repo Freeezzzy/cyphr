@@ -3,7 +3,7 @@ import type { Room, RoomMember, Template } from '~/types/room'
 // The list of rooms for the overview. Every change goes through one of the functions below.
 // credentials: the backend needs the login cookies to know whose rooms to list.
 export function useRooms() {
-  const api = $fetch.create({ baseURL: useRuntimeConfig().public.apiBase, credentials: 'include' })
+  const api = $fetch.create({ baseURL: `${useRuntimeConfig().public.apiBase}/api`, credentials: 'include' })
   const rooms = useState<Room[]>('rooms', () => [])
 
   async function load() {

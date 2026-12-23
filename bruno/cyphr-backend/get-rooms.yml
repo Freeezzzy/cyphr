@@ -5,4 +5,4 @@ info:
 
 http:
   method: GET
-  url: http://localhost:3001/rooms
+  url: http://localhost:3001/api/rooms

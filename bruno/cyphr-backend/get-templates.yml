@@ -5,4 +5,4 @@ info:
 
 http:
   method: GET
-  url: http://localhost:3001/templates
+  url: http://localhost:3001/api/templates
