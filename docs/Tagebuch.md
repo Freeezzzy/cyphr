@@ -259,3 +259,56 @@ Maus, Tastenkürzel und Größe-Ziehen sollen sich verhalten wie in FL Studio. R
 
 - **Speichertest gegen die echte Datenbank, 9/9:** neue Spur 80/0, Klon übernimmt Regler, Besitzer ändert Name/Lautstärke/Pan, Fremder wird abgewiesen, Datenbank lehnt Lautstärke 150 ab, Fremder kann nicht löschen, Besitzer löscht, Noten verschwinden mit, andere Spuren bleiben.
 - **Browser-Test:** Malen 2–5 sendet genau vier Befehle, Abrutschen in die Nachbarreihe malt nichts; Rechts-Ziehen löscht; Ziehen von gesetztem Step löscht nur gesetzte; gesperrte fremde Spur ergibt genau einen Vorschlag; Enter setzt per Tastatur; Solo/Unsolo; Regler senden `volume 100` bzw. `pan -10`; fremde Regler gesperrt; Menü Umbenennen, F2, Klonen („Snare 2“, ohne Noten), Löschen.
+
+---
+
+## Etappe FL 3: Oberfläche wie FL Studio – Fenster und Menüleiste (23.12.2026)
+
+Wunsch: „mach die ganze Nutzeroberfläche wie in FL, auch wie man auf die jeweiligen Features kommt und auch das Resizing“. Entschieden in einer Fragerunde: schwebende Fenster wie FL, deutsche Menüleiste, alle vier Arten von Größenänderung (Fenster und Browserbreite, Zoom, Clips am Rand, Spurlänge ziehen), unter 1024 px Fenster maximiert. Diese Etappe enthält Fenster, Menüleiste und Browserbreite; Zoom, Clip-Ränder und Spurlänge folgen mit Playlist und Piano Roll.
+
+### Was jetzt geht
+
+| Wo | Wirkung |
+|---|---|
+| Titelleiste ziehen | Fenster verschieben |
+| Rand oder Ecke ziehen | Größe ändern (mindestens 320 × 180 px) |
+| Doppelklick auf Titelleiste, Knopf ⤢ | maximieren / wiederherstellen |
+| ✕ | schließen |
+| Klick irgendwo ins Fenster | holt es nach vorn |
+| F5 / F6 / F7 | Playlist / Channel Rack / Piano Roll: zeigen, oder schließen, wenn es schon vorne liegt (wie FL) |
+| Alt+F8 | Sound-Browser ein/aus |
+| Fensterknöpfe in der Werkzeugleiste | dasselbe wie die Tasten; ein Strich zeigt das vordere Fenster |
+| Rechter Rand des Browsers | Breite ziehen (180–480 px), Pfeiltasten, Doppelklick = Standard |
+| Menüleiste | Datei, Bearbeiten, Hinzufügen, Patterns, Ansicht – jeder Eintrag mit seiner Taste |
+| Ansicht → Fenster anordnen | zurück zur ersten Anordnung |
+
+### So hängt es zusammen
+
+- `composables/useWindows.ts` ist das „Gehirn“: pro Fenster `open, x, y, w, h, max`, dazu die Reihenfolge (das letzte liegt oben). Beides steht im `localStorage`, also nur in diesem Browser – die Anordnung ist persönlich wie in FL und geht niemanden im Raum etwas an.
+- `reframe()` ist eine reine Rechenfunktion: Startrahmen + Mausweg + welche Kanten → neuer Rahmen. Bei linker/oberer Kante bleibt die gegenüberliegende Kante stehen.
+- `FloatingWindow.vue` zeichnet ein Fenster: Titelleiste, acht unsichtbare Griffe an Kanten und Ecken, Inhalt mit eigenem Scrollen.
+- `RoomWorkspace.vue` misst die Arbeitsfläche, legt beim ersten Mal die Startanordnung an (Playlist füllt alles, Channel Rack schwebt darüber, Piano Roll zu) und hört auf F5/F6/F7/Alt+F8.
+- `useMenus.ts` beschreibt die Menüs als Daten; `MenuBar.vue` zeigt sie an. Jeder Eintrag ruft dieselbe Funktion wie der Knopf woanders – dafür sind die Pattern-Aktionen aus dem Pattern-Picker nach `usePatternActions.ts` umgezogen.
+- Das alte `useRoomView` (welcher Tab) ist weg; `useRoll().show()` öffnet jetzt das Piano-Roll-Fenster.
+
+### Entscheidungen
+
+- **Kleine Bildschirme:** Unter 1024 px ist kein Platz für schwebende Fenster. Dann füllt das vordere Fenster die Fläche, und seine Titelleiste zeigt die drei Fenster als Reiter. Die Menüleiste wird ein einzelner „Menü“-Knopf mit allen Menüs untereinander.
+- **Ein Fenster darf teilweise aus der Fläche hängen** (wie in FL), aber die Titelleiste bleibt immer erreichbar.
+- **Menü „Hilfe“ fehlt noch.** Es kommt mit der Tastenkürzel-Etappe, damit es dort eine echte Übersicht der Kürzel zeigt.
+- **Bearbeiten-Einträge beziehen sich auf die ausgewählte Spur** (Klick auf den Namen im Channel Rack), wie in FL. Ohne Auswahl oder bei fremden Spuren sind sie ausgegraut.
+- **Fenster schließen heißt nicht löschen:** Geschlossene Fenster verlieren nur ihre Scrollposition, die Daten bleiben.
+
+### Hürden
+
+- **Griffe an den Kanten wurden abgeschnitten:** Sie ragten 4 px über den Rand, das Fenster schneidet aber alles ab (`overflow-hidden`). Lösung: Griffe liegen innen am Rand.
+- **Browser verdeckte seinen eigenen Knopf** (wie schon einmal in Etappe A): Auf kleinen Bildschirmen liegt der Knopf jetzt in der Titelleiste des Fensters, also beginnt der Browser darunter.
+- **Alte Tests klickten auf Reiter**, die es auf großen Bildschirmen nicht mehr gibt. Sie benutzen jetzt F5/F6/F7 – also genau das, was auch Menschen tun.
+
+### Geprüft
+
+- **Browser-Test Fenster:** Startanordnung, F7 öffnet „Piano Roll – Keys“ oben, F6 holt nach vorn und schließt beim zweiten Mal, Verschieben um 100/100 px, Größe an der Ecke (−200/+53), Mindestbreite 320 hält, Maximieren und Wiederherstellen, Anordnung bleibt nach Neuladen.
+- **Menüleiste:** Ansicht zeigt Häkchen für offene Fenster, ← wechselt zu „Patterns“, Zeigen auf „Datei“ wechselt das offene Menü, Escape schließt, Bearbeiten ohne ausgewählte Spur ist ausgegraut, „Fenster anordnen“ stellt die Startanordnung her.
+- **Browserbreite:** Ziehen um 100 px → 340 px; Alt+F8 versteckt und zeigt ihn.
+- **740 × 360:** ein Fenster, Reiter wechseln, Menü-Knopf zeigt alle Menüs.
+- **Alle früheren Tests** (Channel Rack, Piano Roll, gesperrte Spur, Playlist) liefern dieselben Ergebnisse wie vorher.

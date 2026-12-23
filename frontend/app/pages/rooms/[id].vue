@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// One room, as one screen like a DAW: the toolbar on top, the windows below over the full height.
+// One room, as one screen like FL Studio: the toolbar on top, below it the sound browser and the
+// workspace with the floating windows.
 // It is asked over REST first whether the room exists for me; everything else comes over the live connection.
 const roomId = useRoute().params.id as string
 const exists = !!(await useRooms().getRoom(roomId))
@@ -7,8 +8,6 @@ const { loaded, open, close } = useRoom()
 const { stop } = useTransport()
 const together = useTogether()
 const playlist = usePlaylist()
-// Below lg the sound browser is opened over the windows (button in the window's title bar).
-const browserOpen = useState('browserOpen', () => false)
 
 // Playing for everyone and the song listen to the live connection as well.
 if (exists) {
@@ -36,13 +35,8 @@ onBeforeUnmount(() => {
     <RoomToolbar />
     <ProposalBanner />
     <div class="relative flex min-h-0 flex-1">
-      <SoundBrowser
-        v-if="loaded"
-        :class="browserOpen ? 'absolute bottom-0 left-0 top-10 z-20 flex shadow-edge' : 'hidden'"
-        class="lg:static lg:flex lg:shadow-none"
-        @keydown.escape="browserOpen = false"
-      />
-      <RoomWindow v-if="loaded" />
+      <BrowserPane v-if="loaded" />
+      <RoomWorkspace v-if="loaded" />
       <p v-else class="p-4 text-sm text-text-muted" role="status">
         Lade den Raum …
       </p>

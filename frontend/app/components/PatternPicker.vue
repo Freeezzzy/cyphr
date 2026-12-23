@@ -5,7 +5,8 @@ import { ChevronDown as ChevronIcon, Copy as CopyIcon, Lock as LockIcon, LockOpe
 // The pattern I work on, in the toolbar as in a DAW: a button that opens the list of the room's patterns
 // and what can be done with the current one. Each pattern shows its creator's color and the
 // initials of whoever else is in it right now.
-const { patterns, current, select, add, rename, setBars, remove, setLocked } = usePatterns()
+const { patterns, current, select, setBars, setLocked } = usePatterns()
+const { pattern, create, duplicate, renameCurrent, removeCurrent } = usePatternActions()
 const { room, tracks } = useRoom()
 const { peers } = usePresence()
 const { user } = useAuth()
@@ -15,7 +16,6 @@ const open = ref(false)
 const root = ref<HTMLElement>()
 onClickOutside(root, () => (open.value = false))
 
-const pattern = computed(() => patterns.value.find(p => p.id === current.value))
 const colorOf = (creatorId?: string) => personColor(room.value?.members.find(member => member.id === creatorId)?.colorIndex ?? -1)
 // Each person once per pattern, even with several windows open.
 const visitors = computed(() => {
@@ -29,25 +29,9 @@ const visitors = computed(() => {
 const myTracks = computed(() => tracks.value.filter(track => track.ownerId === user.value?.id))
 const released = computed(() => myTracks.value.length > 0 && myTracks.value.every(track => !track.locked))
 
-function nextName(base = 'Pattern') {
-  // A copy counts from 2 ("Drums 2"); a new pattern from the number of patterns.
-  let n = base === 'Pattern' ? patterns.value.length + 1 : 2
-  while (patterns.value.some(p => p.name === `${base} ${n}`)) n++
-  return `${base} ${n}`
-}
-
 function choose(id: string) {
   select(id)
   open.value = false
-}
-
-function onRename() {
-  const name = pattern.value && window.prompt('Neuer Name für das Pattern', pattern.value.name)
-  if (name?.trim()) rename(current.value, name.trim())
-}
-
-function onRemove() {
-  if (pattern.value && window.confirm(`„${pattern.value.name}“ mit allen Noten löschen? Es verschwindet auch aus dem Song.`)) remove(current.value)
 }
 
 function onBars(event: Event) {
@@ -87,7 +71,7 @@ function onBars(event: Event) {
           </button>
         </li>
       </ul>
-      <button class="flex h-10 w-full items-center gap-2 border-b px-3 text-sm hover:bg-raised" @click="add(nextName())">
+      <button class="flex h-10 w-full items-center gap-2 border-b px-3 text-sm hover:bg-raised" @click="create">
         <PlusIcon class="size-4" aria-hidden="true" />Neues Pattern
       </button>
       <div v-if="pattern" class="flex flex-col pt-1 text-sm">
@@ -98,10 +82,10 @@ function onBars(event: Event) {
             <option v-for="bars in MAX_BARS" :key="bars" :value="bars" :disabled="bars < contentBars(pattern.id)">{{ bars }} {{ bars === 1 ? 'Takt' : 'Takte' }}</option>
           </select>
         </label>
-        <button class="flex h-10 items-center gap-2 px-3 hover:bg-raised" @click="add(nextName(pattern.name), pattern.id)">
+        <button class="flex h-10 items-center gap-2 px-3 hover:bg-raised" @click="duplicate">
           <CopyIcon class="size-4" aria-hidden="true" />Duplizieren
         </button>
-        <button class="flex h-10 items-center gap-2 px-3 hover:bg-raised" @click="onRename">
+        <button class="flex h-10 items-center gap-2 px-3 hover:bg-raised" @click="renameCurrent">
           <PencilIcon class="size-4" aria-hidden="true" />Umbenennen
         </button>
         <button v-if="myTracks.length" class="flex h-10 items-center gap-2 px-3 hover:bg-raised" @click="setLocked(released)">
@@ -109,7 +93,7 @@ function onBars(event: Event) {
           <UnlockIcon v-else class="size-4" aria-hidden="true" />
           {{ released ? 'Meine Spuren hier sperren' : 'Meine Spuren hier freigeben' }}
         </button>
-        <button v-if="patterns.length > 1" class="flex h-10 items-center gap-2 px-3 hover:bg-raised hover:text-destructive" @click="onRemove">
+        <button v-if="patterns.length > 1" class="flex h-10 items-center gap-2 px-3 hover:bg-raised hover:text-destructive" @click="removeCurrent">
           <TrashIcon class="size-4" aria-hidden="true" />Löschen
         </button>
       </div>

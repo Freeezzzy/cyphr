@@ -1,19 +1,14 @@
-// Which window I look at (channel rack, piano roll or playlist) and which melodic track the piano roll
-// shows. Personal view state: it changes nothing for the others.
-export type RoomView = 'rack' | 'roll' | 'song'
-
-export const useRoomView = () => useState<RoomView>('roomView', () => 'rack')
-
+// Which melodic track the piano roll shows. Personal view state: it changes nothing for the others.
 export function useRoll() {
   const trackId = useState<string | null>('rollTrack', () => null)
-  const view = useRoomView()
+  const { show } = useWindows()
 
   return {
     trackId,
-    // Opens the piano roll window on this track.
+    // Opens the piano roll window on this track (and brings it to the front).
     show(id: string) {
       trackId.value = id
-      view.value = 'roll'
+      show('roll')
     },
   }
 }

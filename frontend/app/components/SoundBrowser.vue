@@ -7,7 +7,7 @@ import { sampleStatus } from '~/audio/samples'
 const { sounds, soundName } = useSounds()
 const { tracks, addTrack } = useRoom()
 const { audition } = useTransport()
-const view = useRoomView()
+const { show } = useWindows()
 
 const full = computed(() => tracks.value.length >= MAX_TRACKS)
 const groups = computed(() => [
@@ -23,7 +23,7 @@ function play(id: string) {
 function add(id: string) {
   if (full.value) return
   addTrack(soundName(id), id, DEFAULT_STEPS)
-  view.value = 'rack'
+  show('rack')
 }
 
 function onDragStart(event: DragEvent, id: string) {
@@ -33,7 +33,7 @@ function onDragStart(event: DragEvent, id: string) {
 </script>
 
 <template>
-  <nav aria-label="Sounds" class="w-60 shrink-0 flex-col overflow-y-auto border-r bg-panel">
+  <nav aria-label="Sounds" class="shrink-0 flex-col overflow-y-auto bg-panel">
     <section v-for="group in groups" :key="group.label" class="border-b py-1">
       <h2 class="silk flex h-8 items-center gap-2 px-3 text-text-muted">
         <component :is="group.icon" class="size-3.5" aria-hidden="true" />

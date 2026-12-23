@@ -1,0 +1,45 @@
+// The menu bar's content, as in FL Studio: every feature of the room can be found here, with its key.
+// Only what Cyphr really has. Each entry calls the same function as its button elsewhere.
+export interface MenuItem { label: string; keys?: string; run: () => void; disabled?: boolean; checked?: boolean }
+export interface Menu { label: string; items: MenuItem[] }
+
+export function useMenus() {
+  const { tracks } = useRoom()
+  const { isMine } = useOwnership()
+  const { addTrack } = useTrackDialog()
+  const trackMenu = useTrackMenu()
+  const patternActions = usePatternActions()
+  const { patterns } = usePatterns()
+  const { frames, browserOpen, toggle, arrange } = useWindows()
+
+  const selected = computed(() => tracks.value.find(track => track.id === trackMenu.selected.value))
+  const full = computed(() => tracks.value.length >= MAX_TRACKS)
+  const notMine = computed(() => !selected.value || !isMine(selected.value))
+
+  return computed<Menu[]>(() => [
+    { label: 'Datei', items: [
+      { label: 'Zu meinen Räumen', run: () => navigateTo('/') },
+    ] },
+    { label: 'Bearbeiten', items: [
+      { label: 'Spur umbenennen …', keys: 'F2', run: trackMenu.renameSelected, disabled: notMine.value },
+      { label: 'Sound der Spur wechseln …', run: () => selected.value && trackMenu.chooseSound(selected.value), disabled: notMine.value },
+      { label: 'Spur klonen', run: () => selected.value && trackMenu.clone(selected.value), disabled: !selected.value || full.value },
+      { label: 'Spur löschen …', run: () => selected.value && trackMenu.remove(selected.value), disabled: notMine.value },
+    ] },
+    { label: 'Hinzufügen', items: [
+      { label: 'Spur …', run: addTrack, disabled: full.value },
+      { label: 'Pattern', run: patternActions.create },
+    ] },
+    { label: 'Patterns', items: [
+      { label: 'Neues Pattern', run: patternActions.create },
+      { label: 'Pattern duplizieren', run: patternActions.duplicate },
+      { label: 'Pattern umbenennen …', run: patternActions.renameCurrent },
+      { label: 'Pattern löschen …', run: patternActions.removeCurrent, disabled: patterns.value.length < 2 },
+    ] },
+    { label: 'Ansicht', items: [
+      ...WINDOWS.map(w => ({ label: w.label, keys: w.key, run: () => toggle(w.id), checked: !!frames.value?.[w.id].open })),
+      { label: 'Sound-Browser', keys: 'Alt+F8', run: () => (browserOpen.value = !browserOpen.value), checked: browserOpen.value },
+      { label: 'Fenster anordnen', run: arrange },
+    ] },
+  ])
+}

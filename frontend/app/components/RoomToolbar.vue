@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ChevronLeft as BackIcon } from '@lucide/vue'
 
-// The toolbar across the top, as in a DAW: back and the room on the left, then playing, tempo and
-// the pattern I work on, the people in the room on the right. Me first and labeled "Du",
+// The toolbar across the top, as in FL Studio: back, the room and the menu bar on the left, then playing,
+// tempo, the pattern I work on and the window buttons, the people in the room on the right. Me first and labeled "Du",
 // so it is clear which color is mine. Every other person once, even with several windows open.
 const { room } = useRoom()
 const { peers } = usePresence()
@@ -24,11 +24,13 @@ const STATUS_TEXT = { connecting: 'Verbinde …', closed: 'Getrennt – verbinde
       <h1 class="sr-only min-w-0 max-w-48 truncate pl-1 text-sm md:not-sr-only font-semibold lg:ml-2 lg:border-l lg:border-line lg:pl-3">
         {{ room?.name }}
       </h1>
+      <MenuBar class="lg:ml-1" />
     </div>
     <div class="flex items-center gap-2 lg:gap-3">
       <TransportBar />
       <BpmControl />
       <PatternPicker />
+      <WindowButtons />
     </div>
     <div class="ml-auto flex items-center gap-2">
       <p v-if="status !== 'open'" class="text-xs text-text-muted" role="status">
