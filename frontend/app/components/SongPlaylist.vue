@@ -4,8 +4,9 @@ import type { Clip } from '~/types/room'
 // The song: lanes from top to bottom, bars from left to right. A click on an empty spot places
 // the pattern I am working on; a clip can be dragged, removed with a right click or a long press,
 // and a click on it opens its pattern. With the keyboard: arrows move a clip, Delete removes it.
-// Each clip has the color of whoever placed it. The playlist grows with the song.
-const BAR = 40
+// Each clip has the color of whoever placed it. The playlist grows with the song; the bar numbers
+// and the lane names stay in view while it scrolls.
+const BAR = 48
 const LANE = 44
 const LONG_PRESS = 600
 
@@ -68,50 +69,58 @@ function onKey(event: KeyboardEvent, clip: Clip) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-2 px-3 pb-3 pt-3 sm:px-5 sm:pb-5">
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-      <button class="h-11 rounded-sm border border-line px-3 hover:bg-raised" @click="place(current, 0, songBars)">
-        „{{ nameOf(current) }}“ ans Songende setzen
-      </button>
-      <p class="text-text-muted">
-        Klick ins Raster setzt „{{ nameOf(current) }}“ · Ziehen verschiebt · Rechtsklick oder lange drücken entfernt
-      </p>
+  <div class="w-max min-w-full">
+    <div class="sticky top-0 z-30 h-12 border-b bg-panel">
+      <div class="sticky left-0 flex h-full w-max items-center gap-4 whitespace-nowrap px-3 text-sm">
+        <button class="h-9 shrink-0 rounded-sm border border-line px-3 hover:bg-raised pointer-coarse:h-11" @click="place(current, 0, songBars)">
+          „{{ nameOf(current) }}“ ans Songende setzen
+        </button>
+        <p class="hidden text-text-muted sm:block">
+          Klick ins Raster setzt „{{ nameOf(current) }}“ · Ziehen verschiebt · Rechtsklick oder lange drücken entfernt
+        </p>
+      </div>
     </div>
-    <div class="overflow-x-auto">
-      <div class="relative" :style="{ width: `${bars * BAR}px` }">
-        <div class="flex h-6 font-mono text-[10px] text-text-muted" aria-hidden="true">
-          <span v-for="bar in bars" :key="bar" class="shrink-0 border-l border-border pl-1 leading-6" :class="(bar - 1) % 4 === 0 && 'border-line text-text'" :style="{ width: `${BAR}px` }">{{ (bar - 1) % 4 === 0 ? bar : '' }}</span>
-        </div>
-        <!-- The grid is the canvas of the song: one line per bar (stronger every four) and per lane. -->
-        <div
-          class="relative cursor-copy bg-surface"
-          :style="{
-            height: `${lanes * LANE}px`,
-            backgroundImage: `linear-gradient(to bottom, var(--border) 1px, transparent 1px), linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to right, var(--border) 1px, transparent 1px)`,
-            backgroundSize: `100% ${LANE}px, ${BAR * 4}px 100%, ${BAR}px 100%`,
-          }"
-          role="group"
-          aria-label="Song"
-          @click="onCanvas"
+    <div class="sticky top-12 z-20 flex h-6 bg-panel font-mono text-[10px] text-text-muted" aria-hidden="true">
+      <span class="sticky left-0 z-10 w-20 shrink-0 border-r bg-panel" />
+      <span v-for="bar in bars" :key="bar" class="shrink-0 border-l border-border pl-1 leading-6" :class="(bar - 1) % 4 === 0 && 'border-line text-text'" :style="{ width: `${BAR}px` }">{{ bar }}</span>
+    </div>
+    <div class="flex">
+      <ol class="sticky left-0 z-20 w-20 shrink-0 border-r bg-panel" aria-hidden="true">
+        <li v-for="lane in lanes" :key="lane" class="flex items-center border-b px-2 text-xs text-text-muted" :style="{ height: `${LANE}px` }">
+          Reihe {{ lane }}
+        </li>
+      </ol>
+      <!-- The grid is the canvas of the song: one line per bar (stronger every four) and per lane. -->
+      <div
+        class="relative shrink-0 cursor-copy bg-surface"
+        :style="{
+          width: `${bars * BAR}px`,
+          height: `${lanes * LANE}px`,
+          backgroundImage: `linear-gradient(to bottom, var(--border) 1px, transparent 1px), linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to right, var(--border) 1px, transparent 1px)`,
+          backgroundSize: `100% ${LANE}px, ${BAR * 4}px 100%, ${BAR}px 100%`,
+        }"
+        role="group"
+        aria-label="Song"
+        @click="onCanvas"
+      >
+        <button
+          v-for="clip in clips"
+          :key="clip.id"
+          class="absolute flex touch-none rounded-sm text-left shadow-[0_2px_4px_rgb(0_0_0/0.4)]"
+          :class="drag?.clip.id === clip.id && 'z-10 opacity-80'"
+          :style="{ left: `${at(clip).bar * BAR + 1}px`, top: `${at(clip).lane * LANE + 2}px`, width: `${barsOf(clip.patternId) * BAR - 2}px`, height: `${LANE - 4}px` }"
+          :title="nameOf(clip.patternId)"
+          :aria-label="`${nameOf(clip.patternId)}, Reihe ${clip.lane + 1}, ab Takt ${clip.bar + 1}. Pfeiltasten verschieben, Entf entfernt, Enter öffnet das Pattern`"
+          @pointerdown="onDown($event, clip)"
+          @pointermove="onMove"
+          @pointerup="onUp"
+          @pointercancel="drag = null"
+          @contextmenu.prevent="remove(clip.id)"
+          @keydown="onKey($event, clip)"
         >
-          <button
-            v-for="clip in clips"
-            :key="clip.id"
-            class="absolute flex touch-none items-center overflow-hidden rounded-sm px-2 text-left text-xs font-semibold text-surface shadow-[0_2px_4px_rgb(0_0_0/0.4)]"
-            :class="drag?.clip.id === clip.id && 'z-10 opacity-80'"
-            :style="{ left: `${at(clip).bar * BAR + 1}px`, top: `${at(clip).lane * LANE + 2}px`, width: `${barsOf(clip.patternId) * BAR - 2}px`, height: `${LANE - 4}px`, backgroundColor: colorOf(clip.userId) }"
-            :aria-label="`${nameOf(clip.patternId)}, Reihe ${clip.lane + 1}, ab Takt ${clip.bar + 1}. Pfeiltasten verschieben, Entf entfernt, Enter öffnet das Pattern`"
-            @pointerdown="onDown($event, clip)"
-            @pointermove="onMove"
-            @pointerup="onUp"
-            @pointercancel="drag = null"
-            @contextmenu.prevent="remove(clip.id)"
-            @keydown="onKey($event, clip)"
-          >
-            <span class="truncate">{{ nameOf(clip.patternId) }}</span>
-          </button>
-          <div data-song-playhead hidden class="pointer-events-none absolute inset-y-0 w-0.5 bg-led shadow-[0_0_8px_var(--led)]" :style="{ left: `calc(var(--bar, 0) * ${BAR}px)` }" />
-        </div>
+          <PlaylistClip :pattern-id="clip.patternId" :name="nameOf(clip.patternId)" :color="colorOf(clip.userId)" />
+        </button>
+        <div data-song-playhead hidden class="pointer-events-none absolute inset-y-0 w-0.5 bg-led shadow-[0_0_8px_var(--led)]" :style="{ left: `calc(var(--bar, 0) * ${BAR}px)` }" />
       </div>
     </div>
   </div>
