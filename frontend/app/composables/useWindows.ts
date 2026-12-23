@@ -50,6 +50,8 @@ export function useWindows() {
   const floating = useMediaQuery('(min-width: 1024px)')
   // The sound browser on the left; below lg it opens over the windows.
   const browserOpen = useState('browserOpen', () => import.meta.client && window.innerWidth >= 1024)
+  // The pattern list on the right; below lg it opens over the windows as well.
+  const patternsOpen = useState('patternsOpen', () => import.meta.client && window.innerWidth >= 1024)
   // The size of the workspace, measured by RoomWorkspace.
   const area = useState('workspaceSize', () => ({ width: 0, height: 0 }))
 
@@ -74,6 +76,7 @@ export function useWindows() {
     order,
     floating,
     browserOpen,
+    patternsOpen,
     area,
     top,
     set,

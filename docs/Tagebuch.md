@@ -360,3 +360,35 @@ Wunsch: „mach die ganze Nutzeroberfläche wie in FL, auch wie man auf die jewe
 - **Speichertest gegen die echte Datenbank, 6/6:** Vorlagen-Clip hat Länge `null`, Länge speichern, ändern, zurück auf `null`, Datenbank lehnt 0 ab, Löschen.
 - **Browser-Test aller Gesten:** Klick setzt (a@3/8), Setzen+Ziehen verschiebt den neuen Clip (4/10 → 4/12), Rand +2 Takte → Länge 3, Shift-Kopie (Original bleibt), Strg-Rechteck wählt x und y, Ziehen bewegt beide, Strg+B dupliziert sie hinter sich, Entf löscht 2, Rechts-Ziehen löscht genau die berührten Clips, Startmarke Takt 5 → Abspielkopf beginnt bei Takt 5, Strg-/Alt-Mausrad zoomen, Pfeiltaste verschiebt.
 - **Alter Playlist-Test** liefert dieselben Werte, auch die Zahl der Anschläge beim Abspielen (Song 2, Pattern 4).
+
+---
+
+## Pattern-Liste rechts (23.12.2026)
+
+Wunsch: „mach die Patterns rechts und mach sie collapsable, dass man sieht, was alles in dem Pattern ist“. Geklärt: eigene Leiste rechts (wie der Sound-Browser links), aufgeklappt mit Spuren und Mini-Vorschau, das Auswahlfeld oben bleibt.
+
+### Was jetzt geht
+
+- Rechts steht jedes Pattern mit der Farbe seiner Erstellerin/seines Erstellers, den Initialen der Leute, die gerade darin sind, und seiner Länge.
+- **Klick** auf den Namen: an diesem Pattern arbeiten (wie im Auswahlfeld oben).
+- **Pfeil** davor: auf- und zuklappen. Aufgeklappt steht jede Spur, die in diesem Pattern Noten hat, mit Besitzerfarbe und einer kleinen Zeile ihrer Noten. Leere Patterns zeigen „Noch keine Noten“.
+- **In die Playlist ziehen:** setzt das Pattern genau dort ab, wo man loslässt (wie FLs Pattern-Picker).
+- **+** legt ein neues Pattern an.
+- Die Breite lässt sich am linken Rand ziehen; ein- und ausblenden über den Knopf mit den Ebenen in der Werkzeugleiste oder Ansicht → Pattern-Liste.
+
+### So hängt es zusammen
+
+- Aus `BrowserPane` wurde `SidePane.vue`: eine Leiste für links **oder** rechts, mit ziehbarer Breite und Overlay auf kleinen Bildschirmen. Sound-Browser und Pattern-Liste benutzen dieselbe Komponente – auf der rechten Seite wirkt das Ziehen nur andersherum.
+- `PatternList.vue` zeigt die Liste, `PatternContents.vue` den aufgeklappten Inhalt. Der Inhalt wird aus denselben Noten (`allNotes`) berechnet wie alles andere; es gibt keine neuen Daten auf dem Server.
+- `usePatternVisitors.ts`: wer in welchem Pattern ist und welche Farbe ein Pattern hat. Vorher stand das nur im Auswahlfeld; jetzt teilen sich Auswahlfeld und Liste den Code.
+
+### Entscheidungen
+
+- **Rechts statt links wie in FL:** Links ist schon der Sound-Browser. So bleibt die Zuordnung klar: links Klänge, rechts Patterns.
+- **Nur Spuren mit Noten** werden aufgeklappt gezeigt. Sonst stünden in jedem Pattern alle 16 möglichen Spuren, und man sähe den Unterschied zwischen den Patterns nicht mehr.
+- **Die Vorschau zeigt Schritte, nicht Tonhöhen:** ein Strich pro Schritt, auf dem etwas klingt. Für eine Übersicht reicht das; die Tonhöhen sieht man im Piano Roll.
+
+### Geprüft
+
+- Browser-Test: Liste sichtbar, aktuelles Pattern ist aufgeklappt und zeigt Kick, Snare, Hi-Hat, Keys mit der richtigen Zahl an Schritten; Hook zeigt „Noch keine Noten“; Zuklappen; Klick wechselt das Pattern (Auswahlfeld oben zeigt es auch); + legt ein Pattern an; Ziehen in die Playlist setzt es auf Reihe 3, Takt 6; Breite ziehen; Ein-/Ausblenden.
+- Der Fenster-Test läuft weiter. Ein bewusst über den Rand geschobenes Fenster reicht jetzt unter die Pattern-Liste – wie in FL darf ein Fenster hinausragen.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// One room, as one screen like FL Studio: the toolbar on top, below it the sound browser and the
-// workspace with the floating windows.
+// One room, as one screen like FL Studio: the toolbar on top, below it the sound browser on the left,
+// the workspace with the floating windows and the pattern list on the right.
 // It is asked over REST first whether the room exists for me; everything else comes over the live connection.
 const roomId = useRoute().params.id as string
 const exists = !!(await useRooms().getRoom(roomId))
@@ -8,6 +8,7 @@ const { loaded, open, close } = useRoom()
 const { stop } = useTransport()
 const together = useTogether()
 const playlist = usePlaylist()
+const { browserOpen, patternsOpen } = useWindows()
 
 // Playing for everyone and the song listen to the live connection as well.
 if (exists) {
@@ -35,8 +36,15 @@ onBeforeUnmount(() => {
     <RoomToolbar />
     <ProposalBanner />
     <div class="relative flex min-h-0 flex-1">
-      <BrowserPane v-if="loaded" />
-      <RoomWorkspace v-if="loaded" />
+      <template v-if="loaded">
+        <SidePane v-model:open="browserOpen" side="left" name="browser" label="Sound-Browser" :start="240">
+          <SoundBrowser class="flex min-h-0 flex-1" />
+        </SidePane>
+        <RoomWorkspace />
+        <SidePane v-model:open="patternsOpen" side="right" name="patterns" label="Pattern-Liste" :start="260">
+          <PatternList />
+        </SidePane>
+      </template>
       <p v-else class="p-4 text-sm text-text-muted" role="status">
         Lade den Raum …
       </p>

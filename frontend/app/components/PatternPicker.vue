@@ -7,8 +7,7 @@ import { ChevronDown as ChevronIcon, Copy as CopyIcon, Lock as LockIcon, LockOpe
 // initials of whoever else is in it right now.
 const { patterns, current, select, setBars, setLocked } = usePatterns()
 const { pattern, create, duplicate, renameCurrent, removeCurrent } = usePatternActions()
-const { room, tracks } = useRoom()
-const { peers } = usePresence()
+const { tracks } = useRoom()
 const { user } = useAuth()
 const { contentBars, barsOf } = usePlaylist()
 
@@ -16,15 +15,7 @@ const open = ref(false)
 const root = ref<HTMLElement>()
 onClickOutside(root, () => (open.value = false))
 
-const colorOf = (creatorId?: string) => personColor(room.value?.members.find(member => member.id === creatorId)?.colorIndex ?? -1)
-// Each person once per pattern, even with several windows open.
-const visitors = computed(() => {
-  const byPattern: Record<string, Map<string, { name: string; colorIndex: number }>> = {}
-  for (const peer of Object.values(peers.value)) {
-    if (peer.patternId && peer.userId !== user.value?.id) (byPattern[peer.patternId] ??= new Map()).set(peer.userId, peer)
-  }
-  return byPattern
-})
+const { visitors, colorOf } = usePatternVisitors()
 // The whole-pattern switch only for someone who owns tracks; "released" once all of them are.
 const myTracks = computed(() => tracks.value.filter(track => track.ownerId === user.value?.id))
 const released = computed(() => myTracks.value.length > 0 && myTracks.value.every(track => !track.locked))

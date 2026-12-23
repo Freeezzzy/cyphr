@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { Library as BrowserIcon } from '@lucide/vue'
+import { Layers as PatternsIcon, Library as BrowserIcon } from '@lucide/vue'
 import type { WindowId } from '~/composables/useWindows'
 
 // Below 1024 px a window fills the workspace; its title bar then switches between the windows like tabs,
-// and opens the sound browser over them.
+// and opens the sound browser and the pattern list over them.
 defineProps<{ current: WindowId }>()
-const { browserOpen, show } = useWindows()
+const { browserOpen, patternsOpen, show } = useWindows()
 </script>
 
 <template>
@@ -31,4 +31,13 @@ const { browserOpen, show } = useWindows()
     </button>
   </div>
   <span class="flex-1" />
+  <button
+    class="flex size-7 items-center justify-center rounded-sm hover:bg-raised aria-expanded:bg-raised pointer-coarse:size-9"
+    :aria-expanded="patternsOpen"
+    aria-label="Pattern-Liste"
+    title="Pattern-Liste"
+    @click="patternsOpen = !patternsOpen"
+  >
+    <PatternsIcon class="size-4" aria-hidden="true" />
+  </button>
 </template>

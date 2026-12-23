@@ -10,7 +10,7 @@ export function useMenus() {
   const trackMenu = useTrackMenu()
   const patternActions = usePatternActions()
   const { patterns } = usePatterns()
-  const { frames, browserOpen, toggle, arrange } = useWindows()
+  const { frames, browserOpen, patternsOpen, toggle, arrange } = useWindows()
 
   const selected = computed(() => tracks.value.find(track => track.id === trackMenu.selected.value))
   const full = computed(() => tracks.value.length >= MAX_TRACKS)
@@ -39,6 +39,7 @@ export function useMenus() {
     { label: 'Ansicht', items: [
       ...WINDOWS.map(w => ({ label: w.label, keys: w.key, run: () => toggle(w.id), checked: !!frames.value?.[w.id].open })),
       { label: 'Sound-Browser', keys: 'Alt+F8', run: () => (browserOpen.value = !browserOpen.value), checked: browserOpen.value },
+      { label: 'Pattern-Liste', run: () => (patternsOpen.value = !patternsOpen.value), checked: patternsOpen.value },
       { label: 'Fenster anordnen', run: arrange },
     ] },
   ])

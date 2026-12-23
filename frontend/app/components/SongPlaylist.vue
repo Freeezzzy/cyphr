@@ -20,6 +20,18 @@ const box = (at: { lane: number; bar: number; length: number }) => ({
   left: `${at.bar * BAR.value + 1}px`, top: `${at.lane * LANE.value + 2}px`, width: `${at.length * BAR.value - 2}px`, height: `${LANE.value - 4}px`,
 })
 
+// A pattern dragged in from the pattern list lands where it is let go.
+function onDragOver(event: DragEvent) {
+  if (event.dataTransfer?.types.includes(PATTERN_DRAG)) event.preventDefault()
+}
+
+function onDrop(event: DragEvent) {
+  const id = event.dataTransfer?.getData(PATTERN_DRAG)
+  if (!id) return
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  place(id, Math.floor((event.clientY - box.top) / LANE.value), Math.floor((event.clientX - box.left) / BAR.value))
+}
+
 function onRuler(event: MouseEvent) {
   const left = (event.currentTarget as HTMLElement).getBoundingClientRect().left
   songStart.value = Math.max(0, Math.floor((event.clientX - left) / BAR.value))
@@ -72,6 +84,8 @@ function onRuler(event: MouseEvent) {
         @pointercancel="drag = null"
         @contextmenu.prevent
         @keydown="onKey"
+        @dragover="onDragOver"
+        @drop="onDrop"
       >
         <button
           v-for="clip in clips"
