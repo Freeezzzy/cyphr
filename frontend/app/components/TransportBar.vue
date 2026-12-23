@@ -69,7 +69,7 @@ function listen() {
         :key="choice"
         class="silk h-[34px] rounded-[1px] px-2.5 aria-pressed:bg-text aria-pressed:text-on-text hover:bg-raised pointer-coarse:h-10"
         :aria-pressed="mode === choice"
-        :title="choice === 'pattern' ? 'Das Pattern, an dem du arbeitest, in Schleife' : 'Die Playlist von vorn'"
+        :title="choice === 'pattern' ? 'Das Pattern, an dem du arbeitest, in Schleife' : 'Die Playlist ab der Startmarke (Klick auf die Taktzahlen)'"
         @click="setMode(choice)"
       >
         {{ choice === 'pattern' ? 'Pat' : 'Song' }}

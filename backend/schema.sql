@@ -110,6 +110,7 @@ create table clips (
   pattern_id text not null references patterns(id) on delete cascade,
   lane       integer not null,
   bar        integer not null,
+  length     integer check (length between 1 and 1000),
   user_id    uuid references profiles(id) on delete set null
 );
 

@@ -5,12 +5,12 @@ import type { PlayMode } from '~/types/live'
 const MELODIC_PITCHES = Array.from({ length: 85 }, (_, i) => 24 + i)
 
 // What sounds when: one pattern in a loop, or the song, where each clip plays its pattern
-// from its bar on for as long as the pattern is. Inside a pattern every track loops over its
-// own steps (the polymeter), counted from the start of the pattern.
+// from its bar on for as long as the clip is (repeating the pattern if the clip is longer).
+// Inside a pattern every track loops over its own steps (the polymeter), counted from its start.
 export function useArrangement() {
   const { tracks, allNotes, suggestions } = useRoom()
   const { current, cellOf } = usePatterns()
-  const { clips, songBars, barsOf } = usePlaylist()
+  const { clips, songBars, barsOf, clipBars } = usePlaylist()
 
   // Where the song is at a global step, or null without clips. The song loops after its last clip.
   function songStep(step: number) {
@@ -25,8 +25,9 @@ export function useArrangement() {
     if (at === null) return []
     const found: [string, number][] = []
     for (const clip of Object.values(clips.value)) {
+      // A clip longer than its pattern plays the pattern again from the start.
       const from = clip.bar * STEPS_PER_BAR
-      if (at >= from && at < from + barsOf(clip.patternId) * STEPS_PER_BAR) found.push([clip.patternId, at - from])
+      if (at >= from && at < from + clipBars(clip) * STEPS_PER_BAR) found.push([clip.patternId, (at - from) % (barsOf(clip.patternId) * STEPS_PER_BAR)])
     }
     return found
   }

@@ -312,3 +312,51 @@ Wunsch: „mach die ganze Nutzeroberfläche wie in FL, auch wie man auf die jewe
 - **Browserbreite:** Ziehen um 100 px → 340 px; Alt+F8 versteckt und zeigt ihn.
 - **740 × 360:** ein Fenster, Reiter wechseln, Menü-Knopf zeigt alle Menüs.
 - **Alle früheren Tests** (Channel Rack, Piano Roll, gesperrte Spur, Playlist) liefern dieselben Ergebnisse wie vorher.
+
+---
+
+## Etappe FL 4: Playlist wie in FL Studio (23.12.2026)
+
+### Was jetzt geht
+
+| Geste | Wirkung |
+|---|---|
+| Linksklick ins Leere | setzt das aktuelle Pattern; wer gleich weiterzieht, verschiebt den neuen Clip |
+| Clip ziehen | verschiebt ihn (sind mehrere ausgewählt: alle) |
+| Shift + Clip ziehen | verschiebt eine **Kopie**; das Original bleibt |
+| Rechter Rand eines Clips ziehen | Länge in Takten: länger wiederholt das Pattern, kürzer schneidet es ab |
+| Rechtsklick / rechts ziehen | löscht alles, was die Maus berührt |
+| Strg + Ziehen | Rechteck-Auswahl |
+| Strg+A / Strg+B / Entf / Escape | alles auswählen / Auswahl dahinter duplizieren / löschen / Auswahl aufheben |
+| Klick auf einen Clip (ohne Ziehen), Enter | öffnet sein Pattern |
+| Pfeiltasten auf einem Clip | verschieben (mit der Auswahl) |
+| Klick auf die Taktzahlen | Startmarke: „Für mich“ im SONG-Modus spielt ab hier |
+| Strg + Mausrad (oder Trackpad-Pinch) / Alt + Mausrad | Takte breiter/schmaler / Reihen höher/niedriger; die Stelle unter der Maus bleibt stehen |
+| Lange drücken (nur Touch) | löscht einen Clip |
+
+### So hängt es zusammen
+
+- **Neue Spalte `clips.length`** (Migration `2026-12-23-clip-length.sql`): Takte, `null` = so lang wie das Pattern. So folgen alte Clips weiter ihrem Pattern, wenn das länger wird. Zieht man einen Clip genau auf Patternlänge zurück, wird wieder `null` gespeichert.
+- `usePlaylist.clipBars(clip)` ist die eine Stelle, die die Länge eines Clips kennt. Songlänge, Zeichnen und Abspielen benutzen sie.
+- `useArrangement`: Ist ein Clip länger als sein Pattern, rechnet die Wiedergabe `(Schritt im Clip) % (Schritte des Patterns)` – das Pattern beginnt einfach wieder von vorn.
+- `usePlaylistEditor.ts` hat die Mausgesten (wie `useRollEditor` beim Piano Roll), `usePlaylistKeys.ts` die Tasten, `useZoom.ts` den Zoom. `useZoom` ist allgemein gehalten, weil das Piano Roll ihn als Nächstes auch bekommt.
+- Die Startmarke (`songStart`) ist persönlich, wie in FL. `useTransport.playMine` beginnt beim Schritt `Startmarke × 16`.
+
+### Entscheidungen
+
+- **Gesendet wird erst beim Loslassen** (wie im Piano Roll). Ausnahmen: Setzen eines Clips per Klick und Rechts-Löschen wirken sofort – genau wie in FL.
+- **Lange drücken löscht nur noch auf Touch.** Mit der Maus hätte es sich mit dem Ziehen und der Auswahl gebissen; Rechtsklick ist dort der FL-Weg.
+- **Abweichung von FL – linker Rand:** In FL kann man Clips auch am linken Rand kürzen (dann beginnen sie mitten im Pattern). Das bräuchte eine zweite Spalte (Versatz) und ist für Cyphr nicht nötig; nur der rechte Rand ändert die Länge.
+- **Abweichung – „Für alle“ spielt den Song von vorn.** Die Startmarke gilt nur für „Für mich“, weil jede Person ihre eigene Marke hat und unklar wäre, wessen gilt.
+
+### Hürden
+
+- **Zoom und Scrollen:** Wird erst gescrollt und dann gezoomt, schneidet der Browser die Scrollposition auf die alte Breite ab. Lösung: neue Größe setzen, auf das Neuzeichnen warten (`nextTick`), dann scrollen.
+- **Auswahl beim Loslassen leer:** Das Rechteck wurde aus dem Zieh-Zustand berechnet, der in dem Moment schon gelöscht war. Lösung: Rechteck vorher merken.
+- **`Strg + Mausrad` zoomt sonst die ganze Webseite.** Der Zoom verhindert das (`preventDefault`) nur über der Playlist.
+
+### Geprüft
+
+- **Speichertest gegen die echte Datenbank, 6/6:** Vorlagen-Clip hat Länge `null`, Länge speichern, ändern, zurück auf `null`, Datenbank lehnt 0 ab, Löschen.
+- **Browser-Test aller Gesten:** Klick setzt (a@3/8), Setzen+Ziehen verschiebt den neuen Clip (4/10 → 4/12), Rand +2 Takte → Länge 3, Shift-Kopie (Original bleibt), Strg-Rechteck wählt x und y, Ziehen bewegt beide, Strg+B dupliziert sie hinter sich, Entf löscht 2, Rechts-Ziehen löscht genau die berührten Clips, Startmarke Takt 5 → Abspielkopf beginnt bei Takt 5, Strg-/Alt-Mausrad zoomen, Pfeiltaste verschiebt.
+- **Alter Playlist-Test** liefert dieselben Werte, auch die Zahl der Anschläge beim Abspielen (Song 2, Pattern 4).

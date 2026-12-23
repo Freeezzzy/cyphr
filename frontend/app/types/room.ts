@@ -63,6 +63,8 @@ export interface Clip {
   patternId: string
   lane: number
   bar: number
+  // How many bars it lasts; null or missing = as long as its pattern (longer repeats the pattern).
+  length?: number | null
   userId?: string
 }
 

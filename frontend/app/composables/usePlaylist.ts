@@ -35,8 +35,13 @@ export function usePlaylist() {
     return Math.max(set, contentBars(patternId))
   }
 
+  // A clip lasts as long as someone dragged its right edge to, or else as long as its pattern.
+  const clipBars = (clip: Clip) => clip.length ?? barsOf(clip.patternId)
+
   // The song ends with its last clip; 0 = no clips yet.
-  const songBars = computed(() => Math.max(0, ...Object.values(clips.value).map(clip => clip.bar + barsOf(clip.patternId))))
+  const songBars = computed(() => Math.max(0, ...Object.values(clips.value).map(clip => clip.bar + clipBars(clip))))
+  // Where the song starts when I play it (a click on the bar numbers, as in FL). Personal.
+  const songStart = useState('songStart', () => 0)
   const lanes = computed(() => Math.max(MIN_LANES, ...Object.values(clips.value).map(clip => clip.lane + 2)))
   const bars = computed(() => Math.max(MIN_BARS, songBars.value + ROOM_BEHIND))
 
@@ -71,9 +76,18 @@ export function usePlaylist() {
     bars,
     contentBars,
     barsOf,
+    clipBars,
+    songStart,
     receive,
-    place: (patternId: string, lane: number, bar: number) => set({ id: crypto.randomUUID(), patternId, lane, bar, userId: user.value?.id }),
+    // Places a pattern (or a copy of a clip, with its length); returns the new clip.
+    place(patternId: string, lane: number, bar: number, length: number | null = null) {
+      const clip = { id: crypto.randomUUID(), patternId, lane: Math.max(0, lane), bar: Math.max(0, bar), length, userId: user.value?.id }
+      set(clip)
+      return clip
+    },
     move: (clip: Clip, lane: number, bar: number) => set({ ...clip, lane: Math.max(0, lane), bar: Math.max(0, bar) }),
+    // The length in bars; as long as the pattern again counts as "not set", so it follows the pattern.
+    resize: (clip: Clip, length: number) => set({ ...clip, length: length === barsOf(clip.patternId) ? null : Math.max(1, length) }),
     remove: (clipId: string) => {
       drop(clipId)
       send({ type: 'clip-remove', clipId })

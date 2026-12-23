@@ -16,6 +16,7 @@ export function useTransport() {
   const { room, tracks } = useRoom()
   const { current } = usePatterns()
   const arrangement = useArrangement()
+  const { songStart, songBars } = usePlaylist()
   const playing = useState('playing', () => false)
   // PAT: the pattern I am working on, in a loop. SONG: the playlist. Personal, like mute.
   const mode = useState<PlayMode['mode']>('playMode', () => 'pattern')
@@ -106,9 +107,11 @@ export function useTransport() {
     frame = requestAnimationFrame(draw)
   }
 
+  // The song starts where I set it on the bar numbers of the playlist (behind its end: at 0).
   async function playMine() {
     following.value = null
-    if (await unlocked()) begin()
+    const from = mode.value === 'song' && songStart.value < songBars.value ? songStart.value : 0
+    if (await unlocked()) begin(undefined, from * STEPS_PER_BAR)
   }
 
   // Plays along with everyone. Who comes late starts at the next step that is still to come,
