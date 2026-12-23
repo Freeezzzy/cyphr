@@ -529,3 +529,47 @@ Verglichen mit einem Screenshot der Playlist fehlten zu FL noch: lesbare Clip-Na
 - Screenshots mit Schlagzeug-Pattern und Melodie (verschiedene Längen und Tonhöhen), normal und hineingezoomt.
 - Werkzeug-Test (`tools.js`) und Playlist-Test (`playlist.js`): gleiche Werte wie vorher. `place` ist in beiden Ständen leer, weil der Test die Nachricht liest, bevor sie ankommt; der Clip erscheint in der nächsten Zeile.
 - Typprüfung sauber.
+
+---
+
+## Tastenkürzel wie FL und Rückgängig nur für eigene Schritte (23.12.2026)
+
+### Was jetzt geht
+
+| Taste | Wirkung |
+|---|---|
+| Leertaste | Abspielen / Stopp für mich (PAT oder SONG, wie gewählt) |
+| L | PAT / SONG umschalten |
+| F4 | neues leeres Pattern (wie FL) |
+| F5 / F6 / F7, Alt+F8 | wie bisher: Fenster und Sound-Browser |
+| Strg+Z | meine letzte Änderung an Noten oder Clips zurücknehmen, Schritt für Schritt |
+| Strg+Shift+Z oder Strg+Y | wiederherstellen |
+
+Dazu: **Bearbeiten → Rückgängig / Wiederherstellen** (ausgegraut, wenn es nichts gibt), F4 steht bei **Patterns → Neues Pattern**, und das neue Menü **Hilfe → Tastenkürzel** zeigt alle Tasten und Mausgesten des Raums. Auf dem Mac geht statt Strg auch Cmd.
+
+### Entscheidungen (in einer Fragerunde mit dir)
+
+- **Mehrstufig** (Strg+Z zurück, Strg+Shift+Z / Strg+Y vor), nicht das alte FL-Hin-und-Her. So kennen es die meisten, und so arbeitet auch neueres FL.
+- **Nur Noten und Clips.** Das sind die häufigsten Änderungen. Spur-Einstellungen, Patterns und Spuren anlegen/löschen bleiben außen vor; ein gelöschtes Pattern wiederherzustellen hieße, alle seine Noten und Clips mitzuspeichern.
+- **Konflikt = überspringen.** Hat jemand anderes dieselbe Note oder denselben Clip nach mir verändert, wird diese Änderung ausgelassen, und unten erscheint kurz „Nichts (bzw. Nicht alles) rückgängig gemacht: jemand anderes hat es inzwischen geändert.“ Das folgt der Leitregel: Rückgängig löscht nie die Arbeit anderer. Genauso, wenn ich die Spur inzwischen nicht mehr direkt bearbeiten darf (fremde, gesperrte Spur) oder das Pattern gelöscht ist.
+- **Leertaste spielt immer**, wie in FL, auch wenn gerade ein Pad oder eine Note den Fokus hat. Mit der Tastatur setzt man Pads und Noten deshalb mit Enter (im Piano Roll ging vorher auch die Leertaste). In Textfeldern, Menüs und Dialogen behält die Leertaste ihre normale Bedeutung.
+- **Während „Für alle“ läuft, tun Leertaste und L nichts.** Für alle stoppen ist absichtlich ein Knopf, damit es niemand aus Versehen mit der Leertaste tut.
+
+### So hängt es zusammen
+
+- `useUndo.ts` hat zwei Stapel: was ich zurücknehmen kann (`past`) und was ich wiederherstellen kann (`future`). Jede Änderung merkt sich **vorher** und **nachher**. Aufgezeichnet wird an genau zwei Stellen: `useNotes.set` (alle meine Noten, egal ob Channel Rack oder Piano Roll) und `usePlaylist` (Clip setzen, ändern, entfernen). Änderungen der anderen kommen über andere Wege (`apply`, `receive`) und werden deshalb nie aufgezeichnet.
+- **Ein Schritt = eine Geste.** Solange die Maustaste gedrückt ist, landet alles im selben Schritt (ein Pinselstrich über vier Pads = ein Strg+Z). Ohne gedrückte Maus endet der Schritt direkt nach der Aktion (`queueMicrotask`), so dass z. B. Strg+B mit mehreren Clips auch ein Schritt ist. Wird dieselbe Note in einer Geste mehrmals geändert, bleibt ihr erstes „vorher“ stehen.
+- **Rückgängig** prüft für jede Änderung: Ist es jetzt noch genau so, wie ich es hinterlassen habe („nachher“)? Nur dann wird „vorher“ wiederhergestellt – über dieselben Funktionen wie beim normalen Bearbeiten, also bekommen die anderen es live mit. Liegt die Note in einem anderen Pattern, wird dieses Pattern angezeigt, damit man die Änderung sieht.
+- `useUndoActions` ist von `useUndo` getrennt, weil `useNotes` und `usePlaylist` über `useUndo` aufzeichnen, das Zurücknehmen aber wiederum `useNotes` und `usePlaylist` braucht. In einer Datei hätten sie sich gegenseitig aufgerufen.
+- `useRoomKeys.ts` sammelt alle Tasten, die überall im Raum gelten (die F-Tasten sind aus `RoomWorkspace.vue` hierher umgezogen). Die Tasten, die nur in einem Fenster gelten, bleiben dort (`usePlaylistKeys`, `useRollKeys`, Channel Rack).
+- `utils/shortcuts.ts` ist die Liste für den Hilfe-Dialog (`ShortcutsDialog.vue`). Sie muss von Hand mit den Tasten übereinstimmen.
+
+### Hürde
+
+Eine Leertaste auf einem fokussierten Knopf löst den Knopf erst beim **Loslassen** aus. Die Leertaste nur beim Drücken abzufangen, hätte also trotzdem das Pad umgeschaltet. Deshalb wird auch das Loslassen der Leertaste abgefangen. Außerdem hört `useRoomKeys` in der „Capture“-Phase, also bevor das Piano Roll die Taste bekommt.
+
+### Geprüft
+
+- Test `keys.js`: Klick auf Kick 1, dann Pinselstrich über Kick 2–5; Strg+Z nimmt den Strich (2–5) zurück, nochmal Strg+Z den Klick; Strg+Shift+Z und Strg+Y stellen beides wieder her. Hi-Hat 1 gesetzt, danach von „Mia“ gelöscht: Strg+Z sendet nichts und zeigt den Hinweis. Leertaste mit fokussiertem Pad spielt und stoppt, ohne das Pad zu ändern. L schaltet SONG ein und aus. F4 legt „Pattern 3“ an. Clip setzen, dann verschieben: Strg+Z schiebt ihn zurück, nochmal Strg+Z entfernt ihn. Bearbeiten → Rückgängig ist aktiv; Hilfe → Tastenkürzel öffnet den Dialog, Escape schließt ihn.
+- Alte Tests (`windows.js`, `roll.js`, `paint.js`, `tools.js`, `playlist.js`): gleiche Werte; neu ist nur „Hilfe“ in der Menüliste. `playheadBar` zeigt auf diesem Rechner 4,0625 statt 4, auch mit dem alten Code – das ist Wartezeit im Test, kein Fehler.
+- Typprüfung sauber.

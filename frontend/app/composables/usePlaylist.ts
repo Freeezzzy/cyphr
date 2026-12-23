@@ -18,6 +18,7 @@ export function usePlaylist() {
   const { patterns, cellOf } = usePatterns()
   const { user } = useAuth()
   const { send } = useLive()
+  const undo = useUndo()
 
   // How many bars the notes of a pattern need: its longest track that has a note in it.
   function contentBars(patternId: string) {
@@ -66,7 +67,9 @@ export function usePlaylist() {
     clips.value = rest
   }
 
+  // My own changes are remembered for undo (see useUndo); those of the others arrive through receive().
   function set(clip: Clip) {
+    undo.record({ kind: 'clip', id: clip.id, before: clips.value[clip.id] ?? null, after: clip })
     clips.value = { ...clips.value, [clip.id]: clip }
     send({ type: 'clip-set', clip })
   }
@@ -94,7 +97,10 @@ export function usePlaylist() {
     move: (clip: Clip, lane: number, bar: number) => set({ ...clip, lane: Math.max(0, lane), bar: Math.max(0, bar) }),
     // The length in bars; as long as the pattern again counts as "not set", so it follows the pattern.
     resize: (clip: Clip, length: number) => set({ ...clip, length: length === barsOf(clip.patternId) ? null : Math.max(1, length) }),
+    // Puts a clip back as it was (undo).
+    restore: (clip: Clip) => set(clip),
     remove: (clipId: string) => {
+      if (clips.value[clipId]) undo.record({ kind: 'clip', id: clipId, before: clips.value[clipId]!, after: null })
       drop(clipId)
       send({ type: 'clip-remove', clipId })
     },

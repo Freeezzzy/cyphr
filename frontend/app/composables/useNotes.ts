@@ -23,12 +23,13 @@ export function parseNoteKey(key: string) {
 
 // The notes of every pattern in the room, by noteKey; a missing key is an empty step.
 // notes: those of the pattern I am working on, keyed by stepKey.
-// set() changes a note in that pattern for me right away and sends it to the others;
+// set() changes a note in that pattern for me right away, sends it to the others and remembers it for undo;
 // apply() is how a change arrives, mine or someone else's.
 export function useNotes() {
   const all = useState<Record<string, NoteValue>>('notes', () => ({}))
   const patterns = usePatterns()
   const live = useLive()
+  const undo = useUndo()
   const notes = computed(() => inPattern(all.value, patterns.current.value))
 
   function apply(patternId: string, trackId: string, start: number, pitch: number, note: NoteValue | null) {
@@ -41,8 +42,10 @@ export function useNotes() {
     all.value = { ...all.value, ...added }
   }
 
-  function set(trackId: string, start: number, pitch: number, note: NoteValue | null) {
-    const patternId = patterns.current.value
+  // patternId: another pattern than the one on screen (only undo needs that).
+  function set(trackId: string, start: number, pitch: number, note: NoteValue | null, patternId = patterns.current.value) {
+    const before = all.value[noteKey(patternId, trackId, start, pitch)] ?? null
+    if (before || note) undo.record({ kind: 'note', patternId, trackId, start, pitch, before, after: note })
     apply(patternId, trackId, start, pitch, note)
     live.send({ type: 'step-set', patternId, trackId, start, pitch, on: !!note, ...note })
   }

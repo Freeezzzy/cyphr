@@ -5,7 +5,7 @@ import { HIGHEST_PITCH, LOWEST_PITCH, type RollNote, rollId, type useRollEditor 
 // Ctrl+A selects all, Ctrl+C copies (the selection, or all), Ctrl+V pastes at the same place,
 // Ctrl+B duplicates the selection right behind it, Delete removes it, Escape clears it.
 // With a selection, ↑/↓ transpose by a semitone (with Ctrl by an octave) and ←/→ move by a step.
-// Without one, the arrows move a cursor and Enter or Space sets or clears the note under it:
+// Without one, the arrows move a cursor and Enter sets or clears the note under it (Space plays, see useRoomKeys):
 // FL has no such cursor, it is there so the roll also works without a mouse.
 // The clipboard is mine alone and survives switching tracks and patterns.
 const clipboard = ref<RollNote[]>([])
@@ -73,7 +73,7 @@ export function useRollKeys(track: Ref<Track | undefined>, editor: ReturnType<ty
       else if (key === 'arrowdown') cursor.value = { step, pitch: Math.max(LOWEST_PITCH, pitch - 1) }
       else cursor.value = { step: Math.min(steps - 1, Math.max(0, step + (key === 'arrowleft' ? -1 : 1))), pitch }
     }
-    else if (key === 'enter' || key === ' ') toggle()
+    else if (key === 'enter') toggle()
     else return
     event.preventDefault()
   }

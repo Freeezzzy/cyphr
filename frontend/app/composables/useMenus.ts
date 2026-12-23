@@ -11,6 +11,8 @@ export function useMenus() {
   const patternActions = usePatternActions()
   const { patterns } = usePatterns()
   const { frames, browserOpen, pickerOpen, show, toggle, arrange } = useWindows()
+  const { undo, redo, canUndo, canRedo } = useUndoActions()
+  const shortcutsOpen = useState('shortcutsOpen', () => false)
 
   const selected = computed(() => tracks.value.find(track => track.id === trackMenu.selected.value))
   const full = computed(() => tracks.value.length >= MAX_TRACKS)
@@ -21,6 +23,8 @@ export function useMenus() {
       { label: 'Zu meinen Räumen', run: () => navigateTo('/') },
     ] },
     { label: 'Bearbeiten', items: [
+      { label: 'Rückgängig', keys: 'Strg+Z', run: undo, disabled: !canUndo.value },
+      { label: 'Wiederherstellen', keys: 'Strg+Shift+Z', run: redo, disabled: !canRedo.value },
       { label: 'Spur umbenennen …', keys: 'F2', run: trackMenu.renameSelected, disabled: notMine.value },
       { label: 'Sound der Spur wechseln …', run: () => selected.value && trackMenu.chooseSound(selected.value), disabled: notMine.value },
       { label: 'Spur klonen', run: () => selected.value && trackMenu.clone(selected.value), disabled: !selected.value || full.value },
@@ -31,7 +35,7 @@ export function useMenus() {
       { label: 'Pattern', run: patternActions.create },
     ] },
     { label: 'Patterns', items: [
-      { label: 'Neues Pattern', run: patternActions.create },
+      { label: 'Neues Pattern', keys: 'F4', run: patternActions.create },
       { label: 'Pattern duplizieren', run: patternActions.duplicate },
       { label: 'Pattern umbenennen …', run: patternActions.renameCurrent },
       { label: 'Pattern löschen …', run: patternActions.removeCurrent, disabled: patterns.value.length < 2 },
@@ -41,6 +45,9 @@ export function useMenus() {
       { label: 'Sound-Browser', keys: 'Alt+F8', run: () => (browserOpen.value = !browserOpen.value), checked: browserOpen.value },
       { label: 'Pattern-Liste in der Playlist', run: () => ((pickerOpen.value = !pickerOpen.value), show('song')), checked: pickerOpen.value },
       { label: 'Fenster anordnen', run: arrange },
+    ] },
+    { label: 'Hilfe', items: [
+      { label: 'Tastenkürzel', run: () => (shortcutsOpen.value = true) },
     ] },
   ])
 }
