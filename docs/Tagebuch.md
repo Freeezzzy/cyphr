@@ -477,3 +477,18 @@ Beim ersten Test landeten Clips eine Spur zu tief, und Klicks trafen nichts. Urs
 - Werkzeug-Test: Taste B wählt den Pinsel; Pinsel von Takt 11 bis 15 malt 5 Clips; Löschen-Klick löscht; Stumm-Klick und Stumm-Ziehen senden `muted` (die Beschriftung sagt „stumm“); Auswahl-Ziehen wählt 3; Zoom ×1,5 und zurück; Rechtsklick löscht im Stift; Übersichtsleiste scrollt und zoomt (×1,98).
 - **Klang-Test** (Anschläge gezählt, 240 BPM): stummer Clip 0, normaler Clip 1, Clip mit 3 Takten Länge 3 → zusammen 4; mit stumm geschalteter Spur 2 → 3. Damit ist auch das Wiederholen eines verlängerten Clips jetzt nachgewiesen, nicht nur ausgerechnet.
 - Alter Playlist-Test: gleiche Werte.
+
+---
+
+## Kopfleiste wie FL Studio (23.12.2026)
+
+- **Zeile 1** in FLs Reihenfolge: Zurück, Logo, Menüleiste, **PAT/SONG** (jetzt vor dem Abspielen, wie in FL), Abspielen „Für mich“, „Für alle“, Tempo und die neue **Zeitanzeige**.
+- **Zeile 2:** Raumname (bei FL der Projektname), Fensterknöpfe, Pattern-Feld.
+- **Zeitanzeige** (`SongTime.vue`): Takt:Schlag:Step im selben dunklen Display wie das Tempo. Beim Abspielen schreibt `useTransport` die Ziffern direkt ins Element – wie die Abspielköpfe, damit Vue nicht 60-mal pro Sekunde neu zeichnen muss. Im Stillstand zeigt sie, wo das Abspielen beginnen würde (Startmarke im SONG-Modus, sonst 1:1:1).
+- **Kleinere Bildschirme:** Zwischen 1024 und 1280 px zeigen die Abspielknöpfe nur ihre Symbole und das Logo fehlt, sonst bräche die erste Zeile um. Unter 1024 px ist alles eine Zeile, und das Pattern-Feld rückt nach oben (dort gibt es keine zweite Zeile).
+
+### Geprüft
+
+- Zeitanzeige: im Stillstand 1:1:1, nach 1,3 s bei 240 BPM 2:1:4 (1 Takt = 1 s).
+- Screenshots bei 1440, 1024 und 740 px: zwei Zeilen bzw. eine Zeile, nichts bricht um.
+- Fenster- und Menü-Test: gleiche Werte wie vorher.

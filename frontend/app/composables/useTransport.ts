@@ -12,6 +12,11 @@ let ctx: AudioContext | null = null
 let scheduler: ReturnType<typeof createScheduler> | null = null
 let frame = 0
 
+// A position as FL Studio's time display shows it in bars: bar:beat:step, counted from 1.
+export function positionText(step: number) {
+  return `${Math.floor(step / STEPS_PER_BAR) + 1}:${Math.floor((step % STEPS_PER_BAR) / 4) + 1}:${(step % 4) + 1}`
+}
+
 export function useTransport() {
   const { room, tracks } = useRoom()
   const { current } = usePatterns()
@@ -87,6 +92,10 @@ export function useTransport() {
         head.hidden = at === null
         head.style.setProperty('--bar', String((at ?? 0) / STEPS_PER_BAR))
       }
+      // The time display in the toolbar: where the song (or the pattern) is.
+      const time = document.querySelector('[data-song-time]')
+      const now = play().mode === 'song' ? at : local
+      if (time && now !== null) time.textContent = positionText(now)
     }
     frame = requestAnimationFrame(draw)
   }
