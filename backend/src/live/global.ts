@@ -1,5 +1,5 @@
 import type { WSContext } from 'hono/ws'
-import { broadcast, type Connection, type LiveRoom, presentUserIds } from './state.js'
+import { broadcast, type Connection, type LiveRoom, type PlayMode, presentUserIds } from './state.js'
 
 // Playing for everyone, by silent majority: someone proposes, a countdown runs, and it starts
 // unless most of the others object in time. Alone in the room, it starts right away.
@@ -13,25 +13,25 @@ const retempoTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
 function proposalView(room: LiveRoom) {
   const p = room.proposal
-  return p ? { id: p.id, userId: p.userId, endsAt: p.endsAt, objections: [...p.objections] } : null
+  return p ? { id: p.id, userId: p.userId, endsAt: p.endsAt, objections: [...p.objections], play: p.play } : null
 }
 
 function announceProposal(room: LiveRoom, outcome?: 'started' | 'rejected' | 'cancelled') {
   broadcast(room, null, { type: 'proposal', proposal: proposalView(room), outcome })
 }
 
-function startGlobal(room: LiveRoom, userId: string) {
-  room.global = { startAt: Date.now() + LEAD, bpm: room.bpm ?? 100, userId }
+function startGlobal(room: LiveRoom, userId: string, play: PlayMode) {
+  room.global = { startAt: Date.now() + LEAD, bpm: room.bpm ?? 100, userId, ...play }
   broadcast(room, null, { type: 'global', play: room.global })
 }
 
 function endProposal(room: LiveRoom, outcome: 'started' | 'rejected' | 'cancelled') {
   if (!room.proposal) return
   clearTimeout(room.proposal.timer)
-  const { userId } = room.proposal
+  const { userId, play } = room.proposal
   room.proposal = undefined
   announceProposal(room, outcome)
-  if (outcome === 'started') startGlobal(room, userId)
+  if (outcome === 'started') startGlobal(room, userId, play)
 }
 
 // "Most of the others": more than half of everyone present except the one who proposed.
@@ -44,13 +44,20 @@ export function checkMajority(room: LiveRoom) {
   if (against > others.length / 2) endProposal(room, 'rejected')
 }
 
-export function handlePropose(room: LiveRoom, connection: Connection) {
-  if (room.proposal || room.global) return
+// What is played: one pattern in a loop (the one its proposer is looking at) or the whole song.
+function toPlay(room: LiveRoom, play: PlayMode | undefined): PlayMode | undefined {
+  if (play?.mode === 'song') return { mode: 'song' }
+  if (play?.mode === 'pattern' && room.patterns.has(play.patternId)) return { mode: 'pattern', patternId: play.patternId }
+}
+
+export function handlePropose(room: LiveRoom, connection: Connection, wanted: PlayMode | undefined) {
+  const play = toPlay(room, wanted)
+  if (room.proposal || room.global || !play) return
   const userId = connection.user.id
-  if (presentUserIds(room).size === 1) return startGlobal(room, userId)
+  if (presentUserIds(room).size === 1) return startGlobal(room, userId, play)
   const endsAt = Date.now() + COUNTDOWN
   const timer = setTimeout(() => endProposal(room, 'started'), COUNTDOWN)
-  room.proposal = { id: crypto.randomUUID(), userId, endsAt, objections: new Set(), timer }
+  room.proposal = { id: crypto.randomUUID(), userId, endsAt, objections: new Set(), timer, play }
   announceProposal(room)
 }
 
@@ -81,7 +88,10 @@ export function retempo(room: LiveRoom) {
   clearTimeout(retempoTimers.get(room.id))
   retempoTimers.set(room.id, setTimeout(() => {
     retempoTimers.delete(room.id)
-    if (room.global) startGlobal(room, room.global.userId)
+    if (room.global) {
+      const { startAt: _startAt, bpm: _bpm, userId, ...play } = room.global
+      startGlobal(room, userId, play)
+    }
   }, RETEMPO_DELAY))
 }
 

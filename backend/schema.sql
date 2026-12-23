@@ -7,9 +7,12 @@ drop table if exists board_members;
 drop table if exists objects;
 drop table if exists boards;
 
+drop table if exists clips;
 drop table if exists sounds;
 drop table if exists suggestions;
 drop table if exists notes;
+drop table if exists pattern_tracks;
+drop table if exists patterns;
 drop table if exists tracks;
 drop table if exists room_members;
 drop table if exists rooms;
@@ -41,38 +44,70 @@ create table room_members (
   unique (room_id, color_index)
 );
 
--- One instrument line. steps is its own length (polymeter). owner_id: null = free.
--- locked: only the owner changes it; everyone else can only suggest.
+-- One instrument line of the room, the same in every pattern. owner_id: null = free.
 create table tracks (
   id       text primary key,
   room_id  text not null references rooms(id) on delete cascade,
   name     text not null,
   sound    text not null,
-  steps    integer not null default 16,
   position integer not null,
-  owner_id uuid references profiles(id) on delete set null,
-  locked   boolean not null default false
+  owner_id uuid references profiles(id) on delete set null
+);
+
+-- A part of the song (e.g. "Drums", "Melodie"), placed in the playlist as clips.
+-- bars: the length someone set; null = as long as its notes. creator_id gives it its color.
+create table patterns (
+  id         text primary key,
+  room_id    text not null references rooms(id) on delete cascade,
+  name       text not null,
+  creator_id uuid references profiles(id) on delete set null,
+  bars       integer,
+  position   integer not null,
+  created_at timestamptz not null default now()
+);
+
+-- A track within one pattern: its length in steps there (polymeter), and whether its owner
+-- has locked it there (then the others only suggest). No row = 16 steps, locked.
+create table pattern_tracks (
+  pattern_id text not null references patterns(id) on delete cascade,
+  track_id   text not null references tracks(id) on delete cascade,
+  steps      integer not null default 16,
+  locked     boolean not null default true,
+  primary key (pattern_id, track_id)
 );
 
 -- A note is identified by where it sits: two people setting the same step create one note.
 create table notes (
-  track_id text not null references tracks(id) on delete cascade,
-  start    integer not null,
-  pitch    integer not null default 60,
-  length   integer not null default 1,
-  velocity integer not null default 100,
-  primary key (track_id, start, pitch)
+  pattern_id text not null references patterns(id) on delete cascade,
+  track_id   text not null references tracks(id) on delete cascade,
+  start      integer not null,
+  pitch      integer not null default 60,
+  length     integer not null default 1,
+  velocity   integer not null default 100,
+  primary key (pattern_id, track_id, start, pitch)
 );
 
--- A proposed change to one step of a locked track: wanted = true sets it, false clears it.
+-- A proposed change to one step of a locked track in one pattern: wanted = true sets it, false clears it.
 -- One suggestion per step; a newer one from someone else replaces it. The owner accepts or rejects.
 create table suggestions (
-  track_id text not null references tracks(id) on delete cascade,
-  start    integer not null,
-  pitch    integer not null default 60,
-  wanted   boolean not null,
-  user_id  uuid not null references profiles(id) on delete cascade,
-  primary key (track_id, start, pitch)
+  pattern_id text not null references patterns(id) on delete cascade,
+  track_id   text not null references tracks(id) on delete cascade,
+  start      integer not null,
+  pitch      integer not null default 60,
+  wanted     boolean not null,
+  user_id    uuid not null references profiles(id) on delete cascade,
+  primary key (pattern_id, track_id, start, pitch)
+);
+
+-- A pattern placed in the song: on a lane, from a bar on (both counted from 0), as long as the pattern.
+-- user_id: who placed it, for its color. Everyone may place, move and remove clips.
+create table clips (
+  id         text primary key,
+  room_id    text not null references rooms(id) on delete cascade,
+  pattern_id text not null references patterns(id) on delete cascade,
+  lane       integer not null,
+  bar        integer not null,
+  user_id    uuid references profiles(id) on delete set null
 );
 
 -- A sound someone uploaded to a room. The file lies in Storage, bucket sounds, at <room_id>/<id>.
@@ -92,13 +127,16 @@ alter table profiles enable row level security;
 alter table rooms enable row level security;
 alter table room_members enable row level security;
 alter table tracks enable row level security;
+alter table patterns enable row level security;
+alter table pattern_tracks enable row level security;
+alter table clips enable row level security;
 alter table notes enable row level security;
 alter table suggestions enable row level security;
 alter table sounds enable row level security;
 
 -- New Supabase projects no longer expose new tables to the Data API by default.
 -- Only the backend (secret key = service_role) gets access; anon and authenticated get none.
-grant select, insert, update, delete on profiles, rooms, room_members, tracks, notes, suggestions, sounds to service_role;
+grant select, insert, update, delete on profiles, rooms, room_members, tracks, patterns, pattern_tracks, notes, suggestions, clips, sounds to service_role;
 
 -- The files of uploaded sounds. Private: only the backend reads and writes them, for room members.
 insert into storage.buckets (id, name, public, file_size_limit)

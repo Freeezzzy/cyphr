@@ -3,7 +3,7 @@ import { setStep } from '../storage/music.js'
 import { deleteSuggestion } from '../storage/ownership.js'
 import { saveBpm } from '../storage/rooms.js'
 import { retempo } from './global.js'
-import { broadcast, type Connection, type Hover, isPitch, isStep, type LiveRoom, logError, queueSave } from './state.js'
+import { broadcast, cellOf, type Connection, type Hover, isPitch, isStep, type LiveRoom, logError, mayEdit, queueSave } from './state.js'
 
 const MIN_BPM = 40
 const MAX_BPM = 240
@@ -12,18 +12,18 @@ const SAVE_DELAY = 300
 const bpmTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
 // Returns false if the change is not allowed: then the sender has to be set right.
-export function handleStep(room: LiveRoom, socket: WSContext, connection: Connection, trackId: string, start: number, pitch: number, on: boolean) {
-  const rules = room.tracks.get(trackId)
-  if (!isStep(rules, start) || !isPitch(rules, pitch) || typeof on !== 'boolean') return true
-  const isOwner = rules.ownerId === connection.user.id
-  // A locked track only changes through its owner; everyone else can only suggest.
-  if (rules.locked && !isOwner) return false
-  broadcast(room, socket, { type: 'step-set', trackId, start, pitch, on, userId: connection.user.id })
-  queueSave(`${trackId}:${start}:${pitch}`, () => setStep(trackId, start, on, pitch))
+export function handleStep(room: LiveRoom, socket: WSContext, connection: Connection, patternId: string, trackId: string, start: number, pitch: number, on: boolean) {
+  const track = room.tracks.get(trackId)
+  const cell = cellOf(room, patternId, trackId)
+  if (!track || !isStep(cell, start) || !isPitch(track, pitch) || typeof on !== 'boolean') return true
+  // A track its owner locked in this pattern only changes through its owner; everyone else can only suggest.
+  if (!mayEdit(track, cell, connection.user.id)) return false
+  broadcast(room, socket, { type: 'step-set', patternId, trackId, start, pitch, on, userId: connection.user.id })
+  queueSave(`${patternId}:${trackId}:${start}:${pitch}`, () => setStep(patternId, trackId, start, on, pitch))
   // The owner editing a step decides about a suggestion for it as well.
-  if (rules.locked) {
-    broadcast(room, null, { type: 'suggestion', trackId, start, pitch, suggestion: null })
-    queueSave(`suggestion:${trackId}:${start}:${pitch}`, () => deleteSuggestion(trackId, start, pitch))
+  if (track.ownerId && cell.locked) {
+    broadcast(room, null, { type: 'suggestion', patternId, trackId, start, pitch, suggestion: null })
+    queueSave(`suggestion:${patternId}:${trackId}:${start}:${pitch}`, () => deleteSuggestion(patternId, trackId, start, pitch))
   }
   return true
 }

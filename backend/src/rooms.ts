@@ -30,7 +30,7 @@ rooms.post('/', async (c) => {
   if (!(await insertRoom({ id, name: name.trim(), bpm: template.bpm }, c.get('user').id))) {
     return c.json({ error: 'A room with this id already exists' }, 409)
   }
-  await insertTemplate(id, template)
+  await insertTemplate(id, template, c.get('user').id)
   return c.json(await getRoom(id), 201)
 })
 

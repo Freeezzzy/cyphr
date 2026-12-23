@@ -1,14 +1,16 @@
 import { check, checkList, supabase } from './client.js'
 import { MELODIC_SOUNDS } from '../templates.js'
 import { DEFAULT_PITCH, setStep, toTrack, TRACK_COLUMNS, type TrackRow } from './music.js'
+import { lockEverywhere } from './patterns.js'
 
 // wanted: true = the step should be set, false = it should be cleared.
-export type Suggestion = { trackId: string; start: number; pitch: number; wanted: boolean; userId: string }
+export type Suggestion = { patternId: string; trackId: string; start: number; pitch: number; wanted: boolean; userId: string }
 
-type SuggestionRow = { track_id: string; start: number; pitch: number; wanted: boolean; user_id: string }
+type SuggestionRow = { pattern_id: string; track_id: string; start: number; pitch: number; wanted: boolean; user_id: string }
+const SUGGESTION_COLUMNS = 'pattern_id, track_id, start, pitch, wanted, user_id'
 
 function toSuggestion(row: SuggestionRow): Suggestion {
-  return { trackId: row.track_id, start: row.start, pitch: row.pitch, wanted: row.wanted, userId: row.user_id }
+  return { patternId: row.pattern_id, trackId: row.track_id, start: row.start, pitch: row.pitch, wanted: row.wanted, userId: row.user_id }
 }
 
 // Every change of ownership is one conditional update: it only happens if the track is in the
@@ -32,40 +34,39 @@ export async function setTrackSound(trackId: string, userId: string, sound: stri
   return track
 }
 
-export function claimTrack(trackId: string, userId: string) {
-  return updateTrack(trackId, { owner_id: userId }, { owner_id: null })
+// A new owner starts with the track locked in every pattern.
+export async function claimTrack(trackId: string, userId: string) {
+  const track = await updateTrack(trackId, { owner_id: userId }, { owner_id: null })
+  if (track) await lockEverywhere(trackId)
+  return track
 }
 
-// Releasing also unlocks the track; open suggestions lose their addressee and are dropped.
+// Open suggestions lose their addressee and are dropped.
 export async function releaseTrack(trackId: string, userId: string) {
-  const track = await updateTrack(trackId, { owner_id: null, locked: false }, { owner_id: userId })
+  const track = await updateTrack(trackId, { owner_id: null }, { owner_id: userId })
   if (track) check(await supabase.from('suggestions').delete().eq('track_id', trackId))
   return track
 }
 
-export function lockTrack(trackId: string, userId: string, locked: boolean) {
-  return updateTrack(trackId, { locked }, { owner_id: userId })
-}
-
-export async function listSuggestions(trackIds: string[]) {
-  const rows = checkList(await supabase.from('suggestions').select('track_id, start, pitch, wanted, user_id').in('track_id', trackIds))
+export async function listSuggestions(patternIds: string[]) {
+  const rows = checkList(await supabase.from('suggestions').select(SUGGESTION_COLUMNS).in('pattern_id', patternIds))
   return rows.map(toSuggestion)
 }
 
 // A newer suggestion for the same step replaces the older one.
-export async function saveSuggestion({ trackId, start, pitch, wanted, userId }: Suggestion) {
-  check(await supabase.from('suggestions').upsert({ track_id: trackId, start, pitch, wanted, user_id: userId }))
+export async function saveSuggestion({ patternId, trackId, start, pitch, wanted, userId }: Suggestion) {
+  check(await supabase.from('suggestions').upsert({ pattern_id: patternId, track_id: trackId, start, pitch, wanted, user_id: userId }))
 }
 
-export async function deleteSuggestion(trackId: string, start: number, pitch = DEFAULT_PITCH) {
-  check(await supabase.from('suggestions').delete().match({ track_id: trackId, start, pitch }))
+export async function deleteSuggestion(patternId: string, trackId: string, start: number, pitch = DEFAULT_PITCH) {
+  check(await supabase.from('suggestions').delete().match({ pattern_id: patternId, track_id: trackId, start, pitch }))
 }
 
-// The owner decides about all open suggestions of a track at once. Accepting applies them as notes.
+// The owner decides about all open suggestions of a track in one pattern at once. Accepting applies them as notes.
 // Returns the suggestions that were decided, so everyone can apply the same result.
-export async function resolveSuggestions(trackId: string, accept: boolean) {
-  const rows = checkList(await supabase.from('suggestions').delete().eq('track_id', trackId).select('track_id, start, pitch, wanted, user_id'))
+export async function resolveSuggestions(patternId: string, trackId: string, accept: boolean) {
+  const rows = checkList(await supabase.from('suggestions').delete().eq('pattern_id', patternId).eq('track_id', trackId).select(SUGGESTION_COLUMNS))
   const decided = rows.map(toSuggestion)
-  if (accept) for (const suggestion of decided) await setStep(trackId, suggestion.start, suggestion.wanted, suggestion.pitch)
+  if (accept) for (const s of decided) await setStep(patternId, trackId, s.start, s.wanted, s.pitch)
   return decided
 }

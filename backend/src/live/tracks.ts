@@ -3,6 +3,7 @@ import { setTrackSound } from '../storage/ownership.js'
 import { soundInRoom } from '../storage/sounds.js'
 import { STOCK_SOUNDS } from '../templates.js'
 import { announce } from './ownership.js'
+import { setCell } from './patterns.js'
 import { type Connection, type LiveRoom, logError } from './state.js'
 
 // Adding tracks and choosing their sound. Like ownership, decided by the server: everyone,
@@ -19,14 +20,18 @@ async function isSound(room: LiveRoom, sound: unknown) {
   return (STOCK_SOUNDS as readonly string[]).includes(sound) || soundInRoom(room.id, sound)
 }
 
-export function handleAddTrack(room: LiveRoom, connection: Connection, track: NewTrack) {
+// The new track gets its length in the pattern its owner is looking at; elsewhere it starts with 16 steps.
+export function handleAddTrack(room: LiveRoom, connection: Connection, track: NewTrack, patternId: string) {
   const name = typeof track?.name === 'string' ? track.name.trim().slice(0, MAX_NAME) : ''
   const valid = typeof track.id === 'string' && !room.tracks.has(track.id) && name
     && Number.isInteger(track.steps) && track.steps >= 1 && track.steps <= MAX_STEPS
-  if (!valid || room.tracks.size >= MAX_TRACKS) return
+  if (!valid || !room.patterns.has(patternId) || room.tracks.size >= MAX_TRACKS) return
   isSound(room, track.sound)
-    .then(ok => (ok ? insertTrack(room.id, connection.user.id, { id: track.id, name, sound: track.sound, steps: track.steps }) : undefined))
-    .then(added => announce(room, added))
+    .then(ok => (ok ? insertTrack(room.id, connection.user.id, { id: track.id, name, sound: track.sound }) : undefined))
+    .then((added) => {
+      announce(room, added)
+      if (added) setCell(room, patternId, added.id, { steps: track.steps, locked: true })
+    })
     .catch(logError)
 }
 

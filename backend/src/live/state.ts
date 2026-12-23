@@ -1,24 +1,34 @@
 import type { WSContext } from 'hono/ws'
-import { DEFAULT_PITCH } from '../storage/music.js'
+import type { Clip } from '../storage/clips.js'
+import { DEFAULT_PITCH, DEFAULT_STEPS } from '../storage/music.js'
 import type { Member } from '../storage/rooms.js'
 import { MELODIC_SOUNDS } from '../templates.js'
 
 // Where someone is pointing in the grid right now. Never stored.
 export type Hover = { trackId: string; start: number } | null
-// Every browser window is its own connection, with its own id.
-export type Connection = { id: string; user: Member; colorIndex: number; hover: Hover }
+// Every browser window is its own connection, with its own id. patternId: the pattern it is looking at.
+export type Connection = { id: string; user: Member; colorIndex: number; hover: Hover; patternId?: string }
 // What the server has to know about a track to check commands without asking the database.
-export type TrackRules = { steps: number; sound: string; ownerId?: string; locked: boolean }
-// Playing for everyone: all clients start step 0 at startAt (server clock, ms) in this tempo.
-export type GlobalPlay = { startAt: number; bpm: number; userId: string }
+export type TrackRules = { sound: string; ownerId?: string }
+// A track within one pattern: its length there, and whether its owner locked it there.
+export type CellRules = { steps: number; locked: boolean }
+// Playing for everyone: all clients start step 0 at startAt (server clock, ms) in this tempo,
+// either one pattern in a loop or the whole song.
+export type PlayMode = { mode: 'pattern'; patternId: string } | { mode: 'song' }
+export type GlobalPlay = { startAt: number; bpm: number; userId: string } & PlayMode
 // A proposal to play for everyone. It applies at endsAt unless most of the others object first.
-export type Proposal = { id: string; userId: string; endsAt: number; objections: Set<string>; timer: ReturnType<typeof setTimeout> }
-// Everyone who has one room open right now, the rules of its tracks, the tempo that may not be stored yet,
-// and what is played for everyone. Playing together is never stored: it ends when the last one leaves.
+export type Proposal = { id: string; userId: string; endsAt: number; objections: Set<string>; timer: ReturnType<typeof setTimeout>; play: PlayMode }
+// Everyone who has one room open right now, the rules of its tracks and patterns, its clips,
+// the tempo that may not be stored yet, and what is played for everyone.
+// Playing together is never stored: it ends when the last one leaves.
 export type LiveRoom = {
   id: string
   connections: Map<WSContext, Connection>
   tracks: Map<string, TrackRules>
+  patterns: Set<string>
+  // By `${patternId}:${trackId}`; a missing entry means the defaults (16 steps, locked).
+  cells: Map<string, CellRules>
+  clips: Map<string, Clip>
   bpm?: number
   global?: GlobalPlay
   proposal?: Proposal
@@ -27,8 +37,8 @@ export type LiveRoom = {
 export const liveRooms = new Map<string, LiveRoom>()
 
 // What the others get to know about a connection.
-export function toPeer({ id, user, colorIndex, hover }: Connection) {
-  return { connectionId: id, userId: user.id, name: user.name, avatarUrl: user.avatarUrl, colorIndex, hover }
+export function toPeer({ id, user, colorIndex, hover, patternId }: Connection) {
+  return { connectionId: id, userId: user.id, name: user.name, avatarUrl: user.avatarUrl, colorIndex, hover, patternId }
 }
 
 // Who is in a room right now, each person once, even with several windows open. For the overview.
@@ -58,8 +68,19 @@ export function queueSave(key: string, save: () => Promise<unknown>) {
   next.then(() => saveQueues.get(key) === next && saveQueues.delete(key))
 }
 
-export function isStep(rules: TrackRules | undefined, start: unknown): rules is TrackRules {
-  return rules !== undefined && Number.isInteger(start) && (start as number) >= 0 && (start as number) < rules.steps
+// The rules of a track in a pattern, or undefined if either is not in this room.
+export function cellOf(room: LiveRoom, patternId: unknown, trackId: unknown): CellRules | undefined {
+  if (typeof patternId !== 'string' || typeof trackId !== 'string' || !room.patterns.has(patternId) || !room.tracks.has(trackId)) return undefined
+  return room.cells.get(`${patternId}:${trackId}`) ?? { steps: DEFAULT_STEPS, locked: true }
+}
+
+// A free track everyone edits; an owned one only its owner, unless the owner released it in this pattern.
+export function mayEdit(track: TrackRules, cell: CellRules, userId: string) {
+  return !track.ownerId || track.ownerId === userId || !cell.locked
+}
+
+export function isStep(cell: CellRules | undefined, start: unknown): cell is CellRules {
+  return cell !== undefined && Number.isInteger(start) && (start as number) >= 0 && (start as number) < cell.steps
 }
 
 // The people in the room, each once, even with several windows open.
