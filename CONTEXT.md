@@ -51,4 +51,4 @@ Dark, reduced, graphic. Each person has a colour; ownership, suggestions and pre
 
 ## Status
 
-Stage 1 done: rooms with drum style templates, step grid with synthesized stock drums, personal playback, live sync of notes and tempo, presence. Stage 2 done: claiming, locking and releasing tracks; suggestions on locked tracks that the owner hears first, then accepts or rejects. Next: playing for everyone (stage 3).
+Stage 1 done: rooms with drum style templates, step grid with synthesized stock drums, personal playback, live sync of notes and tempo, presence. Stage 2 done: claiming, locking and releasing tracks; suggestions on locked tracks that the owner hears first, then accepts or rejects. Stage 3 done: playing for everyone by silent majority (proposal with countdown, objection, stop for everyone, personal opt-out), synchronized over a server clock; late joiners come in at the right step. Next from the safe core: own sound uploads.

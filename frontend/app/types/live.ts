@@ -13,6 +13,14 @@ export type RoomCommand =
   | { type: 'lock'; trackId: string; locked: boolean }
   | { type: 'suggest'; trackId: string; start: number; wanted: boolean | null }
   | { type: 'resolve'; trackId: string; accept: boolean }
+  | { type: 'propose-play' | 'cancel-proposal' | 'stop-global' }
+  | { type: 'object'; proposalId: string }
+  | { type: 'time'; sent: number }
+
+// Playing for everyone: every client starts step 0 at startAt (server clock, ms).
+export type GlobalPlay = { startAt: number; bpm: number; userId: string }
+// A proposal to play for everyone; it applies at endsAt (server clock) unless most of the others object.
+export type Proposal = { id: string; userId: string; endsAt: number; objections: string[] }
 
 // Another window in the same room. Every window is its own connection, so one person can have several.
 export type Peer = {
@@ -26,11 +34,14 @@ export type Peer = {
 
 // What the server sends: everything at once on connecting, then the commands of the others.
 export type LiveMessage =
-  | { type: 'snapshot'; room: Room; tracks: Track[]; notes: Note[]; suggestions: Suggestion[]; peers: Peer[]; connectionId: string }
+  | { type: 'snapshot'; room: Room; tracks: Track[]; notes: Note[]; suggestions: Suggestion[]; peers: Peer[]; connectionId: string; proposal: Proposal | null; global: GlobalPlay | null }
   // Decided by the server, applied by everyone (the sender too): who owns a track, is it locked.
   | { type: 'track'; track: Track }
   | { type: 'suggestion'; trackId: string; start: number; suggestion: Suggestion | null }
   | { type: 'resolved'; trackId: string; accept: boolean; suggestions: Suggestion[] }
+  | { type: 'proposal'; proposal: Proposal | null; outcome?: 'started' | 'rejected' | 'cancelled' }
+  | { type: 'global'; play: GlobalPlay | null; userId?: string }
+  | { type: 'time'; sent: number; server: number }
   | { type: 'step-set'; trackId: string; start: number; on: boolean; userId: string }
   | { type: 'bpm'; bpm: number; userId: string }
   | { type: 'hover'; connectionId: string; hover: Hover }

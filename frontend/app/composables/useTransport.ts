@@ -1,7 +1,8 @@
 import { playSound } from '~/audio/drumSynth'
 import { createScheduler } from '~/audio/scheduler'
+import type { GlobalPlay } from '~/types/live'
 
-// Playing for myself: only this browser makes sound. Mute is personal as well.
+// Playing, for myself or along with everyone (see useTogether). Mute is personal either way.
 // The playhead is drawn straight into the DOM on every animation frame, not through Vue state:
 // re-rendering the grid 60 times a second would cost more than the music itself.
 const BAR = 16
@@ -16,6 +17,11 @@ export function useTransport() {
   const muted = useState<Record<string, boolean>>('muted', () => ({}))
   // Hearing open suggestions as if they were accepted, to decide about them. Personal, like mute.
   const preview = useState('previewSuggestions', () => false)
+  // The start (server clock) of the play for everyone that this browser plays along with, or null.
+  const following = useState<number | null>('following', () => null)
+  // The browser did not allow sound yet: it needs one click on the page first.
+  const blocked = useState('audioBlocked', () => false)
+  const clock = useClock()
 
   // Browsers only allow sound after a click; the context is created (and unlocked) on the first play.
   function audio() {
@@ -53,13 +59,36 @@ export function useTransport() {
     frame = requestAnimationFrame(draw)
   }
 
-  async function play() {
-    const { ctx, scheduler } = audio()
-    await ctx.resume()
-    scheduler.start()
+  // Without a click on the page the browser keeps the sound off; resume() then never finishes.
+  async function unlocked() {
+    const { ctx } = audio()
+    await Promise.race([ctx.resume(), new Promise(resolve => setTimeout(resolve, 300))])
+    blocked.value = ctx.state !== 'running'
+    return !blocked.value
+  }
+
+  function begin(startTime?: number, firstStep?: number) {
+    scheduler!.start(startTime, firstStep)
     playing.value = true
     shown = -1
+    cancelAnimationFrame(frame)
     frame = requestAnimationFrame(draw)
+  }
+
+  async function play() {
+    following.value = null
+    if (await unlocked()) begin()
+  }
+
+  // Plays along with everyone. Who comes late starts at the next step that is still to come,
+  // at exactly the moment it would have come had they been there from the start.
+  async function follow(global: GlobalPlay) {
+    following.value = global.startAt
+    if (!(await unlocked()) || following.value !== global.startAt) return
+    const stepMs = 60_000 / global.bpm / 4
+    const lateBy = clock.serverNow() + 50 - global.startAt
+    const firstStep = Math.max(0, Math.ceil(lateBy / stepMs))
+    begin(clock.toAudioTime(ctx!, global.startAt + firstStep * stepMs), firstStep)
   }
 
   function stop() {
@@ -69,6 +98,7 @@ export function useTransport() {
     const progress = document.querySelector<HTMLElement>('[data-loop-progress]')
     if (progress) progress.style.transform = 'scaleX(0)'
     playing.value = false
+    following.value = null
   }
 
   function toggleMute(trackId: string) {
@@ -79,7 +109,10 @@ export function useTransport() {
     playing: readonly(playing),
     muted: readonly(muted),
     preview: readonly(preview),
+    following: readonly(following),
+    blocked: readonly(blocked),
     play,
+    follow,
     stop,
     toggle: () => (playing.value ? stop() : play()),
     toggleMute,

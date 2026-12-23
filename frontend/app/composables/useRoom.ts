@@ -48,14 +48,20 @@ export function useRoom() {
         suggestions.value = without(suggestions.value, (_, s) => s.trackId !== message.trackId)
         if (message.accept) for (const s of message.suggestions) applyStep(s.trackId, s.start, s.wanted)
         break
-      default: presence.receive(message)
+      case 'hover':
+      case 'join':
+      case 'leave': return presence.receive(message)
     }
   }
 
   // Opens a room. Everything else arrives over the live connection, starting with the snapshot.
-  function open(roomId: string) {
+  // also: one more listener for every message (playing for everyone, see useTogether).
+  function open(roomId: string, also: (message: LiveMessage) => void) {
     loaded.value = false
-    live.connect(roomId, receive)
+    live.connect(roomId, (message) => {
+      receive(message)
+      also(message)
+    })
   }
 
   function close() {

@@ -5,11 +5,13 @@ const roomId = useRoute().params.id as string
 const exists = !!(await useRooms().getRoom(roomId))
 const { loaded, open, close } = useRoom()
 const { stop } = useTransport()
+const together = useTogether()
 
-if (exists) open(roomId)
+if (exists) open(roomId, together.receive)
 onBeforeUnmount(() => {
   stop()
   close()
+  together.leave()
 })
 </script>
 
@@ -22,6 +24,7 @@ onBeforeUnmount(() => {
   </main>
   <div v-else class="min-h-screen">
     <RoomHeader />
+    <ProposalBanner />
     <TrackGrid v-if="loaded" />
     <p v-else class="p-4 text-sm text-text-muted" role="status">
       Lade den Raum …

@@ -41,10 +41,11 @@ export function createScheduler(ctx: AudioContext, play: (sound: string, time: n
     booked = booked.filter(entry => entry.time > ctx.currentTime - 1)
   }
 
-  // startTime on the audio clock. Starting everyone at the same time later only needs the same startTime.
-  function start(startTime = ctx.currentTime + 0.05) {
+  // startTime on the audio clock. Starting everyone at the same time only needs the same startTime.
+  // firstStep: for joining in later, at the step that is due at startTime.
+  function start(startTime = ctx.currentTime + 0.05, firstStep = 0) {
     stop()
-    nextStep = 0
+    nextStep = firstStep
     nextTime = startTime
     booked = []
     book()
