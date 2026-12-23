@@ -40,6 +40,14 @@ export interface Suggestion {
   userId: string
 }
 
+// A sound someone uploaded to the room. A track uses it by its id instead of a stock sound name.
+export interface UploadedSound {
+  id: string
+  name: string
+  ownerId?: string
+  type: string
+}
+
 // The stored unit. The step grid is only one way to show notes.
 export interface Note {
   trackId: string

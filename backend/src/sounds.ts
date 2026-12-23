@@ -10,6 +10,7 @@ export const sounds = new Hono<Env>()
 
 const MAX_SIZE = 10 * 1024 * 1024
 const MAX_NAME = 24
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 // The length (at most 30 s) is checked in the browser, which has to decode the file anyway.
 sounds.post('/', bodyLimit({ maxSize: MAX_SIZE + 64 * 1024, onError: c => c.json({ error: 'File too large' }, 413) }), async (c) => {
@@ -21,7 +22,9 @@ sounds.post('/', bodyLimit({ maxSize: MAX_SIZE + 64 * 1024, onError: c => c.json
   if (!file.type.startsWith('audio/')) return c.json({ error: 'Not an audio file' }, 415)
   const given = typeof body.name === 'string' ? body.name : file.name.replace(/\.[^.]+$/, '')
   const name = given.trim().slice(0, MAX_NAME) || 'Sound'
-  const sound = await saveSound(roomId, c.get('user').id, name, file)
+  // The browser chooses the id (like for tracks), so it can keep the decoded sound under it right away.
+  const id = typeof body.id === 'string' && UUID.test(body.id) ? body.id : crypto.randomUUID()
+  const sound = await saveSound(roomId, id, c.get('user').id, name, file)
   // Everyone in the room learns about it right away and starts loading it in the background.
   const room = liveRooms.get(roomId)
   if (room) broadcast(room, null, { type: 'sound', sound })

@@ -1,0 +1,59 @@
+import { decode, remember } from '~/audio/samples'
+import type { UploadedSound } from '~/types/room'
+
+// What a track can sound like: the stock drums (see audio/drumSynth.ts and backend/src/templates.ts)
+// or a sound someone uploaded to the room.
+export const STOCK_SOUNDS = [
+  { id: 'kick', name: 'Kick' },
+  { id: 'snare', name: 'Snare' },
+  { id: 'clap', name: 'Clap' },
+  { id: 'hat', name: 'Hi-Hat' },
+  { id: 'openhat', name: 'Open Hat' },
+  { id: 'rim', name: 'Rimshot' },
+  { id: 'bass', name: '808 Bass' },
+]
+
+const MAX_SIZE = 10 * 1024 * 1024
+const MAX_SECONDS = 30
+
+export function useSounds() {
+  const { room, sounds, addSound } = useRoom()
+  const api = $fetch.create({ baseURL: useRuntimeConfig().public.apiBase, credentials: 'include' })
+
+  function soundName(id: string) {
+    return STOCK_SOUNDS.find(sound => sound.id === id)?.name ?? sounds.value.find(sound => sound.id === id)?.name ?? 'Sound'
+  }
+
+  // Checked here first, with messages that say what to do: the server only checks size and type.
+  // The decoded sound is kept, so it is ready to play without loading it again.
+  async function upload(file: File): Promise<UploadedSound> {
+    if (file.size > MAX_SIZE) throw new Error('Die Datei ist größer als 10 MB. Kürze den Sound oder speichere ihn als MP3.')
+    let buffer: AudioBuffer
+    try {
+      buffer = await decode(await file.arrayBuffer())
+    }
+    catch {
+      throw new Error('Diese Datei kann der Browser nicht abspielen. Versuch es mit WAV, MP3, OGG oder M4A.')
+    }
+    if (buffer.duration > MAX_SECONDS) throw new Error(`Der Sound ist ${Math.round(buffer.duration)} s lang, erlaubt sind 30 s. Kürze ihn und lade ihn noch mal hoch.`)
+    // The id is chosen here, so the sound is ready before the room hears of it and nobody loads it twice.
+    const id = crypto.randomUUID()
+    remember(id, buffer)
+    const form = new FormData()
+    form.append('id', id)
+    form.append('file', file)
+    try {
+      const sound = await api<UploadedSound>(`/rooms/${room.value!.id}/sounds`, { method: 'POST', body: form })
+      addSound(sound)
+      return sound
+    }
+    catch (error) {
+      const status = (error as { statusCode?: number }).statusCode
+      if (status === 415) throw new Error('Der Server nimmt nur Audiodateien an. Speichere den Sound als WAV oder MP3.')
+      if (status === 413) throw new Error('Die Datei ist größer als 10 MB. Kürze den Sound oder speichere ihn als MP3.')
+      throw new Error('Hochladen hat nicht geklappt. Prüf deine Verbindung und versuch es noch mal.')
+    }
+  }
+
+  return { sounds, soundName, upload }
+}

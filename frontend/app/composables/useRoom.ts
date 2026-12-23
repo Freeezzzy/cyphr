@@ -1,5 +1,6 @@
 import type { LiveMessage } from '~/types/live'
-import type { Room, Suggestion, Track } from '~/types/room'
+import { loadSample } from '~/audio/samples'
+import type { Room, Suggestion, Track, UploadedSound } from '~/types/room'
 
 // The key of a step in the notes and suggestions state.
 export function stepKey(trackId: string, start: number) {
@@ -20,6 +21,7 @@ export function useRoom() {
   // Velocity per set step; a missing key is an empty step.
   const notes = useState<Record<string, number>>('notes', () => ({}))
   const suggestions = useState<Record<string, Suggestion>>('suggestions', () => ({}))
+  const sounds = useState<UploadedSound[]>('sounds', () => [])
   const loaded = useState('roomLoaded', () => false)
   const live = useLive()
   const presence = usePresence()
@@ -32,6 +34,8 @@ export function useRoom() {
         notes.value = Object.fromEntries(message.notes.map(note => [stepKey(note.trackId, note.start), note.velocity]))
         suggestions.value = Object.fromEntries(message.suggestions.map(s => [stepKey(s.trackId, s.start), s]))
         presence.reset(message.peers)
+        sounds.value = []
+        message.sounds.forEach(addSound)
         loaded.value = true
         break
       case 'step-set': return applyStep(message.trackId, message.start, message.on)
@@ -39,10 +43,14 @@ export function useRoom() {
         if (room.value) room.value = { ...room.value, bpm: message.bpm }
         break
       case 'track':
-        tracks.value = tracks.value.map(track => (track.id === message.track.id ? message.track : track))
+        // An unknown id is a track someone just added.
+        tracks.value = tracks.value.some(track => track.id === message.track.id)
+          ? tracks.value.map(track => (track.id === message.track.id ? message.track : track))
+          : [...tracks.value, message.track]
         // A released track has nobody to decide about suggestions any more.
         if (!message.track.ownerId) suggestions.value = without(suggestions.value, (_, s) => s.trackId !== message.track.id)
         break
+      case 'sound': return addSound(message.sound)
       case 'suggestion': return applySuggestion(message.trackId, message.start, message.suggestion)
       case 'resolved':
         suggestions.value = without(suggestions.value, (_, s) => s.trackId !== message.trackId)
@@ -70,6 +78,7 @@ export function useRoom() {
     tracks.value = []
     notes.value = {}
     suggestions.value = {}
+    sounds.value = []
     presence.reset([])
   }
 
@@ -88,6 +97,23 @@ export function useRoom() {
     live.send({ type: 'step-set', trackId, start, on })
   }
 
+  // Every client loads every sound of the room in the background, so it is ready when a track uses it.
+  function addSound(sound: UploadedSound) {
+    if (!room.value || sounds.value.some(known => known.id === sound.id)) return
+    sounds.value = [...sounds.value, sound]
+    loadSample(sound.id, `${useRuntimeConfig().public.apiBase}/rooms/${room.value.id}/sounds/${sound.id}`)
+  }
+
+  // Adding a track and changing its sound are decided by the server, like ownership:
+  // the track arrives back as a track message, for me as for everyone.
+  function addTrack(name: string, sound: string, steps: number) {
+    live.send({ type: 'add-track', track: { id: crypto.randomUUID(), name, sound, steps } })
+  }
+
+  function setSound(trackId: string, sound: string) {
+    live.send({ type: 'set-sound', trackId, sound })
+  }
+
   function setBpm(bpm: number) {
     if (!room.value) return
     room.value = { ...room.value, bpm }
@@ -99,11 +125,15 @@ export function useRoom() {
     tracks: readonly(tracks),
     notes: readonly(notes),
     suggestions: readonly(suggestions),
+    sounds: readonly(sounds),
     loaded: readonly(loaded),
     open,
     close,
     setStep,
     setBpm,
+    addTrack,
+    setSound,
+    addSound,
     applySuggestion,
   }
 }

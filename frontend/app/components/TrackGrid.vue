@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { Plus as PlusIcon } from '@lucide/vue'
 import type { Peer } from '~/types/live'
 
 // The beat grid: one row per track, time from left to right. It is a WAI-ARIA grid:
 // Tab enters it once, the arrow keys move between steps, Space or Enter sets and clears a step.
 // Only the grid scrolls sideways on a narrow screen; the track names stay in place.
 const { tracks } = useRoom()
+const { addTrack } = useTrackDialog()
+// The same limit as on the server: more rows than this no longer fit on a screen anyway.
+const MAX_TRACKS = 16
 const { peers, sendHover } = usePresence()
 
 const focus = ref({ row: 0, step: 0 })
@@ -76,5 +80,20 @@ function onPointerOver(event: PointerEvent) {
         </template>
       </div>
     </div>
+    <div class="flex items-center gap-3 px-4">
+      <button
+        class="flex h-11 items-center gap-2 rounded-sm border border-dashed border-line px-3 text-sm hover:bg-raised disabled:opacity-50"
+        :disabled="tracks.length >= MAX_TRACKS"
+        @click="addTrack"
+      >
+        <PlusIcon class="size-4" aria-hidden="true" />
+        Spur
+        <span class="sr-only">hinzufügen</span>
+      </button>
+      <p v-if="tracks.length >= MAX_TRACKS" class="text-sm text-text-muted">
+        Mehr als {{ MAX_TRACKS }} Spuren gehen nicht.
+      </p>
+    </div>
+    <TrackDialog />
   </section>
 </template>

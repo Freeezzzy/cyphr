@@ -15,7 +15,7 @@ export type SchedulerState = {
   muted: (trackId: string) => boolean
 }
 
-export function createScheduler(ctx: AudioContext, play: (sound: string, time: number, velocity: number) => void, state: () => SchedulerState) {
+export function createScheduler(ctx: AudioContext, play: (track: SchedulerTrack, time: number, velocity: number) => void, state: () => SchedulerState) {
   let timer: ReturnType<typeof setInterval> | undefined
   let nextStep = 0
   let nextTime = 0
@@ -31,7 +31,7 @@ export function createScheduler(ctx: AudioContext, play: (sound: string, time: n
       const { tracks, velocityAt, muted } = state()
       for (const track of tracks) {
         const velocity = velocityAt(track.id, nextStep % track.steps)
-        if (velocity !== undefined && !muted(track.id)) play(track.sound, nextTime, velocity)
+        if (velocity !== undefined && !muted(track.id)) play(track, nextTime, velocity)
       }
       booked.push({ step: nextStep, time: nextTime })
       nextStep++

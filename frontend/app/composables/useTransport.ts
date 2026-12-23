@@ -1,5 +1,6 @@
 import { playSound } from '~/audio/drumSynth'
-import { createScheduler } from '~/audio/scheduler'
+import { getSample, playSample, stopSamples } from '~/audio/samples'
+import { createScheduler, type SchedulerTrack } from '~/audio/scheduler'
 import type { GlobalPlay } from '~/types/live'
 
 // Playing, for myself or along with everyone (see useTogether). Mute is personal either way.
@@ -10,6 +11,14 @@ const BAR = 16
 let ctx: AudioContext | null = null
 let scheduler: ReturnType<typeof createScheduler> | null = null
 let frame = 0
+let out: AudioNode | null = null
+
+// A stock sound by name, or an uploaded one by its id. key: which earlier hit it cuts off.
+function sound(ctx: AudioContext, key: string, soundId: string, time: number, velocity: number) {
+  const sample = getSample(soundId)
+  if (sample) playSample(ctx, out!, key, sample, time, velocity)
+  else playSound(ctx, out!, soundId, time, velocity)
+}
 
 export function useTransport() {
   const { room, tracks, notes, suggestions } = useRoom()
@@ -27,9 +36,9 @@ export function useTransport() {
   function audio() {
     if (!ctx) {
       ctx = new AudioContext()
-      const out = ctx.createDynamicsCompressor()
+      out = ctx.createDynamicsCompressor()
       out.connect(ctx.destination)
-      scheduler = createScheduler(ctx, (sound, time, velocity) => playSound(ctx!, out, sound, time, velocity), () => ({
+      scheduler = createScheduler(ctx, (track: SchedulerTrack, time, velocity) => sound(ctx!, track.id, track.sound, time, velocity), () => ({
         bpm: room.value?.bpm ?? 100,
         tracks: tracks.value,
         velocityAt: (trackId, step) => {
@@ -91,8 +100,15 @@ export function useTransport() {
     begin(clock.toAudioTime(ctx!, global.startAt + firstStep * stepMs), firstStep)
   }
 
+  // Plays one sound once right now, to hear it while choosing.
+  async function audition(soundId: string) {
+    const { ctx } = audio()
+    if (await unlocked()) sound(ctx, 'audition', soundId, ctx.currentTime, 100)
+  }
+
   function stop() {
     scheduler?.stop()
+    stopSamples()
     cancelAnimationFrame(frame)
     document.querySelectorAll('[data-now]').forEach(element => element.removeAttribute('data-now'))
     const progress = document.querySelector<HTMLElement>('[data-loop-progress]')
@@ -113,6 +129,7 @@ export function useTransport() {
     blocked: readonly(blocked),
     play,
     follow,
+    audition,
     stop,
     toggle: () => (playing.value ? stop() : play()),
     toggleMute,

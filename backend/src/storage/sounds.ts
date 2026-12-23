@@ -23,8 +23,7 @@ export async function soundInRoom(roomId: string, soundId: string) {
 }
 
 // File first, then the row: a row never points to a missing file. If the row fails, the file goes again.
-export async function saveSound(roomId: string, ownerId: string, name: string, file: File): Promise<Sound> {
-  const id = crypto.randomUUID()
+export async function saveSound(roomId: string, id: string, ownerId: string, name: string, file: File): Promise<Sound> {
   const path = `${roomId}/${id}`
   check(await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type }))
   const { error } = await supabase.from('sounds').insert({ id, room_id: roomId, name, owner_id: ownerId, type: file.type })

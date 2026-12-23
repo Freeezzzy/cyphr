@@ -35,7 +35,7 @@ Every client plays audio locally (Web Audio). Only the pattern data is synchroni
 - **WebSockets** (`@hono/node-ws`) for live changes, presence and votes in a room
 - **Supabase** (PostgreSQL) as the database; only the backend talks to it, via the Data API
 - **Supabase Auth** (Google) for login; tokens live in cookies set by the backend
-- **Supabase Storage** for uploaded sounds (planned)
+- **Supabase Storage** for uploaded sounds (private bucket `sounds`, served to members through the backend)
 - **Web Audio API** for playback in the browser
 - **Bruno** for testing the API, usable directly in VS Code (`bruno/`)
 
@@ -51,4 +51,4 @@ Dark, reduced, graphic. Each person has a colour; ownership, suggestions and pre
 
 ## Status
 
-Stage 1 done: rooms with drum style templates, step grid with synthesized stock drums, personal playback, live sync of notes and tempo, presence. Stage 2 done: claiming, locking and releasing tracks; suggestions on locked tracks that the owner hears first, then accepts or rejects. Stage 3 done: playing for everyone by silent majority (proposal with countdown, objection, stop for everyone, personal opt-out), synchronized over a server clock; late joiners come in at the right step. Next from the safe core: own sound uploads.
+Stage 1 done: rooms with drum style templates, step grid with synthesized stock drums, personal playback, live sync of notes and tempo, presence. Stage 2 done: claiming, locking and releasing tracks; suggestions on locked tracks that the owner hears first, then accepts or rejects. Stage 3 done: playing for everyone by silent majority (proposal with countdown, objection, stop for everyone, personal opt-out), synchronized over a server clock; late joiners come in at the right step. Stage 4 done: adding tracks (name, sound, length) and changing the sound of one's own track; uploading own sounds (up to 10 MB and 30 s), which every client loads in the background; a new hit on a track cuts off the previous one. The safe core is complete. Next: to be decided (song mode, box mode, or polishing).
