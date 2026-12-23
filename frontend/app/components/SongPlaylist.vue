@@ -10,13 +10,17 @@ import { PanelLeft as PickerIcon } from '@lucide/vue'
 const { clips, lanes, bars, songBars, barsOf, songStart, place } = usePlaylist()
 const { patterns, current } = usePatterns()
 const { room } = useRoom()
-const zoom = useZoom('song', { min: 12, max: 160, start: 48 }, { min: 28, max: 160, start: 44 })
-const { pickerOpen } = useWindows()
+const zoom = useZoom('song', { min: 12, max: 160, start: 48 }, { min: 28, max: 160, start: 44 }, () => grid.value)
+const { pickerOpen, coarse, compact } = useWindows()
+const grid = ref<HTMLElement>()
 const BAR = zoom.width
 const LANE = zoom.height
 const editor = usePlaylistEditor(() => BAR.value, () => LANE.value)
 const { drag, selected, shown, ghosts, area } = editor
 useWindowKeys('song', usePlaylistKeys(selected))
+usePlaylistTouch(() => grid.value, editor, zoom)
+const selection = usePlaylistSelection(selected)
+const { chosen, allMuted } = selection
 const tool = usePlaylistTool()
 const scroller = ref<HTMLElement>()
 const CURSORS = { draw: 'cursor-copy', paint: 'cursor-copy', delete: 'cursor-not-allowed', mute: 'cursor-pointer', select: 'cursor-crosshair', zoom: 'cursor-zoom-in' }
@@ -24,7 +28,7 @@ const CURSORS = { draw: 'cursor-copy', paint: 'cursor-copy', delete: 'cursor-not
 // The zoom tool zooms where it is clicked (left in, right out); every other tool edits.
 function onDown(event: PointerEvent) {
   if (tool.value !== 'zoom') return editor.down(event)
-  if (event.button === 0 || event.button === 2) zoom.zoomAt(event, event.button === 2 ? 1 / 1.5 : 1.5)
+  if (!byFinger(event) && (event.button === 0 || event.button === 2)) zoom.zoomAt(event, event.button === 2 ? 1 / 1.5 : 1.5, grid.value!)
 }
 
 const nameOf = (patternId: string) => patterns.value.find(p => p.id === patternId)?.name ?? ''
@@ -59,8 +63,10 @@ function onRuler(event: MouseEvent) {
       <div class="w-max min-w-full" @wheel="zoom.onWheel">
         <!-- Toolbar and bar numbers stay on top together, however high the toolbar wraps. -->
         <div class="sticky top-0 z-30">
-          <div class="border-b bg-panel">
-            <div class="sticky left-0 flex h-12 w-[100cqw] items-center gap-x-3 px-3 text-sm">
+          <div :class="!compact && 'border-b bg-panel'">
+            <!-- On a phone the tools sit in the title bar of the window. -->
+            <Teleport defer to="#tools-song" :disabled="!compact">
+            <div class="flex items-center text-sm" :class="compact ? 'gap-x-1' : 'sticky left-0 h-12 w-[100cqw] gap-x-3 px-3'">
               <button
               class="flex size-9 shrink-0 items-center justify-center rounded-sm hover:bg-raised aria-pressed:bg-raised pointer-coarse:size-11"
               :aria-pressed="pickerOpen"
@@ -71,12 +77,25 @@ function onRuler(event: MouseEvent) {
               <PickerIcon class="size-4" aria-hidden="true" />
             </button>
             <button class="h-9 shrink-0 rounded-sm border border-line px-3 hover:bg-raised pointer-coarse:h-11" @click="place(current, 0, songBars)">
-                „{{ nameOf(current) }}“ ans Songende setzen
+                {{ compact ? 'Ans Ende' : `„${nameOf(current)}“ ans Songende setzen` }}
               </button>
-              <EditTools v-model="tool" :tools="PLAYLIST_TOOLS" />
+              <EditTools v-if="!coarse || !chosen.length" v-model="tool" :tools="PLAYLIST_TOOLS" />
+              <SelectionBar
+                v-else
+                :class="compact && 'absolute inset-0 z-10 overflow-x-auto bg-titlebar px-2'"
+                :count="chosen.length"
+                :muted="allMuted"
+                :can-open="chosen.length === 1"
+                @remove="selection.remove"
+                @duplicate="selection.duplicate"
+                @mute="selection.toggleMute"
+                @open="selection.openPattern"
+                @clear="selection.clear"
+              />
             </div>
+            </Teleport>
           </div>
-          <div class="sticky left-0 flex w-[100cqw] border-b bg-panel">
+          <div v-if="!compact" class="sticky left-0 flex w-[100cqw] border-b bg-panel">
           <span class="w-28 shrink-0 border-r px-2 text-[10px] leading-4 text-text-muted">Übersicht</span>
           <PlaylistOverview v-model:bar="BAR" class="min-w-0 flex-1" :scroller="scroller" :bars="bars" :lanes="lanes" />
         </div>
@@ -95,8 +114,9 @@ function onRuler(event: MouseEvent) {
           <PlaylistLanes v-model:height="LANE" :lanes="lanes" />
           <!-- The grid is the canvas of the song: one line per bar (stronger every four) and per lane; zoomed in, faint lines per beat. -->
           <div
+            ref="grid"
             :class="CURSORS[tool]"
-          class="relative shrink-0 touch-none bg-surface outline-none"
+            class="relative shrink-0 touch-pan-x touch-pan-y select-none bg-surface outline-none [-webkit-touch-callout:none]"
             tabindex="-1"
             :style="{
               width: `${bars * BAR}px`,
@@ -108,9 +128,9 @@ function onRuler(event: MouseEvent) {
             aria-label="Song"
             data-zoom-origin
             @pointerdown="onDown"
-            @pointermove="editor.over"
-            @pointerup="editor.up"
-            @pointercancel="drag = null"
+            @pointermove="byFinger($event) || editor.over($event)"
+            @pointerup="byFinger($event) || editor.up()"
+            @pointercancel="byFinger($event) || (drag = null)"
             @contextmenu.prevent
             @dragover="onDragOver"
             @drop="onDrop"
@@ -120,13 +140,17 @@ function onRuler(event: MouseEvent) {
               :key="clip.id"
               :data-clip="clip.id"
               class="absolute flex cursor-grab rounded-sm text-left shadow-[0_2px_4px_rgb(0_0_0/0.4)]"
-              :class="[drag?.kind === 'move' && !drag.copy && drag.ids.includes(clip.id) && 'z-10 opacity-80', selected.includes(clip.id) && 'ring-2 ring-text ring-offset-1 ring-offset-surface']"
+              :class="[drag?.kind === 'move' && !drag.copy && drag.ids.includes(clip.id) && 'z-10 opacity-80', selected.includes(clip.id) && 'z-10 ring-2 ring-text ring-offset-1 ring-offset-surface']"
               :style="box(shown(clip))"
               :title="nameOf(clip.patternId)"
               :aria-label="`${nameOf(clip.patternId)}, Reihe ${clip.lane + 1}, ab Takt ${clip.bar + 1}, ${shown(clip).length} ${shown(clip).length === 1 ? 'Takt' : 'Takte'}${clip.muted ? ', stumm' : ''}${selected.includes(clip.id) ? ', ausgewählt' : ''}. Pfeiltasten verschieben, Entf entfernt, Enter öffnet das Pattern`"
             >
               <PlaylistClip :pattern-id="clip.patternId" :name="nameOf(clip.patternId)" :color="colorOf(clip.userId)" :repeats="shown(clip).length / barsOf(clip.patternId)" :muted="clip.muted" :narrow="shown(clip).length * BAR < 64" />
               <span data-edge class="absolute inset-y-0 right-0 w-2 cursor-ew-resize rounded-r-sm hover:bg-text/30" title="Ziehen ändert die Länge" aria-hidden="true" />
+              <!-- For fingers: a grip behind the end of a selected clip. -->
+              <span v-if="coarse && selected.includes(clip.id)" data-edge data-grip class="absolute inset-y-0 -right-7 flex w-9 items-center justify-end pr-2" aria-hidden="true">
+                <span class="h-2/3 w-2 rounded-full bg-text" />
+              </span>
             </button>
             <div v-for="ghost in ghosts" :key="`ghost-${ghost.id}`" class="pointer-events-none absolute z-10 rounded-sm border-2 border-dashed border-text" :style="box(ghost)" aria-hidden="true" />
             <div v-if="area" class="pointer-events-none absolute z-20 border border-text bg-text/10" :style="{ left: `${area.bar * BAR}px`, top: `${area.lane * LANE}px`, width: `${area.bars * BAR}px`, height: `${area.lanes * LANE}px` }" aria-hidden="true" />

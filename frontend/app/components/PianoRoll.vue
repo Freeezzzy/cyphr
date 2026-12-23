@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
+import { useLocalStorage } from '@vueuse/core'
 import type { Track } from '~/types/room'
 
 // The piano roll window, as in FL Studio: one melodic track of the pattern I work on, pitches from
 // C7 down to C2 next to a drawn keyboard, time in steps from left to right. Notes are bars with a
 // length; the velocity lane sits underneath. The mouse is read over the whole grid and turned into
 // a step and a pitch (see useRollEditor); the keyboard works through useRollKeys while the roll is the
-// active window. The cursor keys (arrows without a selection, Enter) only with the grid in focus, where
+// active window, fingers through useRollTouch. The cursor keys (arrows without a selection, Enter) only with the grid in focus, where
 // the cursor can be seen.
 const { room, tracks, suggestions } = useRoom()
 const { trackId } = useRoll()
@@ -20,8 +20,10 @@ const tool = useRollTool()
 const TOOL_CURSORS = { draw: '', paint: 'copy', delete: 'not-allowed', mute: 'pointer', select: 'crosshair', zoom: 'zoom-in' }
 
 // Ctrl + wheel makes the steps wider, Alt + wheel the rows taller (useZoom); bigger at first for fingers.
-const coarse = useMediaQuery('(pointer: coarse)').value
-const zoom = useZoom('roll', { min: 10, max: 96, start: coarse ? 40 : 28 }, { min: 12, max: 40, start: coarse ? 28 : 20 })
+const { coarse, compact } = useWindows()
+const zoom = useZoom('roll', { min: 10, max: 96, start: coarse.value ? 40 : 28 }, { min: 12, max: 40, start: coarse.value ? 28 : 20 }, () => canvas.value)
+// On a touch screen the velocity lane is folded away at first, to leave its height to the notes.
+const velocityOpen = useLocalStorage('cyphr-velocity', false)
 const CELL = zoom.width
 const ROW = zoom.height
 const PITCHES = Array.from({ length: HIGHEST_PITCH - LOWEST_PITCH + 1 }, (_, i) => HIGHEST_PITCH - i)
@@ -36,7 +38,7 @@ const pointer = ref('default')
 const focused = ref(false)
 
 // Where the pointer is: the step and pitch under it, and whether it is on the right end of a note.
-function cellAt(event: PointerEvent) {
+function cellAt(event: Point) {
   const rect = canvas.value!.getBoundingClientRect()
   const x = event.clientX - rect.left
   const step = Math.min(Math.max(1, editor.limit()) - 1, Math.max(0, Math.floor(x / CELL.value)))
@@ -46,10 +48,13 @@ function cellAt(event: PointerEvent) {
   return { cell: { step, pitch }, note, nearEnd }
 }
 
+useRollTouch(() => canvas.value, editor, cellAt, zoom, () => locked.value)
+
 function onDown(event: PointerEvent) {
+  if (byFinger(event)) return
   canvas.value!.focus({ preventScroll: true })
   // The zoom tool zooms where it is clicked (left in, right out); every other tool edits.
-  if (tool.value === 'zoom') return (event.button === 0 || event.button === 2) && zoom.zoomAt(event, event.button === 2 ? 1 / 1.5 : 1.5)
+  if (tool.value === 'zoom') return (event.button === 0 || event.button === 2) && zoom.zoomAt(event, event.button === 2 ? 1 / 1.5 : 1.5, canvas.value!)
   canvas.value!.setPointerCapture(event.pointerId)
   const { cell, nearEnd } = cellAt(event)
   cursor.value = cell
@@ -57,6 +62,7 @@ function onDown(event: PointerEvent) {
 }
 
 function onMove(event: PointerEvent) {
+  if (byFinger(event)) return
   const { cell, note, nearEnd } = cellAt(event)
   if (drag.value) editor.over(cell)
   else pointer.value = locked.value ? 'pointer' : TOOL_CURSORS[tool.value] || (nearEnd ? 'ew-resize' : note ? 'grab' : 'default')
@@ -92,17 +98,11 @@ useWindowKeys('roll', (event) => {
       In diesem Pattern gibt es noch keine Spur mit Tönen. Leg im Browser links Piano, Synth Lead oder Synth Pad als Spur an, dann spielst du hier Melodien und Akkorde.
     </p>
     <template v-else>
-      <div class="sticky top-0 z-30 border-b bg-panel">
-        <div class="sticky left-0 flex w-max max-w-[100cqw] flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm">
-          <label class="flex items-center gap-2">
-            <span class="text-text-muted">Spur</span>
-            <select :value="track.id" class="h-9 rounded-sm border border-line bg-surface px-2 pointer-coarse:h-11" @change="trackId = ($event.target as HTMLSelectElement).value">
-              <option v-for="t in melodic" :key="t.id" :value="t.id">{{ t.name }}</option>
-            </select>
-          </label>
-          <span v-if="locked" class="text-text-muted">Gesperrt von {{ ownerOf(track)?.name }}: deine Klicks werden Vorschläge.</span>
-          <EditTools v-else v-model="tool" :tools="ROLL_TOOLS" />
-        </div>
+      <div class="sticky top-0 z-30 bg-panel" :class="(!compact || open.length > 0) && 'border-b'">
+        <!-- On a phone the tools sit in the title bar of the window. -->
+        <Teleport defer to="#tools-roll" :disabled="!compact">
+          <RollToolbar v-model:velocity="velocityOpen" :track="track" :melodic="melodic" :editor="editor" :locked-by="locked ? ownerOf(track)?.name ?? '' : undefined" />
+        </Teleport>
         <div v-if="open.length" class="sticky left-0 w-max px-3 pb-2">
           <SuggestionBar :track="track" />
         </div>
@@ -115,12 +115,12 @@ useWindowKeys('roll', (event) => {
           role="application"
           data-zoom-origin
           :aria-label="`Piano Roll ${track.name}. Pfeiltasten bewegen den Cursor, Enter setzt oder löscht eine Note, Strg+A wählt alles aus.`"
-          class="relative shrink-0 touch-none select-none focus-visible:outline-offset-[-2px]"
+          class="relative shrink-0 touch-pan-x touch-pan-y select-none [-webkit-touch-callout:none] focus-visible:outline-offset-[-2px]"
           :style="{ width: `${editor.limit() * CELL}px`, height: `${PITCHES.length * ROW}px`, cursor: pointer }"
           @pointerdown="onDown"
           @pointermove="onMove"
-          @pointerup="editor.up()"
-          @pointercancel="editor.up()"
+          @pointerup="byFinger($event) || editor.up()"
+          @pointercancel="byFinger($event) || editor.up()"
           @contextmenu.prevent
           @focus="focused = true"
           @blur="focused = false"
@@ -143,6 +143,10 @@ useWindowKeys('roll', (event) => {
           >
             <span v-if="note.length * CELL > 34">{{ noteName(note.pitch) }}</span>
           </div>
+          <!-- For fingers: a grip behind the end of each selected note changes its length. -->
+          <template v-if="coarse && !locked">
+            <span v-for="note in shown.filter(n => selected.has(rollId(n)))" :key="`grip-${rollId(note)}`" class="pointer-events-none absolute w-2 rounded-full bg-text" :style="{ left: `${(note.start + note.length) * CELL + 6}px`, top: `${(HIGHEST_PITCH - note.pitch) * ROW + 3}px`, height: `${ROW - 7}px` }" />
+          </template>
           <div
             v-for="s in open"
             :key="`s${s.start}:${s.pitch}`"
@@ -158,7 +162,7 @@ useWindowKeys('roll', (event) => {
         <!-- Behind the end of the track, as in FL: darker, nothing to place there. -->
         <div class="min-w-8 flex-1 border-l-2 border-line bg-surface" aria-hidden="true" />
       </div>
-      <div class="sticky bottom-0 z-20 flex">
+      <div v-if="!coarse || velocityOpen" class="sticky bottom-0 z-20 flex">
         <div class="sticky left-0 z-10 w-16 shrink-0 border-t bg-panel px-1 pt-1 text-[10px] text-text-muted">Velocity</div>
         <VelocityLane :notes="shown" :selected="selected" :cell="CELL" :color="color" :editable="!locked" :style="{ width: `${editor.limit() * CELL}px` }" @change="replace" />
         <div class="min-w-8 flex-1 border-t bg-surface" aria-hidden="true" />

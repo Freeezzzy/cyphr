@@ -5,7 +5,8 @@ import type { WindowId } from '~/composables/useWindows'
 // One window on the workspace, as in FL Studio. Drag the title bar to move it, an edge or corner to
 // resize it; a double click on the title bar maximises it or brings it back. Any click brings it to
 // the front, and so does moving into it with Tab: the window in front is the active one, whose keys work
-// (useWindowKeys). Below 1024 px it fills the workspace and its title bar switches between the windows.
+// (useWindowKeys). Below 1024 px it fills the workspace and its title bar switches between the windows;
+// on a phone the window's own tools sit there too (teleported to #tools-…).
 const props = defineProps<{ id: WindowId; title: string }>()
 const { frames, order, floating, area, set, front, close } = useWindows()
 
@@ -51,7 +52,7 @@ function drag(event: PointerEvent, edges: string) {
     @focusin="front(id)"
   >
     <header
-      class="flex h-8 shrink-0 select-none items-center gap-1 border-b bg-titlebar pl-2 pr-1"
+      class="relative flex h-8 shrink-0 select-none items-center gap-1 border-b bg-titlebar pl-2 pr-1 max-lg:pointer-coarse:h-11"
       :class="!filled && 'cursor-grab active:cursor-grabbing'"
       @pointerdown="drag($event, '')"
       @dblclick="floating && !($event.target as HTMLElement).closest('button') && set(id, { max: !frame.max })"
@@ -61,6 +62,7 @@ function drag(event: PointerEvent, edges: string) {
         {{ title }}
       </h2>
       <slot name="tools" />
+      <div v-show="!floating" :id="`tools-${id}`" class="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" />
       <template v-if="floating">
         <button class="flex size-6 items-center justify-center rounded-sm text-text-muted hover:bg-raised hover:text-text" :aria-label="frame.max ? `${title} wiederherstellen` : `${title} maximieren`" :title="frame.max ? 'Wiederherstellen' : 'Maximieren'" @click="set(id, { max: !frame.max })">
           <RestoreIcon v-if="frame.max" class="size-3.5" aria-hidden="true" />

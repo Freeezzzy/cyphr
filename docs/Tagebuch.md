@@ -710,3 +710,58 @@ Anlass: Cyphr soll online laufen, um es mit einem Freund zu testen.
 - Lokal mit `npm run dev`: Seite und API antworten, Login-Cookie ohne `Secure`, Rückkehr-Adresse unverändert.
 - Typprüfung des Backends sauber.
 - **Noch offen:** echter Google-Login im Browser nach dem Umbau und der Betrieb bei Render.
+
+---
+
+## Bedienung mit dem Finger (23.12.2026)
+
+Anlass: dein erster Test auf dem Handy. Beim Scrollen setzte jede Berührung eine Note, alles hinter dem Rechtsklick war nicht erreichbar, und ohne Tastatur gab es kein schnelles Rückgängig.
+
+### Was jetzt geht
+
+- **Eine Regel für alles:** Tippen setzt, Wischen scrollt, Halten greift.
+
+| Geste | Channel Rack | Piano Roll | Playlist |
+|---|---|---|---|
+| Wischen | scrollt | scrollt | scrollt |
+| Tippen auf leere Stelle | setzt einen Step | setzt eine Note | setzt das Pattern |
+| Tippen auf Vorhandenes | löscht den Step | wählt die Note aus | wählt den Clip aus |
+| Halten und ziehen, leer | malt mehrere Steps | zieht eine Auswahl auf | zieht eine Auswahl auf |
+| Halten und ziehen, Vorhandenes | löscht mehrere Steps | verschiebt | verschiebt |
+| Zwei Finger | scrollt | zoomt und scrollt | zoomt und scrollt |
+
+- **Pfeile ↶ ↷** fest in der oberen Leiste, am Desktop in der zweiten Zeile neben dem Pattern. Sie nehmen nur eigene Änderungen zurück und sind grau, wenn es nichts gibt.
+- **Auswahlleiste** statt Rechtsklick und Tasten: Löschen, Duplizieren, Stumm, bei einem Clip auch „Pattern öffnen“. Ausgewählte Noten und Clips haben rechts einen Griff für die Länge.
+- **Radieren im Channel Rack** (dein Wunsch nach dem ersten Stand): Ein Knopf neben „+ Spur“. Solange er hell ist, löscht ein Finger jeden berührten Step, auch über mehrere Spuren, zwei Finger scrollen. Bei Melodie-Spuren verschwinden alle Töne des Steps. Gesperrte Spuren von anderen bleiben unberührt, es entsteht auch kein Vorschlag. Ein Wisch ist ein Rückgängig-Schritt.
+- **Spurmenü durch Halten des Spurnamens,** auf Touch mit Solo, Lautstärke und Panorama.
+- **Pinsel, Löschen, Stumm, Auswahl** arbeiten sofort mit einem Finger, zwei Finger scrollen.
+- **Mehr Platz auf dem Handy:** Die Werkzeuge sitzen in der Fensterleiste statt in einer eigenen Zeile, Velocity ist eingeklappt, Übersicht und Pattern-Liste der Playlist sind weg bzw. zu.
+- **Hilfe:** ein Hinweis pro Fenster, bis man ihn schließt; alle Gesten unter Hilfe → Gesten und Tastenkürzel.
+
+### So hängt es zusammen
+
+- `useTouch.ts` erkennt Tippen, Wischen, Halten (400 ms) und zwei Finger. Die Maus läuft weiter über ihre eigenen Ereignisse; `byFinger()` trennt beides.
+- **Scrollen macht der Browser selbst,** damit der Schwung bleibt. Erst wenn der Finger etwas gegriffen hat, wird das Scrollen unterbunden.
+- `useRollTouch` und `usePlaylistTouch` übersetzen die Gesten in die Funktionen, die auch die Maus benutzt. `useRollSelection` und `usePlaylistSelection` enthalten Löschen, Duplizieren und Stumm, gemeinsam für Tasten und Auswahlleiste.
+- `compact` in `useWindows` heißt: Finger und unter 1024 px.
+
+### Entscheidungen
+
+- **Langes Drücken löscht nicht mehr** (Playlist). Halten heißt überall „greifen“, ein Löschen dabei passiert zu leicht aus Versehen.
+- **Kein Zoom-Werkzeug auf Touch,** zwei Finger können das besser.
+- **Tempo ohne − und + auf dem Handy:** Antippen der Zahl öffnet die Zifferntastatur. Der Platz ging an die Pfeile.
+- **Schmale Leiste (unter 1024 px, auch am Desktop):** Sie bricht nicht mehr um; das Pattern-Feld wird schmaler, die Personen überlappen. Die Zeitanzeige erscheint dort erst ab 896 px statt 768 px.
+
+### Hürden
+
+- „Duplizieren“ war in der Playlist immer gesperrt: Vue setzt eine fehlende Ja/Nein-Eigenschaft auf „nein“.
+- Zwei Finger scrollten im Channel Rack nicht, weil der Browser das dort nicht von selbst tut. Jetzt folgt das Raster den Fingern über eigenen Code.
+- Der Längengriff machte Noten einen Step zu lang, weil der Finger hinter dem Notenende ansetzt. Der Abstand wird jetzt abgezogen.
+- Eine Fehlermeldung im Testbild kam nicht aus der App: Nuxt zeigt Fehler eines Tests in allen offenen Seiten. Auslöser war der alte Test `shots`, dessen Daten noch keine Patterns kennen.
+
+### Geprüft
+
+- Neue Tests `touch-rack`, `touch-erase`, `touch-roll`, `touch-song`, `touch-head`, `touch-pad` mit nachgestellten Fingern in Chrome (740 × 360, dazu 667 und 844 breit und 1180 × 820): Wischen sendet nichts und scrollt; Tippen, Halten, Griff, Auswahlleiste, Werkzeuge und zwei Finger senden genau das Erwartete; ein gemalter Zug ist ein Rückgängig-Schritt; mit vier Personen bleibt die Leiste einzeilig.
+- Alte Desktop-Tests: 23 von 25 laufen mit denselben Ergebnissen. `shots` und `patterns` scheiterten schon vorher, ihre Testdaten sind veraltet.
+- Typprüfung sauber.
+- **Noch offen:** Safari auf einem echten iPhone. Ein iPhone-Simulator ist auf dem Mac nicht installiert.

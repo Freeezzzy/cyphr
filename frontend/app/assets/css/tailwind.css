@@ -140,6 +140,8 @@
   html {
     caret-color: var(--person-0);
     scrollbar-color: var(--line) transparent;
+    /* Two quick taps are two taps, not a zoom into the page. */
+    touch-action: manipulation;
   }
   /* One visible focus style for everything: 2 px, 2 px away from the element. */
   :focus-visible {

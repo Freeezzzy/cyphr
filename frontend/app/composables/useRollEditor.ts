@@ -71,7 +71,7 @@ export function useRollEditor(track: Ref<Track | undefined>) {
     return list.value.filter(n => selected.value.has(rollId(n)))
   }
 
-  function down(event: PointerEvent, cell: Cell, nearEnd: boolean) {
+  function down(event: Omit<Press, keyof Point>, cell: Cell, nearEnd: boolean) {
     const t = track.value
     if (!t) return
     const note = noteAt(cell)
@@ -94,7 +94,7 @@ export function useRollEditor(track: Ref<Track | undefined>) {
       lastLength.value = note.length
       drag.value = nearEnd
         ? { mode: 'resize', from: cell, notes: inHand(note), by: 0 }
-        : { mode: 'move', from: cell, notes: inHand(note), copy: event.shiftKey, steps: 0, pitches: 0 }
+        : { mode: 'move', from: cell, notes: inHand(note), copy: !!event.shiftKey, steps: 0, pitches: 0 }
       if (!nearEnd) audition(t.sound, note.pitch)
       return
     }

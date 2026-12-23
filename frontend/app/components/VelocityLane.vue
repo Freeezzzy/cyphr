@@ -42,7 +42,7 @@ function up() {
 <template>
   <div
     class="relative border-t bg-surface"
-    :class="editable && 'cursor-ns-resize'"
+    :class="editable && 'cursor-ns-resize touch-none'"
     :style="{ height: `${HEIGHT}px` }"
     aria-hidden="true"
     @pointerdown="down"

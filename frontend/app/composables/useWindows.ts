@@ -8,10 +8,11 @@ import { useLocalStorage, useMediaQuery } from '@vueuse/core'
 export type WindowId = 'song' | 'rack' | 'roll'
 export interface Frame { open: boolean; x: number; y: number; w: number; h: number; max: boolean }
 
-export const WINDOWS: { id: WindowId; label: string; key: string }[] = [
-  { id: 'song', label: 'Playlist', key: 'F5' },
-  { id: 'rack', label: 'Channel Rack', key: 'F6' },
-  { id: 'roll', label: 'Piano Roll', key: 'F7' },
+// short: the label on a phone's tab.
+export const WINDOWS: { id: WindowId; label: string; short: string; key: string }[] = [
+  { id: 'song', label: 'Playlist', short: 'Playlist', key: 'F5' },
+  { id: 'rack', label: 'Channel Rack', short: 'Rack', key: 'F6' },
+  { id: 'roll', label: 'Piano Roll', short: 'Roll', key: 'F7' },
 ]
 export const MIN_W = 320
 export const MIN_H = 180
@@ -50,10 +51,14 @@ export function useWindows() {
   const frames = useLocalStorage<Record<WindowId, Frame> | null>('cyphr-windows', null, { serializer: { read: v => JSON.parse(v), write: v => JSON.stringify(v) } })
   const order = useLocalStorage<WindowId[]>('cyphr-window-order', ['song', 'rack', 'roll'])
   const floating = useMediaQuery('(min-width: 1024px)')
+  // Fingers instead of a mouse, and on a screen too small for floating windows: a phone or a small tablet.
+  // There the tools of a window move up into its title bar, to leave more room for the grid.
+  const coarse = useMediaQuery('(pointer: coarse)')
+  const compact = computed(() => coarse.value && !floating.value)
   // The sound browser on the left; below lg it opens over the windows.
   const browserOpen = useState('browserOpen', () => import.meta.client && window.innerWidth >= 1024)
   // The pattern picker on the left inside the playlist window, as in FL Studio.
-  const pickerOpen = useLocalStorage('cyphr-picker', true)
+  const pickerOpen = useLocalStorage('cyphr-picker', !import.meta.client || window.innerWidth >= 1024 || !window.matchMedia('(pointer: coarse)').matches)
   // The size of the workspace, measured by RoomWorkspace.
   const area = useState('workspaceSize', () => ({ width: 0, height: 0 }))
 
@@ -77,6 +82,8 @@ export function useWindows() {
     frames,
     order,
     floating,
+    coarse,
+    compact,
     browserOpen,
     pickerOpen,
     area,

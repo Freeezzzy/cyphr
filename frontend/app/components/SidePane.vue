@@ -10,7 +10,7 @@ const { width, drag, onKey, reset } = useDragWidth(props.name, props.start, prop
 <template>
   <div
     v-show="open"
-    class="absolute bottom-0 top-8 z-20 flex shadow-edge lg:relative lg:top-0 lg:shadow-none"
+    class="absolute bottom-0 top-8 z-20 flex shadow-edge max-lg:pointer-coarse:top-11 lg:relative lg:top-0 lg:shadow-none"
     :class="side === 'left' ? 'left-0 border-r' : 'right-0 border-l'"
     @keydown.escape="open = false"
   >

@@ -1,8 +1,10 @@
 <script setup lang="ts">
-// Hilfe → Tastenkürzel: every key and gesture of the room at a glance (the list is utils/shortcuts.ts).
+// Hilfe → Gesten und Tastenkürzel: every key and gesture of the room at a glance (the list is utils/shortcuts.ts).
 // A native <dialog>, like the track dialog: focus stays inside, Escape closes it.
 const open = useState('shortcutsOpen', () => false)
 const dialog = ref<HTMLDialogElement>()
+const { coarse } = useWindows()
+const groups = computed(() => coarse.value ? [...GESTURES, ...SHORTCUTS] : [...SHORTCUTS, ...GESTURES])
 
 watch(open, now => now ? dialog.value?.showModal() : dialog.value?.close())
 </script>
@@ -17,14 +19,14 @@ watch(open, now => now ? dialog.value?.showModal() : dialog.value?.close())
     <div class="flex flex-col gap-6 p-4 sm:p-6">
       <div class="flex items-start justify-between gap-4">
         <h2 id="shortcuts-title" class="font-display pt-1 text-4xl">
-          Tastenkürzel
+          {{ coarse ? 'Gesten und Tasten' : 'Tastenkürzel' }}
         </h2>
         <button class="h-11 rounded-sm px-4 hover:bg-raised" @click="open = false">
           Schließen
         </button>
       </div>
       <div class="grid gap-x-8 gap-y-6 md:grid-cols-2">
-        <section v-for="group in SHORTCUTS" :key="group.area" :aria-labelledby="`keys-${group.area}`">
+        <section v-for="group in groups" :key="group.area" :aria-labelledby="`keys-${group.area}`">
           <h3 :id="`keys-${group.area}`" class="silk mb-2 text-text-muted">
             {{ group.area }}
           </h3>

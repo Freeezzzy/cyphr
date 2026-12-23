@@ -9,7 +9,7 @@ import type { WindowId } from '~/composables/useWindows'
 const { tracks, addTrack } = useRoom()
 const { soundName } = useSounds()
 const { trackId } = useRoll()
-const { frames, floating, area, top, show, arrange } = useWindows()
+const { frames, floating, coarse, area, top, show, arrange } = useWindows()
 
 const root = ref<HTMLElement>()
 const { width, height } = useElementSize(root)
@@ -62,6 +62,7 @@ function onDrop(event: DragEvent) {
     <p v-if="notice" role="status" class="pointer-events-none absolute bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-sm border bg-panel px-3 py-2 text-sm shadow-edge">
       {{ notice }}
     </p>
+    <TouchHint v-if="coarse" />
     <TrackDialog />
     <ShortcutsDialog />
   </div>

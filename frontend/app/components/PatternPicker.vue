@@ -34,7 +34,7 @@ function onBars(event: Event) {
 <template>
   <div ref="root" class="relative" @keydown.escape="open = false">
     <button
-      class="flex h-10 w-36 items-center lg:w-52 gap-2 rounded-sm border border-line bg-surface px-2.5 text-sm hover:bg-raised pointer-coarse:h-11"
+      class="flex h-10 w-36 max-w-full items-center lg:w-52 gap-2 rounded-sm border border-line bg-surface px-2.5 text-sm hover:bg-raised pointer-coarse:h-11"
       :aria-expanded="open"
       aria-haspopup="true"
       @click="open = !open"
@@ -45,7 +45,7 @@ function onBars(event: Event) {
       <span class="font-mono text-xs text-text-muted">{{ barsOf(current) }}T</span>
       <ChevronIcon class="size-4 text-text-muted" aria-hidden="true" />
     </button>
-    <div v-if="open" class="absolute left-0 top-full z-30 mt-1 w-72 rounded-sm border bg-panel py-1 shadow-edge">
+    <div v-if="open" class="absolute left-0 top-full z-30 mt-1 w-72 max-lg:pointer-coarse:left-auto max-lg:pointer-coarse:right-0 rounded-sm max-lg:max-h-[75dvh] max-lg:overflow-y-auto border bg-panel py-1 shadow-edge">
       <ul aria-label="Patterns" class="max-h-72 overflow-y-auto">
         <li v-for="p in patterns" :key="p.id">
           <button
@@ -68,7 +68,7 @@ function onBars(event: Event) {
       <div v-if="pattern" class="flex flex-col pt-1 text-sm">
         <label class="flex h-10 items-center gap-2 px-3">
           <span class="text-text-muted">Länge</span>
-          <select class="h-8 flex-1 rounded-sm border border-line bg-surface px-1" :value="pattern.bars && pattern.bars > contentBars(pattern.id) ? pattern.bars : 'auto'" @change="onBars">
+          <select class="h-8 flex-1 rounded-sm pointer-coarse:h-11 pointer-coarse:text-base border border-line bg-surface px-1" :value="pattern.bars && pattern.bars > contentBars(pattern.id) ? pattern.bars : 'auto'" @change="onBars">
             <option value="auto">Automatisch ({{ contentBars(pattern.id) }} {{ contentBars(pattern.id) === 1 ? 'Takt' : 'Takte' }})</option>
             <option v-for="bars in MAX_BARS" :key="bars" :value="bars" :disabled="bars < contentBars(pattern.id)">{{ bars }} {{ bars === 1 ? 'Takt' : 'Takte' }}</option>
           </select>

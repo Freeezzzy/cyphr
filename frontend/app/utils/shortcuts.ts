@@ -1,7 +1,29 @@
 // Every key and mouse gesture of the room, for Hilfe → Tastenkürzel. Only a list to read: the keys
 // themselves live where they work (useRoomKeys, usePlaylistKeys, useRollKeys, ChannelRack).
 // Keep it in step with them.
-export const SHORTCUTS: { area: string; items: [keys: string, what: string][] }[] = [
+type Shortcuts = { area: string; items: [keys: string, what: string][] }[]
+
+// What fingers do (useTouch, useRollTouch, usePlaylistTouch); first in the list on a touch screen.
+export const GESTURES: Shortcuts = [
+  { area: 'Finger: Channel Rack', items: [
+    ['Wischen', 'Scrollen'],
+    ['Tippen', 'Step setzen oder löschen'],
+    ['Halten und ziehen', 'Mehrere Steps setzen oder löschen'],
+    ['Radieren, dann wischen', 'Steps löschen, auch über mehrere Spuren (zwei Finger scrollen)'],
+    ['Spurnamen halten', 'Menü: Solo, Lautstärke, Panorama, Löschen …'],
+  ] },
+  { area: 'Finger: Piano Roll und Playlist', items: [
+    ['Wischen', 'Scrollen'],
+    ['Tippen auf eine leere Stelle', 'Note oder Pattern setzen'],
+    ['Tippen auf Note oder Clip', 'Auswählen: löschen, duplizieren, stumm'],
+    ['Halten und ziehen', 'Verschieben, auf leerer Stelle auswählen'],
+    ['Griff rechts an der Auswahl ziehen', 'Länge ändern'],
+    ['Zwei Finger', 'Zoomen und scrollen'],
+    ['Pinsel, Löschen, Stumm, Auswahl', 'Ein Finger benutzt das Werkzeug, zwei scrollen'],
+  ] },
+]
+
+export const SHORTCUTS: Shortcuts = [
   { area: 'Überall', items: [
     ['Leertaste', 'Abspielen / Stopp (für mich)'],
     ['L', 'PAT / SONG umschalten'],

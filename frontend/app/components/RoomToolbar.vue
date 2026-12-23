@@ -4,8 +4,9 @@ import { ChevronLeft as BackIcon } from '@lucide/vue'
 // The toolbar across the top, as in FL Studio. First row: back, logo, the menu bar, then PAT/SONG and
 // playing, the tempo and the time display; the people in the room on the right (me first and labeled
 // "Du", so it is clear which color is mine; every other person once, even with several windows open).
-// Second row: the room's name, the window buttons and the pattern I work on.
-// Below lg everything fits one row: no window buttons, and the pattern picker moves up.
+// Second row: the room's name, the window buttons, the pattern I work on, undo and redo.
+// Below lg everything fits one row: no window buttons, and the pattern picker and undo move up. There it
+// never wraps: the pattern picker gets narrower instead, and the people overlap.
 const { room } = useRoom()
 const { peers } = usePresence()
 const { user } = useAuth()
@@ -19,7 +20,7 @@ const STATUS_TEXT = { connecting: 'Verbinde …', closed: 'Getrennt – verbinde
 
 <template>
   <header class="whitespace-nowrap border-b bg-titlebar">
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-2 py-1.5 lg:gap-x-3">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-2 py-1.5 max-lg:flex-nowrap max-lg:gap-x-1.5 lg:gap-x-3">
       <div class="flex items-center gap-1">
         <NuxtLink to="/" class="flex size-10 items-center justify-center rounded-sm hover:bg-raised pointer-coarse:size-11" aria-label="Zurück zu allen Räumen">
           <BackIcon class="size-5" />
@@ -27,16 +28,17 @@ const STATUS_TEXT = { connecting: 'Verbinde …', closed: 'Getrennt – verbinde
         <CyphrMark small class="hidden xl:flex" />
         <MenuBar class="lg:ml-2" />
       </div>
+      <UndoButtons v-if="!wide" />
       <TransportBar />
       <BpmControl />
-      <SongTime class="hidden md:flex" />
-      <PatternPicker v-if="!wide" />
+      <SongTime class="hidden min-[56rem]:flex max-lg:pointer-coarse:hidden" />
+      <PatternPicker v-if="!wide" class="min-w-16" />
       <div class="ml-auto flex items-center gap-2">
         <p v-if="status !== 'open'" class="text-xs text-text-muted" role="status">
           {{ STATUS_TEXT[status] }}
         </p>
-        <ul class="flex items-center gap-1.5" aria-label="Gerade im Raum">
-          <li v-if="me" class="flex items-center gap-1.5 pr-1">
+        <ul class="flex items-center gap-1.5 max-lg:gap-0 max-lg:-space-x-3" aria-label="Gerade im Raum">
+          <li v-if="me" class="flex items-center gap-1.5 pr-1 max-lg:pr-0">
             <PersonBadge :name="me.name" :color-index="me.colorIndex" you class="size-7!" />
             <span class="hidden text-xs text-text-muted lg:inline" aria-hidden="true">Du</span>
           </li>
@@ -52,6 +54,7 @@ const STATUS_TEXT = { connecting: 'Verbinde …', closed: 'Getrennt – verbinde
       </h1>
       <WindowButtons />
       <PatternPicker />
+      <UndoButtons />
     </div>
     <h1 v-else class="sr-only">
       {{ room?.name }}

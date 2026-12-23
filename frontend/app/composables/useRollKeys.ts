@@ -13,12 +13,10 @@ const clipboard = ref<RollNote[]>([])
 
 export function useRollKeys(track: Ref<Track | undefined>, editor: ReturnType<typeof useRollEditor>) {
   const { list, selected, replace, noteAt, lastLength, limit } = editor
+  const { chosen, fits, put, remove, duplicate } = useRollSelection(track, editor)
   const { suggests, pressStep } = useOwnership()
   const cursor = ref({ step: 0, pitch: DEFAULT_PITCH })
   const tool = useRollTool()
-
-  const chosen = () => list.value.filter(n => selected.value.has(rollId(n)))
-  const fits = (notes: RollNote[]) => notes.every(n => n.start >= 0 && n.start + n.length <= limit() && n.pitch >= LOWEST_PITCH && n.pitch <= HIGHEST_PITCH)
 
   // Moves the selection; nothing happens if a note would leave the track or the keyboard.
   function shift(steps: number, pitches: number) {
@@ -27,12 +25,6 @@ export function useRollKeys(track: Ref<Track | undefined>, editor: ReturnType<ty
     if (!fits(after)) return
     replace(before, after)
     selected.value = new Set(after.map(rollId))
-  }
-
-  function put(notes: RollNote[]) {
-    if (!notes.length || !fits(notes)) return
-    replace([], notes)
-    selected.value = new Set(notes.map(rollId))
   }
 
   function toggle() {
@@ -53,19 +45,11 @@ export function useRollKeys(track: Ref<Track | undefined>, editor: ReturnType<ty
     else if (ctrl && key === 'c') clipboard.value = chosen().length ? chosen() : [...list.value]
     else if (ctrl && key === 'x' && mine && selected.value.size) {
       clipboard.value = chosen()
-      replace(chosen(), [])
-      selected.value = new Set()
+      remove()
     }
     else if (ctrl && key === 'v' && mine) put(clipboard.value)
-    else if (ctrl && key === 'b' && mine) {
-      const notes = chosen()
-      const by = Math.max(...notes.map(n => n.start + n.length)) - Math.min(...notes.map(n => n.start))
-      put(notes.map(n => ({ ...n, start: n.start + by })))
-    }
-    else if ((key === 'delete' || key === 'backspace') && mine) {
-      replace(chosen(), [])
-      selected.value = new Set()
-    }
+    else if (ctrl && key === 'b' && mine) duplicate()
+    else if ((key === 'delete' || key === 'backspace') && mine) remove()
     else if (key === 'escape') selected.value = new Set()
     else if (key.startsWith('arrow') && selected.value.size && mine) {
       const octave = ctrl ? 12 : 1

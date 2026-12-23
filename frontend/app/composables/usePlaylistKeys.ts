@@ -12,7 +12,8 @@ const ARROWS: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: 
 const clipboard = ref<Clip[]>([])
 
 export function usePlaylistKeys(selected: Ref<string[]>) {
-  const { clips, clipBars, songStart, place, move, remove } = usePlaylist()
+  const { clips, songStart, place, move, remove } = usePlaylist()
+  const { duplicate } = usePlaylistSelection(selected)
   const { select } = usePatterns()
   const tool = usePlaylistTool()
 
@@ -34,12 +35,7 @@ export function usePlaylistKeys(selected: Ref<string[]>) {
       selected.value = []
     }
     else if (ctrl && event.key === 'a') selected.value = Object.keys(clips.value)
-    else if (ctrl && event.key === 'b' && selected.value.length) {
-      const chosen = selected.value.map(id => clips.value[id]).filter(clip => !!clip)
-      const from = Math.min(...chosen.map(clip => clip.bar))
-      const span = Math.max(...chosen.map(clip => clip.bar + clipBars(clip))) - from
-      selected.value = chosen.map(clip => place(clip.patternId, clip.lane, clip.bar + span, clip.length ?? null).id)
-    }
+    else if (ctrl && event.key === 'b' && selected.value.length) duplicate()
     else if (ctrl && (event.key === 'c' || event.key === 'x') && (selected.value.length || focused)) {
       const chosen = selected.value.length ? selected.value.map(id => clips.value[id]!).filter(clip => !!clip) : [focused!]
       clipboard.value = chosen.map(clip => ({ ...clip }))

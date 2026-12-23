@@ -9,9 +9,10 @@ import type { Clip } from '~/types/room'
 // - right click or right drag removes every clip it touches
 // - Ctrl + drag selects the clips in the rectangle; Ctrl+A all, Ctrl+B duplicates them behind
 //   themselves, Delete removes them, Escape lets go of them
-// - a click on a clip (without dragging) opens its pattern; a long press on a touch screen removes it
+// - a click on a clip (without dragging) opens its pattern
 // While dragging only my screen changes; the result is sent on letting go.
-const LONG_PRESS = 600
+// Fingers come in through begin(), over() and up() as well, see usePlaylistTouch.
+export interface Press extends Point { button: number; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean }
 
 type Drag =
   | { kind: 'move'; ids: string[]; copy: boolean; placed: boolean; x: number; y: number; dBar: number; dLane: number; moved: boolean }
@@ -28,14 +29,13 @@ export function usePlaylistEditor(bar: () => number, lane: () => number) {
   const drag = ref<Drag | null>(null)
   const selected = ref<string[]>([])
   let canvas: HTMLElement | null = null
-  let pressTimer: ReturnType<typeof setTimeout> | undefined
 
-  const cellAt = (event: PointerEvent) => {
+  const cellAt = (event: Point) => {
     const box = canvas!.getBoundingClientRect()
     return { bar: (event.clientX - box.left) / bar(), lane: (event.clientY - box.top) / lane() }
   }
-  const clipAt = (event: PointerEvent) =>
-    document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-clip]')?.dataset.clip
+  const under = (event: Point) => document.elementFromPoint(event.clientX, event.clientY)
+  const clipAt = (event: Point) => under(event)?.closest<HTMLElement>('[data-clip]')?.dataset.clip
 
   // Where a clip is drawn right now: moved along while dragged, longer or shorter while resized.
   function shown(clip: Clip) {
@@ -60,12 +60,15 @@ export function usePlaylistEditor(bar: () => number, lane: () => number) {
   })
 
   function down(event: PointerEvent) {
-    canvas = event.currentTarget as HTMLElement
-    const target = event.target as HTMLElement
-    const id = target.closest<HTMLElement>('[data-clip]')?.dataset.clip
-    const clip = id ? clips.value[id] : undefined
-    if (event.button !== 0 && event.button !== 2) return
-    canvas.setPointerCapture(event.pointerId)
+    if (byFinger(event) || (event.button !== 0 && event.button !== 2)) return
+    const grid = event.currentTarget as HTMLElement
+    begin(event, grid)
+    grid.setPointerCapture(event.pointerId)
+  }
+
+  function begin(event: Press, grid: HTMLElement) {
+    canvas = grid
+    const clip = clips.value[clipAt(event) ?? '']
     if (event.button === 2 || tool.value === 'delete') {
       drag.value = { kind: 'erase' }
       if (clip) remove(clip.id)
@@ -87,7 +90,7 @@ export function usePlaylistEditor(bar: () => number, lane: () => number) {
       drag.value = { kind: 'select', from: at, to: at }
       return
     }
-    if (clip && target.closest('[data-edge]')) {
+    if (clip && under(event)?.closest('[data-edge]')) {
       drag.value = { kind: 'resize', clip, x: event.clientX, length: clipBars(clip) }
       return
     }
@@ -99,15 +102,10 @@ export function usePlaylistEditor(bar: () => number, lane: () => number) {
     }
     if (!selected.value.includes(start.id)) selected.value = []
     const ids = selected.value.length ? selected.value : [start.id]
-    drag.value = { kind: 'move', ids, copy: event.shiftKey && !!clip, placed: !clip, x: event.clientX, y: event.clientY, dBar: 0, dLane: 0, moved: false }
-    if (clip && event.pointerType === 'touch') {
-      pressTimer = setTimeout(() => {
-        if (drag.value?.kind === 'move' && !drag.value.moved) (remove(clip.id), (drag.value = null))
-      }, LONG_PRESS)
-    }
+    drag.value = { kind: 'move', ids, copy: !!event.shiftKey && !!clip, placed: !clip, x: event.clientX, y: event.clientY, dBar: 0, dLane: 0, moved: false }
   }
 
-  function over(event: PointerEvent) {
+  function over(event: Point) {
     const d = drag.value
     if (!d) return
     if (d.kind === 'erase') {
@@ -135,13 +133,11 @@ export function usePlaylistEditor(bar: () => number, lane: () => number) {
       const dBar = Math.max(-Math.min(...group.map(clip => clip.bar)), Math.round((event.clientX - d.x) / bar()))
       const dLane = Math.max(-Math.min(...group.map(clip => clip.lane)), Math.round((event.clientY - d.y) / lane()))
       if (dBar === d.dBar && dLane === d.dLane) return
-      clearTimeout(pressTimer)
       drag.value = { ...d, dBar, dLane, moved: true }
     }
   }
 
   function up() {
-    clearTimeout(pressTimer)
     const d = drag.value
     const a = area.value
     drag.value = null
@@ -159,5 +155,5 @@ export function usePlaylistEditor(bar: () => number, lane: () => number) {
     }
   }
 
-  return { drag, selected, shown, ghosts, area, down, over, up }
+  return { drag, selected, shown, ghosts, area, clipAt, down, begin, over, up }
 }

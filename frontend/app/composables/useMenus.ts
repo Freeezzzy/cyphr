@@ -47,7 +47,7 @@ export function useMenus() {
       { label: 'Fenster anordnen', run: arrange },
     ] },
     { label: 'Hilfe', items: [
-      { label: 'Tastenkürzel', run: () => (shortcutsOpen.value = true) },
+      { label: 'Gesten und Tastenkürzel', run: () => (shortcutsOpen.value = true) },
     ] },
   ])
 }

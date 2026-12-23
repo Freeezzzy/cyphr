@@ -35,7 +35,7 @@ function drag(event: PointerEvent) {
 <template>
   <div class="relative flex w-3 shrink-0 items-center self-stretch">
     <div
-      class="h-[calc(var(--pad)-4px)] w-1.5 cursor-ew-resize touch-none rounded-full bg-line hover:bg-text-muted"
+      class="relative h-[calc(var(--pad)-4px)] w-1.5 pointer-coarse:before:absolute pointer-coarse:before:-left-2 pointer-coarse:before:-right-6 pointer-coarse:before:inset-y-0 pointer-coarse:before:content-[''] cursor-ew-resize touch-none rounded-full bg-line hover:bg-text-muted"
       :class="shown !== null && 'bg-text'"
       :title="`${track.steps} Steps – ziehen ändert die Länge in diesem Pattern, Doppelklick: 16`"
       aria-hidden="true"
