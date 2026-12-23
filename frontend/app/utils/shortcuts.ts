@@ -21,6 +21,7 @@ export const SHORTCUTS: { area: string; items: [keys: string, what: string][] }[
     ['F2 · Alt+Entf', 'Ausgewählte Spur umbenennen · löschen'],
   ] },
   { area: 'Piano Roll', items: [
+    ['P · B · D · T · E · Z', 'Stift · Pinsel · Löschen · Stumm (für alle) · Auswahl · Zoom'],
     ['Klick · Ziehen', 'Note setzen · verschieben, rechtes Ende ändert die Länge'],
     ['Shift + Ziehen · Strg + Ziehen', 'Kopieren · Auswählen'],
     ['Rechtsklick', 'Löschen'],
