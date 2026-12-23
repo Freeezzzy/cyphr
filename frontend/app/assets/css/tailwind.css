@@ -20,6 +20,12 @@
     --color-text-muted: var(--text-muted);
     --color-playhead: var(--playhead);
     --color-downbeat: var(--downbeat);
+    --color-device: var(--device);
+    --color-pad: var(--pad);
+    --color-pad-edge: var(--pad-edge);
+    --color-free-note: var(--free-note);
+    /* The light top edge of a device surface: elevation by light, not by shadow. */
+    --shadow-edge: inset 0 1px 0 rgb(255 255 255 / 0.04);
 
     /* shadcn-vue roles, mapped onto the same values. */
     --color-ring: var(--ring);
@@ -56,7 +62,14 @@
     --panel: #18181b;
     --raised: #232327;
     --playhead: #45454d;
-    --downbeat: #2a2a2f;
+    --downbeat: #2e2e35;
+    /* The instrument: the grid sits in its own device, one step lighter than the page.
+       Pads are recessed into it; their edge keeps 3.2:1 against the device. */
+    --device: #1a1a1e;
+    --pad: #26262c;
+    --pad-edge: #6a6a74;
+    /* Notes of a free track: clearly set (5.9:1 on a pad), but quieter than the person colors. */
+    --free-note: #a1a1aa;
     /* Step outline and "free": 3.3:1 on --raised, 4:1 on --surface. */
     --line: #71717a;
     --text: #ededef;

@@ -6,7 +6,6 @@ import type { GlobalPlay } from '~/types/live'
 // Playing, for myself or along with everyone (see useTogether). Mute is personal either way.
 // The playhead is drawn straight into the DOM on every animation frame, not through Vue state:
 // re-rendering the grid 60 times a second would cost more than the music itself.
-const BAR = 16
 
 let ctx: AudioContext | null = null
 let scheduler: ReturnType<typeof createScheduler> | null = null
@@ -62,8 +61,9 @@ export function useTransport() {
       for (const track of tracks.value) {
         document.querySelector(`[data-track="${track.id}"][data-step="${step % track.steps}"]`)?.setAttribute('data-now', '')
       }
-      const progress = document.querySelector<HTMLElement>('[data-loop-progress]')
-      if (progress) progress.style.transform = `scaleX(${((step % BAR) + 1) / BAR})`
+      // The LED row above the grid runs as long as the longest track.
+      const ruler = document.querySelectorAll('[data-ruler-step]').length
+      if (ruler) document.querySelector(`[data-ruler-step="${step % ruler}"]`)?.setAttribute('data-now', '')
     }
     frame = requestAnimationFrame(draw)
   }
@@ -111,8 +111,6 @@ export function useTransport() {
     stopSamples()
     cancelAnimationFrame(frame)
     document.querySelectorAll('[data-now]').forEach(element => element.removeAttribute('data-now'))
-    const progress = document.querySelector<HTMLElement>('[data-loop-progress]')
-    if (progress) progress.style.transform = 'scaleX(0)'
     playing.value = false
     following.value = null
   }

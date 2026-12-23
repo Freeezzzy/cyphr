@@ -12,8 +12,8 @@ function change(bpm: number) {
 </script>
 
 <template>
-  <div v-if="room" class="flex items-center gap-1" title="Tempo – gilt für alle im Raum">
-    <UsersIcon class="hidden size-4 text-text-muted sm:block" aria-hidden="true" />
+  <div v-if="room" class="flex items-center rounded-sm border bg-device shadow-edge" title="Tempo – gilt für alle im Raum">
+    <UsersIcon class="ml-3 hidden size-4 text-text-muted sm:block" aria-hidden="true" />
     <button class="flex size-11 items-center justify-center rounded-sm hover:bg-raised" aria-label="Tempo verringern" @click="change(room.bpm - 1)">
       <MinusIcon class="size-4" />
     </button>
@@ -24,7 +24,7 @@ function change(bpm: number) {
         :min="MIN"
         :max="MAX"
         :value="room.bpm"
-        class="w-14 bg-transparent text-center font-mono text-xl tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+        class="w-12 bg-transparent text-center font-mono text-2xl font-medium tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
         @change="change(Number(($event.target as HTMLInputElement).value))"
       >
       <span class="font-mono text-xs text-text-muted" aria-hidden="true">BPM</span>

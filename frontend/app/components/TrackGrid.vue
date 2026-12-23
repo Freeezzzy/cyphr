@@ -9,6 +9,9 @@ const { tracks } = useRoom()
 const { addTrack } = useTrackDialog()
 // The same limit as on the server: more rows than this no longer fit on a screen anyway.
 const MAX_TRACKS = 16
+
+// The LED row runs as long as the longest track (at least one bar), in beats of four steps.
+const rulerBeats = computed(() => Math.ceil(Math.max(16, ...tracks.value.map(track => track.steps)) / 4))
 const { peers, sendHover } = usePresence()
 
 const focus = ref({ row: 0, step: 0 })
@@ -52,47 +55,62 @@ function onPointerOver(event: PointerEvent) {
 </script>
 
 <template>
-  <section class="flex flex-col gap-4 py-6">
-    <p v-if="!hintSeen" class="px-4 text-sm text-text-muted">
-      Tippe auf ein Feld, um einen Ton zu setzen, oder auf + vor einer Spur, um sie zu übernehmen. Alle im Raum sehen deine Änderungen sofort.
-    </p>
-    <div class="h-0.5 bg-raised" aria-hidden="true">
-      <div data-loop-progress class="h-full origin-left bg-text" style="transform: scaleX(0)" />
-    </div>
-    <div class="overflow-x-auto px-4 pb-2">
-      <div
-        role="grid"
-        aria-label="Beat-Raster"
-        class="flex w-max flex-col gap-2"
-        @keydown="onKeydown"
-        @click="onClick"
-        @pointerover="onPointerOver"
-        @pointerleave="sendHover(null)"
-      >
-        <template v-for="(track, row) in tracks" :key="track.id">
-          <TrackRow
-            :track="track"
-            :focused-step="focus.row === row ? focus.step : null"
-            :hovers="hovers[track.id] ?? {}"
-            @focus="start => (focus = { row, step: start })"
-          />
-          <SuggestionBar :track="track" />
-        </template>
+  <section class="mx-auto w-full max-w-[1200px] py-4 sm:px-6 sm:py-8">
+    <div class="border-y bg-device shadow-edge sm:rounded-sm sm:border">
+      <div class="overflow-x-auto px-3 pb-3 pt-2 sm:px-5 sm:pb-5">
+        <div class="flex w-max flex-col gap-2">
+          <!-- LED row: beat numbers and one light per step; the playhead lights it (see useTransport). -->
+          <div class="flex items-end gap-4" aria-hidden="true">
+            <div class="sticky left-0 z-10 w-32 shrink-0 self-stretch bg-device sm:w-48" />
+            <div class="flex gap-4">
+              <div v-for="beat in rulerBeats" :key="beat" class="flex gap-1">
+                <div v-for="i in 4" :key="i" class="flex w-11 flex-col items-center gap-1.5">
+                  <span class="h-4 font-mono text-xs leading-4 tabular-nums" :class="(beat - 1) % 4 === 0 ? 'text-text' : 'text-text-muted'">
+                    {{ i === 1 ? ((beat - 1) % 4) + 1 : '' }}
+                  </span>
+                  <span :data-ruler-step="(beat - 1) * 4 + i - 1" class="h-1 w-full rounded-full bg-pad data-now:bg-text data-now:shadow-[0_0_8px_rgb(255_255_255/0.6)]" />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            role="grid"
+            aria-label="Beat-Raster"
+            class="flex flex-col gap-2"
+            @keydown="onKeydown"
+            @click="onClick"
+            @pointerover="onPointerOver"
+            @pointerleave="sendHover(null)"
+          >
+            <template v-for="(track, row) in tracks" :key="track.id">
+              <TrackRow
+                :track="track"
+                :focused-step="focus.row === row ? focus.step : null"
+                :hovers="hovers[track.id] ?? {}"
+                @focus="start => (focus = { row, step: start })"
+              />
+              <SuggestionBar :track="track" />
+            </template>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="flex items-center gap-3 px-4">
-      <button
-        class="flex h-11 items-center gap-2 rounded-sm border border-dashed border-line px-3 text-sm hover:bg-raised disabled:opacity-50"
-        :disabled="tracks.length >= MAX_TRACKS"
-        @click="addTrack"
-      >
-        <PlusIcon class="size-4" aria-hidden="true" />
-        Spur
-        <span class="sr-only">hinzufügen</span>
-      </button>
-      <p v-if="tracks.length >= MAX_TRACKS" class="text-sm text-text-muted">
-        Mehr als {{ MAX_TRACKS }} Spuren gehen nicht.
-      </p>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-3 py-3 sm:px-5">
+        <button
+          class="flex h-11 items-center gap-2 rounded-sm border border-dashed border-pad-edge px-3 text-sm hover:bg-raised disabled:opacity-50"
+          :disabled="tracks.length >= MAX_TRACKS"
+          @click="addTrack"
+        >
+          <PlusIcon class="size-4" aria-hidden="true" />
+          Spur
+          <span class="sr-only">hinzufügen</span>
+        </button>
+        <p v-if="tracks.length >= MAX_TRACKS" class="text-sm text-text-muted">
+          Mehr als {{ MAX_TRACKS }} Spuren gehen nicht.
+        </p>
+        <p v-else-if="!hintSeen" class="max-w-[65ch] text-sm text-text-muted">
+          Tippe auf ein Pad, um einen Ton zu setzen, oder auf + vor einer Spur, um sie zu übernehmen. Alle im Raum sehen es sofort.
+        </p>
+      </div>
     </div>
     <TrackDialog />
   </section>

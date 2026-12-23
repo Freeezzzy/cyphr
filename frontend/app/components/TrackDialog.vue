@@ -43,7 +43,7 @@ function submit() {
   <dialog
     ref="dialog"
     aria-labelledby="track-dialog-title"
-    class="m-auto w-[min(100vw-2rem,40rem)] rounded-sm border bg-panel p-0 text-text backdrop:bg-black/70"
+    class="m-auto w-[min(100vw-2rem,40rem)] rounded-sm border bg-device p-0 text-text shadow-edge backdrop:bg-black/70"
     @close="close"
   >
     <form v-if="target" class="flex flex-col gap-6 p-4 sm:p-6" @submit.prevent="submit">

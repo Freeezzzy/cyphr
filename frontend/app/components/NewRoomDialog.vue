@@ -33,7 +33,7 @@ defineExpose({ show, close: () => dialog.value?.close() })
   <dialog
     ref="dialog"
     aria-labelledby="new-room-title"
-    class="m-auto w-[min(100vw-2rem,48rem)] rounded-sm border bg-panel p-0 text-text backdrop:bg-black/70"
+    class="m-auto w-[min(100vw-2rem,48rem)] rounded-sm border bg-device p-0 text-text shadow-edge backdrop:bg-black/70"
   >
     <form class="flex flex-col gap-6 p-6" @submit.prevent="submit">
       <h2 id="new-room-title" class="text-xl font-medium">

@@ -18,8 +18,8 @@ const proposer = computed(() => room.value?.members.find(member => member.id ===
 </script>
 
 <template>
-  <div class="border-b bg-raised" role="status">
-    <div v-if="proposal" class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-2 py-2 sm:px-4">
+  <div class="mx-auto max-w-[1200px] sm:px-6" role="status">
+    <div v-if="proposal" class="mt-4 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-y bg-raised px-3 py-2 sm:rounded-sm sm:border sm:px-4">
       <PersonBadge v-if="proposer" :name="proposer.name" :color-index="proposer.colorIndex" :you="mine" />
       <p class="min-w-0 flex-1 text-sm">
         {{ mine ? 'Du willst' : `${nameOf(proposal.userId)} will` }} für alle abspielen
@@ -41,7 +41,7 @@ const proposer = computed(() => room.value?.members.find(member => member.id ===
         {{ objected ? 'Einspruch erhoben' : 'Einspruch' }}
       </button>
     </div>
-    <p v-else-if="notice" class="flex min-h-11 items-center px-2 text-sm text-text-muted sm:px-4">
+    <p v-else-if="notice" class="flex min-h-11 items-center px-3 pt-4 text-sm text-text-muted sm:px-0">
       {{ notice }}
     </p>
   </div>

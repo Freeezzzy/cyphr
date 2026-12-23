@@ -9,29 +9,39 @@ const props = defineProps<{ track: Track; focusedStep: number | null; hovers: Re
 const emit = defineEmits<{ focus: [start: number] }>()
 
 const { muted, toggleMute } = useTransport()
+const { soundName } = useSounds()
 
 const groups = computed(() => {
   const steps = [...Array(props.track.steps).keys()]
   return Array.from({ length: Math.ceil(steps.length / 4) }, (_, i) => steps.slice(i * 4, i * 4 + 4))
 })
 const isMuted = computed(() => !!muted.value[props.track.id])
+// The sound only if it is not already the name, and the length: "Rimshot · 12" or "16 Steps".
+const sub = computed(() => {
+  const sound = soundName(props.track.sound)
+  return sound === props.track.name ? `${props.track.steps} Steps` : `${sound} · ${props.track.steps}`
+})
 // Who is pointing at this track right now, each person once.
 const pointing = computed(() => [...new Map(Object.values(props.hovers).map(peer => [peer.userId, peer])).values()])
 </script>
 
 <template>
-  <div role="row" class="flex items-center gap-4">
-    <div role="rowheader" class="sticky left-0 z-10 flex items-center gap-1 bg-surface pr-2 has-[[aria-expanded=true]]:z-30">
+  <div role="row" class="group flex items-center gap-4">
+    <div role="rowheader" class="sticky left-0 z-10 flex w-32 shrink-0 items-center gap-1 bg-device sm:w-48 has-[[aria-expanded=true]]:z-30">
       <TrackOwner :track="track" />
       <button
-        class="flex h-11 w-16 items-center gap-2 rounded-sm px-2 text-left hover:bg-raised sm:w-28"
+        class="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-sm px-1.5 text-left hover:bg-raised sm:px-2"
         :aria-pressed="isMuted"
         :aria-label="`${track.name} ${isMuted ? 'wieder hören' : 'stummschalten'} (nur für dich)`"
+        :title="`${track.name} · ${soundName(track.sound)} · ${track.steps} Steps`"
         @click="toggleMute(track.id)"
       >
-        <span class="min-w-0 flex-1 truncate font-mono text-xs uppercase sm:tracking-wider" :class="isMuted ? 'text-text-muted line-through' : ''">{{ track.name }}</span>
-        <MutedIcon v-if="isMuted" class="hidden size-4 shrink-0 text-text-muted sm:block" aria-hidden="true" />
-        <SoundIcon v-else class="hidden size-4 shrink-0 text-text-muted sm:block" aria-hidden="true" />
+        <span class="flex min-w-0 flex-1 flex-col">
+          <span class="truncate text-[13px] font-medium leading-5 sm:text-sm" :class="isMuted && 'text-text-muted line-through'">{{ track.name }}</span>
+          <span class="hidden truncate font-mono text-xs leading-4 text-text-muted sm:block">{{ sub }}</span>
+        </span>
+        <MutedIcon v-if="isMuted" class="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+        <SoundIcon v-else class="hidden size-4 shrink-0 text-text-muted opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 sm:block" aria-hidden="true" />
       </button>
       <div class="hidden w-5 -space-x-2 sm:flex" aria-hidden="true">
         <PersonBadge v-for="peer in pointing" :key="peer.userId" :name="peer.name" :color-index="peer.colorIndex" class="size-5! text-[10px]" />

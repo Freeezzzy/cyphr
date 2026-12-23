@@ -14,8 +14,12 @@ function listen() {
 </script>
 
 <template>
-  <div class="flex h-16 items-center justify-between gap-1 whitespace-nowrap border-t px-2 sm:gap-2 sm:px-4">
+  <div class="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-1 gap-y-2 whitespace-nowrap px-2 pt-4 sm:gap-2 sm:px-6 sm:pt-6">
     <div v-if="global" class="flex items-center gap-1.5 sm:gap-2">
+      <span class="hidden items-center gap-2 pr-2 font-mono text-xs uppercase tracking-widest text-text-muted md:flex">
+        <span class="size-2 animate-pulse rounded-full bg-text shadow-[0_0_8px_rgb(255_255_255/0.6)]" aria-hidden="true" />
+        Läuft für alle
+      </span>
       <button class="flex h-12 items-center gap-2 rounded-sm bg-text px-2.5 text-surface hover:bg-white sm:pl-4 sm:pr-5" @click="stopGlobal">
         <StopIcon class="size-5 fill-current" aria-hidden="true" />
         <span class="text-sm font-medium">Stopp<span class="sr-only sm:not-sr-only"> für alle</span></span>

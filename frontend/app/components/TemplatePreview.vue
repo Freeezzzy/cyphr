@@ -13,7 +13,7 @@ defineProps<{ template: Template }>()
         v-for="step in track.steps"
         :key="step"
         class="size-1.5"
-        :class="track.notes.includes(step - 1) ? 'bg-text' : 'bg-raised'"
+        :class="track.notes.includes(step - 1) ? 'bg-free-note' : 'bg-pad'"
       />
     </div>
   </div>

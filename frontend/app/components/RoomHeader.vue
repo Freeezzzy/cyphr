@@ -14,26 +14,28 @@ const STATUS_TEXT = { connecting: 'Verbinde …', closed: 'Getrennt – verbinde
 </script>
 
 <template>
-  <header class="border-b bg-panel">
-    <div class="flex h-14 items-center gap-2 px-2 sm:px-4">
-      <NuxtLink to="/" class="flex size-11 items-center justify-center rounded-sm hover:bg-raised" aria-label="Zurück zu allen Räumen">
-        <BackIcon class="size-5" />
-      </NuxtLink>
-      <h1 class="min-w-0 flex-1 truncate text-base font-medium">
-        {{ room?.name }}
-      </h1>
-      <p v-if="status !== 'open'" class="text-xs text-text-muted" role="status">
-        {{ STATUS_TEXT[status] }}
-      </p>
-      <ul class="flex items-center gap-2" aria-label="Gerade im Raum">
-        <li v-if="me" class="flex items-center gap-1.5">
-          <PersonBadge :name="me.name" :color-index="me.colorIndex" you />
-          <span class="text-xs text-text-muted" aria-hidden="true">Du</span>
-        </li>
-        <li v-for="peer in others" :key="peer.userId">
-          <PersonBadge :name="peer.name" :color-index="peer.colorIndex" />
-        </li>
-      </ul>
+  <header>
+    <div class="border-b">
+      <div class="mx-auto flex h-16 max-w-[1200px] items-center gap-2 px-2 sm:px-6">
+        <NuxtLink to="/" class="flex size-11 items-center justify-center rounded-sm hover:bg-raised" aria-label="Zurück zu allen Räumen">
+          <BackIcon class="size-5" />
+        </NuxtLink>
+        <h1 class="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight">
+          {{ room?.name }}
+        </h1>
+        <p v-if="status !== 'open'" class="text-xs text-text-muted" role="status">
+          {{ STATUS_TEXT[status] }}
+        </p>
+        <ul class="flex items-center gap-2" aria-label="Gerade im Raum">
+          <li v-if="me" class="flex items-center gap-1.5">
+            <PersonBadge :name="me.name" :color-index="me.colorIndex" you />
+            <span class="text-xs text-text-muted" aria-hidden="true">Du</span>
+          </li>
+          <li v-for="peer in others" :key="peer.userId">
+            <PersonBadge :name="peer.name" :color-index="peer.colorIndex" />
+          </li>
+        </ul>
+      </div>
     </div>
     <TransportBar />
   </header>
