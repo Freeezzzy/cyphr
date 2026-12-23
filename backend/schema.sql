@@ -87,6 +87,8 @@ create table notes (
   pitch      integer not null default 60,
   length     integer not null default 1,
   velocity   integer not null default 100,
+  -- Muted with the mute tool of the piano roll: it stays but does not sound.
+  muted      boolean not null default false,
   primary key (pattern_id, track_id, start, pitch)
 );
 

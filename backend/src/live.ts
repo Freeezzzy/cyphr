@@ -18,7 +18,7 @@ import { listSounds } from './storage/sounds.js'
 // What travels over the WebSocket. Every change is a small command, not the whole room.
 // Notes, suggestions, lengths and locks always name the pattern they belong to.
 type Command =
-  | { type: 'step-set'; patternId: string; trackId: string; start: number; pitch?: number; on: boolean; length?: number; velocity?: number }
+  | { type: 'step-set'; patternId: string; trackId: string; start: number; pitch?: number; on: boolean; length?: number; velocity?: number; muted?: boolean }
   | { type: 'bpm'; bpm: number }
   | { type: 'hover'; hover: Hover }
   | { type: 'view'; patternId: string }
@@ -46,7 +46,7 @@ function handle(room: LiveRoom, socket: WSContext, connection: Connection, comma
   switch (command.type) {
     case 'step-set':
       // Refused (a locked track that is not mine): the sender gets the true state back.
-      if (!handleStep(room, socket, connection, command.patternId, command.trackId, command.start, command.pitch ?? DEFAULT_PITCH, command.on, command.length ?? 1, command.velocity ?? DEFAULT_VELOCITY)) {
+      if (!handleStep(room, socket, connection, command.patternId, command.trackId, command.start, command.pitch ?? DEFAULT_PITCH, command.on, command.length ?? 1, command.velocity ?? DEFAULT_VELOCITY, command.muted === true)) {
         sendSnapshot(room, socket, connection).catch(error => console.error('Snapshot failed:', error))
       }
       break

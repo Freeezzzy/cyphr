@@ -1,8 +1,8 @@
 import type { Note } from '~/types/room'
 
-// A set note: how many steps it lasts and how hard it is played (MIDI velocity, 1–127).
-// A drum always lasts one step; only melodic tracks use the length.
-export type NoteValue = { length: number; velocity: number }
+// A set note: how many steps it lasts and how hard it is played (MIDI velocity, 1–127), and whether
+// it is muted (mute tool of the piano roll). A drum always lasts one step; only melodic tracks use the length.
+export type NoteValue = { length: number; velocity: number; muted?: boolean }
 export const DEFAULT_VELOCITY = 100
 
 // The key of a note in the pattern on screen. Drums always sit on DEFAULT_PITCH.
@@ -38,7 +38,7 @@ export function useNotes() {
   }
 
   function add(list: Note[]) {
-    const added = Object.fromEntries(list.map(n => [noteKey(n.patternId, n.trackId, n.start, n.pitch), { length: n.length, velocity: n.velocity }]))
+    const added = Object.fromEntries(list.map(n => [noteKey(n.patternId, n.trackId, n.start, n.pitch), { length: n.length, velocity: n.velocity, muted: n.muted }]))
     all.value = { ...all.value, ...added }
   }
 

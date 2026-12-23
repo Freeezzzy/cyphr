@@ -4,7 +4,7 @@ import { LayoutGrid as PatternIcon } from '@lucide/vue'
 // What a clip in the playlist shows, as in FL Studio: a strip with a pattern symbol and the
 // pattern's name, in the color of whoever placed it, and a dark body with a small picture of its
 // notes as in FL: one row per track and pitch (higher pitches above, tracks in channel rack order),
-// each note as long as it lasts. A muted clip (mute tool) is pale and its name crossed out.
+// each note as long as it lasts, muted notes pale. A muted clip (mute tool) is pale and its name crossed out.
 // repeats: how often the pattern fits into the clip (2.5 = a clip two and a half patterns long);
 // each repetition is drawn again, separated by a thin line, as in FL Studio.
 // narrow: the clip is too narrow for the symbol, so the name gets its room.
@@ -15,7 +15,7 @@ const { barsOf } = usePlaylist()
 const notes = computed(() => {
   const order = (trackId: string) => tracks.value.findIndex(track => track.id === trackId)
   const found = Object.entries(allNotes.value)
-    .map(([key, value]) => ({ ...parseNoteKey(key), length: value.length }))
+    .map(([key, value]) => ({ ...parseNoteKey(key), length: value.length, muted: value.muted }))
     .filter(note => note.patternId === props.patternId)
   const rows = [...new Set(found.map(note => `${note.trackId}:${note.pitch}`))].sort((a, b) => {
     const [ta, pa] = a.split(':')
@@ -28,6 +28,7 @@ const notes = computed(() => {
     width: `${(note.length / steps) * 100}%`,
     top: `${((rows.indexOf(`${note.trackId}:${note.pitch}`) + 0.5) / rows.length) * 100}%`,
     height: `min(3px, max(1px, calc(100% / ${rows.length} - 1px)))`,
+    opacity: note.muted ? 0.3 : 1,
   }))
 })
 </script>

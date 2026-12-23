@@ -64,7 +64,7 @@ export function useUndoActions() {
   const { tracks } = useRoom()
   const { user } = useAuth()
 
-  const sameNote = (a: NoteValue | null | undefined, b: NoteValue | null) => (!a && !b) || (!!a && !!b && a.length === b.length && a.velocity === b.velocity)
+  const sameNote = (a: NoteValue | null | undefined, b: NoteValue | null) => (!a && !b) || (!!a && !!b && a.length === b.length && a.velocity === b.velocity && !!a.muted === !!b.muted)
   const fields = (c: Clip | null | undefined) => c ? [c.patternId, c.lane, c.bar, c.length ?? null, !!c.muted].join('|') : ''
   const sameClip = (a: Clip | null | undefined, b: Clip | null) => fields(a) === fields(b)
 

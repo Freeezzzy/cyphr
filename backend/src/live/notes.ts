@@ -17,16 +17,16 @@ function isNote(steps: number, start: number, length: unknown, velocity: unknown
     && Number.isInteger(velocity) && (velocity as number) >= 1 && (velocity as number) <= 127
 }
 
-// Sets, changes (length, velocity) or clears one note.
+// Sets, changes (length, velocity, mute) or clears one note.
 // Returns false if the change is not allowed: then the sender has to be set right.
-export function handleStep(room: LiveRoom, socket: WSContext, connection: Connection, patternId: string, trackId: string, start: number, pitch: number, on: boolean, length: number, velocity: number) {
+export function handleStep(room: LiveRoom, socket: WSContext, connection: Connection, patternId: string, trackId: string, start: number, pitch: number, on: boolean, length: number, velocity: number, muted: boolean) {
   const track = room.tracks.get(trackId)
   const cell = cellOf(room, patternId, trackId)
   if (!track || !isStep(cell, start) || !isPitch(track, pitch) || typeof on !== 'boolean' || !isNote(cell.steps, start, length, velocity)) return true
   // A track its owner locked in this pattern only changes through its owner; everyone else can only suggest.
   if (!mayEdit(track, cell, connection.user.id)) return false
-  broadcast(room, socket, { type: 'step-set', patternId, trackId, start, pitch, on, length, velocity, userId: connection.user.id })
-  queueSave(`${patternId}:${trackId}:${start}:${pitch}`, () => setStep(patternId, trackId, start, on, pitch, length, velocity))
+  broadcast(room, socket, { type: 'step-set', patternId, trackId, start, pitch, on, length, velocity, muted, userId: connection.user.id })
+  queueSave(`${patternId}:${trackId}:${start}:${pitch}`, () => setStep(patternId, trackId, start, on, pitch, length, velocity, muted))
   // The owner editing a step decides about a suggestion for it as well.
   if (track.ownerId && cell.locked) {
     broadcast(room, null, { type: 'suggestion', patternId, trackId, start, pitch, suggestion: null })

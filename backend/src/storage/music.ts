@@ -4,24 +4,25 @@ import { check, checkList, supabase } from './client.js'
 // A track is the same in every pattern; its length and lock live per pattern (see patterns.ts).
 // ownerId: who owns the track; missing = free. volume 0–100 and pan -100–100: the channel's knobs.
 export type Track = { id: string; name: string; sound: string; position: number; ownerId?: string; volume: number; pan: number }
-// A note is identified by its pattern, its track, its step (start) and its pitch.
-export type Note = { patternId: string; trackId: string; start: number; pitch: number; length: number; velocity: number }
+// A note is identified by its pattern, its track, its step (start) and its pitch. muted: silenced with
+// the mute tool of the piano roll.
+export type Note = { patternId: string; trackId: string; start: number; pitch: number; length: number; velocity: number; muted: boolean }
 
 export type TrackRow = { id: string; name: string; sound: string; position: number; owner_id: string | null; volume: number; pan: number }
-type NoteRow = { pattern_id: string; track_id: string; start: number; pitch: number; length: number; velocity: number }
+type NoteRow = { pattern_id: string; track_id: string; start: number; pitch: number; length: number; velocity: number; muted: boolean }
 
 export const DEFAULT_PITCH = 60
 export const DEFAULT_VELOCITY = 100
 export const DEFAULT_STEPS = 16
 export const TRACK_COLUMNS = 'id, name, sound, position, owner_id, volume, pan'
-export const NOTE_COLUMNS = 'pattern_id, track_id, start, pitch, length, velocity'
+export const NOTE_COLUMNS = 'pattern_id, track_id, start, pitch, length, velocity, muted'
 
 export function toTrack(row: TrackRow): Track {
   return { id: row.id, name: row.name, sound: row.sound, position: row.position, ownerId: row.owner_id ?? undefined, volume: row.volume, pan: row.pan }
 }
 
 export function toNote(row: NoteRow): Note {
-  return { patternId: row.pattern_id, trackId: row.track_id, start: row.start, pitch: row.pitch, length: row.length, velocity: row.velocity }
+  return { patternId: row.pattern_id, trackId: row.track_id, start: row.start, pitch: row.pitch, length: row.length, velocity: row.velocity, muted: row.muted }
 }
 
 export async function listTracks(roomId: string) {
@@ -72,10 +73,10 @@ export async function insertTrack(roomId: string, ownerId: string, track: { id: 
 }
 
 // Sets, changes or clears one note. A note is found by its step and pitch, so setting it twice
-// only overwrites its length and velocity: two people clicking the same step at the same moment
+// only overwrites its length, velocity and mute: two people clicking the same step at the same moment
 // cannot create a second note.
-export async function setStep(patternId: string, trackId: string, start: number, on: boolean, pitch = DEFAULT_PITCH, length = 1, velocity = DEFAULT_VELOCITY) {
+export async function setStep(patternId: string, trackId: string, start: number, on: boolean, pitch = DEFAULT_PITCH, length = 1, velocity = DEFAULT_VELOCITY, muted = false) {
   const note = { pattern_id: patternId, track_id: trackId, start, pitch }
-  if (on) check(await supabase.from('notes').upsert({ ...note, length, velocity }, { onConflict: 'pattern_id,track_id,start,pitch' }))
+  if (on) check(await supabase.from('notes').upsert({ ...note, length, velocity, muted }, { onConflict: 'pattern_id,track_id,start,pitch' }))
   else check(await supabase.from('notes').delete().match(note))
 }

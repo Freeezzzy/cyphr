@@ -16,6 +16,8 @@ const track = computed<Track | undefined>(() => melodic.value.find(t => t.id ===
 const editor = useRollEditor(track)
 const { shown, selected, drag, replace } = editor
 const { cursor, onKeydown } = useRollKeys(track, editor)
+const tool = useRollTool()
+const TOOL_CURSORS = { draw: '', paint: 'copy', delete: 'not-allowed', mute: 'pointer', select: 'crosshair', zoom: 'zoom-in' }
 
 // Ctrl + wheel makes the steps wider, Alt + wheel the rows taller (useZoom); bigger at first for fingers.
 const coarse = useMediaQuery('(pointer: coarse)').value
@@ -45,8 +47,10 @@ function cellAt(event: PointerEvent) {
 }
 
 function onDown(event: PointerEvent) {
-  canvas.value!.setPointerCapture(event.pointerId)
   canvas.value!.focus({ preventScroll: true })
+  // The zoom tool zooms where it is clicked (left in, right out); every other tool edits.
+  if (tool.value === 'zoom') return (event.button === 0 || event.button === 2) && zoom.zoomAt(event, event.button === 2 ? 1 / 1.5 : 1.5)
+  canvas.value!.setPointerCapture(event.pointerId)
   const { cell, nearEnd } = cellAt(event)
   cursor.value = cell
   editor.down(event, cell, nearEnd)
@@ -55,7 +59,7 @@ function onDown(event: PointerEvent) {
 function onMove(event: PointerEvent) {
   const { cell, note, nearEnd } = cellAt(event)
   if (drag.value) editor.over(cell)
-  else pointer.value = locked.value ? 'pointer' : nearEnd ? 'ew-resize' : note ? 'grab' : 'default'
+  else pointer.value = locked.value ? 'pointer' : TOOL_CURSORS[tool.value] || (nearEnd ? 'ew-resize' : note ? 'grab' : 'default')
 }
 
 const area = computed(() => {
@@ -97,7 +101,7 @@ useWindowKeys('roll', (event) => {
             </select>
           </label>
           <span v-if="locked" class="text-text-muted">Gesperrt von {{ ownerOf(track)?.name }}: deine Klicks werden Vorschläge.</span>
-          <span v-else class="hidden text-text-muted lg:inline">Klick setzt · Ziehen verschiebt · rechtes Ende ziehen ändert die Länge · Rechtsklick löscht · Strg + Ziehen wählt aus · Strg/Alt + Mausrad zoomt</span>
+          <EditTools v-else v-model="tool" :tools="ROLL_TOOLS" />
         </div>
         <div v-if="open.length" class="sticky left-0 w-max px-3 pb-2">
           <SuggestionBar :track="track" />
@@ -134,8 +138,8 @@ useWindowKeys('roll', (event) => {
             v-for="note in shown"
             :key="rollId(note)"
             class="pointer-events-none absolute flex items-center overflow-hidden rounded-[2px] border px-1 font-mono text-[10px] text-surface"
-            :class="selected.has(rollId(note)) ? 'border-text ring-1 ring-text' : 'border-black/30'"
-            :style="{ left: `${note.start * CELL}px`, top: `${(HIGHEST_PITCH - note.pitch) * ROW}px`, width: `${note.length * CELL - 1}px`, height: `${ROW - 1}px`, backgroundColor: color, opacity: 0.55 + 0.45 * (note.velocity / 127) }"
+            :class="[selected.has(rollId(note)) ? 'border-text ring-1 ring-text' : 'border-black/30', note.muted && 'grayscale line-through']"
+            :style="{ left: `${note.start * CELL}px`, top: `${(HIGHEST_PITCH - note.pitch) * ROW}px`, width: `${note.length * CELL - 1}px`, height: `${ROW - 1}px`, backgroundColor: color, opacity: note.muted ? 0.3 : 0.55 + 0.45 * (note.velocity / 127) }"
           >
             <span v-if="note.length * CELL > 34">{{ noteName(note.pitch) }}</span>
           </div>

@@ -5,15 +5,20 @@ import type { Track } from '~/types/room'
 // - dragging a note moves it, dragging its right end changes its length; Shift + drag copies;
 // - a note that is part of the selection takes the whole selection with it;
 // - right click or right drag deletes; Ctrl + drag draws a selection.
+// The other tools (useRollTool, as in FL): paint (B) sets notes one after another while dragging,
+// delete (D) deletes with the left button, mute (T) mutes or unmutes the notes it touches, select (E)
+// selects. The zoom tool is handled by the piano roll itself.
 // While dragging, only my screen changes; the result is sent once, on letting go.
 // On someone else's locked track a click only suggests (see useOwnership), nothing is dragged.
-export type RollNote = { start: number; pitch: number; length: number; velocity: number }
+export type RollNote = { start: number; pitch: number; length: number; velocity: number; muted?: boolean }
 type Cell = { step: number; pitch: number }
 type Drag =
   | { mode: 'move'; from: Cell; notes: RollNote[]; copy: boolean; steps: number; pitches: number }
   | { mode: 'resize'; from: Cell; notes: RollNote[]; by: number }
   | { mode: 'select'; from: Cell; to: Cell }
   | { mode: 'erase' }
+  | { mode: 'paint'; next: number; length: number }
+  | { mode: 'mute'; muted: boolean; done: Set<string> }
 
 export const LOWEST_PITCH = 36
 export const HIGHEST_PITCH = 96
@@ -24,6 +29,7 @@ export function useRollEditor(track: Ref<Track | undefined>) {
   const { set } = useNotes()
   const { suggests, pressStep } = useOwnership()
   const { audition } = useTransport()
+  const tool = useRollTool()
   const selected = ref(new Set<string>())
   // A new note is as long as the note last placed, moved or resized.
   const lastLength = ref(1)
@@ -67,15 +73,20 @@ export function useRollEditor(track: Ref<Track | undefined>) {
     const t = track.value
     if (!t) return
     const note = noteAt(cell)
-    if (suggests(t)) return pressStep(t, note?.start ?? cell.step, cell.pitch)
-    if (event.button === 2) {
+    if (event.button === 0 && (event.ctrlKey || event.metaKey || tool.value === 'select')) {
+      drag.value = { mode: 'select', from: cell, to: cell }
+      return
+    }
+    // On someone else's locked track only the pen suggests; the other tools do nothing there.
+    if (suggests(t)) return tool.value === 'draw' && event.button === 0 && pressStep(t, note?.start ?? cell.step, cell.pitch)
+    if (event.button === 2 || (event.button === 0 && tool.value === 'delete')) {
       drag.value = { mode: 'erase' }
       return erase(cell)
     }
     if (event.button !== 0) return
-    if (event.ctrlKey || event.metaKey) {
-      drag.value = { mode: 'select', from: cell, to: cell }
-      return
+    if (tool.value === 'mute') {
+      drag.value = { mode: 'mute', muted: !note?.muted, done: new Set() }
+      return mute(cell)
     }
     if (note) {
       lastLength.value = note.length
@@ -91,13 +102,17 @@ export function useRollEditor(track: Ref<Track | undefined>) {
     const placed = { start: cell.step, pitch: cell.pitch, length, velocity: DEFAULT_VELOCITY }
     set(t.id, placed.start, placed.pitch, { length, velocity: placed.velocity })
     audition(t.sound, placed.pitch)
-    drag.value = { mode: 'move', from: cell, notes: [placed], copy: false, steps: 0, pitches: 0 }
+    drag.value = tool.value === 'paint'
+      ? { mode: 'paint', next: placed.start + length, length }
+      : { mode: 'move', from: cell, notes: [placed], copy: false, steps: 0, pitches: 0 }
   }
 
   function over(cell: Cell) {
     const d = drag.value
     if (!d) return
     if (d.mode === 'erase') return erase(cell)
+    if (d.mode === 'mute') return mute(cell)
+    if (d.mode === 'paint') return paint(d, cell)
     if (d.mode === 'select') {
       drag.value = { ...d, to: cell }
       return
@@ -121,7 +136,7 @@ export function useRollEditor(track: Ref<Track | undefined>) {
   function up() {
     const d = drag.value
     drag.value = null
-    if (!d || d.mode === 'erase') return
+    if (!d || d.mode === 'erase' || d.mode === 'mute' || d.mode === 'paint') return
     if (d.mode === 'select') return selectArea(d.from, d.to)
     // A click without moving changes nothing (a new note is already set).
     if (d.mode === 'resize' ? !d.by : !d.steps && !d.pitches) return
@@ -137,13 +152,31 @@ export function useRollEditor(track: Ref<Track | undefined>) {
     if (note) replace([note], [])
   }
 
+  // Every note the mouse touches gets the state of the first one, once (no flicker back and forth).
+  function mute(cell: Cell) {
+    const d = drag.value
+    const note = noteAt(cell)
+    if (d?.mode !== 'mute' || !note || d.done.has(rollId(note))) return
+    d.done.add(rollId(note))
+    if (!!note.muted !== d.muted) replace([], [{ ...note, muted: d.muted }])
+  }
+
+  // The brush: as long as the mouse is past the end of the last painted note, the next one follows it,
+  // on the pitch under the mouse. Nothing beyond the end of the track.
+  function paint(d: Extract<Drag, { mode: 'paint' }>, cell: Cell) {
+    while (cell.step >= d.next && d.next + d.length <= steps() && track.value) {
+      set(track.value.id, d.next, cell.pitch, { length: d.length, velocity: DEFAULT_VELOCITY })
+      d.next += d.length
+    }
+  }
+
   // Takes the notes away, then sets the new ones: a note moved onto the place of another one in hand stays.
   function replace(away: RollNote[], put: RollNote[]) {
     const t = track.value
     if (!t) return
     const kept = new Set(put.map(rollId))
     for (const n of away) if (!kept.has(rollId(n))) set(t.id, n.start, n.pitch, null)
-    for (const n of put) set(t.id, n.start, n.pitch, { length: n.length, velocity: n.velocity })
+    for (const n of put) set(t.id, n.start, n.pitch, { length: n.length, velocity: n.velocity, muted: n.muted })
   }
 
   function selectArea(a: Cell, b: Cell) {

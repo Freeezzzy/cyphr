@@ -49,7 +49,7 @@ export function useArrangement() {
         for (const pitch of isMelodic(track.sound) ? MELODIC_PITCHES : [DEFAULT_PITCH]) {
           const suggestion = preview && patternId === current.value ? suggestions.value[stepKey(track.id, at, pitch)] : undefined
           const note = suggestion ? (suggestion.wanted ? { length: 1, velocity: DEFAULT_VELOCITY } : undefined) : allNotes.value[noteKey(patternId, track.id, at, pitch)]
-          if (note) events.push({ track, pitch, velocity: note.velocity, length: note.length })
+          if (note && !note.muted) events.push({ track, pitch, velocity: note.velocity, length: note.length })
         }
       }
     }

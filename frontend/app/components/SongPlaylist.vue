@@ -73,7 +73,7 @@ function onRuler(event: MouseEvent) {
             <button class="h-9 shrink-0 rounded-sm border border-line px-3 hover:bg-raised pointer-coarse:h-11" @click="place(current, 0, songBars)">
                 „{{ nameOf(current) }}“ ans Songende setzen
               </button>
-              <PlaylistTools />
+              <EditTools v-model="tool" :tools="PLAYLIST_TOOLS" />
             </div>
           </div>
           <div class="sticky left-0 flex w-[100cqw] border-b bg-panel">

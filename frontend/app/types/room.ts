@@ -96,6 +96,8 @@ export interface Note {
   pitch: number
   length: number
   velocity: number
+  // Silenced with the mute tool of the piano roll: it stays but does not sound (for everyone).
+  muted?: boolean
 }
 
 // A drum style a new room can start from (see backend/src/templates.ts).

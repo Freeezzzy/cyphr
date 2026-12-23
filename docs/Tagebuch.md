@@ -616,3 +616,45 @@ Wunsch: Fenster standardmäßig maximiert, „umgekehrt zu FL nicht am Anfang sc
 - Test `keys2.js`: Num+ wählt „Hook“, Num− wieder „Drums“; ↓ ↓ wählt Snare, Alt+↑ sendet `track-move` (−1), nach der Antwort des Servers steht die Snare oben; Strg+A, Strg+C, Startmarke bei Takt 10, Strg+V setzt die zwei Clips an Takt 10 und 11 auf ihre Spuren; Strg+X entfernt alle vier; im Piano Roll nimmt Strg+X beide Noten heraus, Strg+V setzt sie zurück; Alt+Entf bei der fremden Snare sendet nichts, bei der eigenen Kick `track-delete`.
 - **Speichertest gegen die echte Datenbank, 6/6:** Snare nach oben, Reihenfolge stimmt, ganz oben/unten passiert nichts, Kick nach unten.
 - Alte Tests: gleiche Werte. Typprüfung von Frontend und Backend sauber.
+
+---
+
+## Werkzeuge im Piano Roll und stumme Noten (23.12.2026)
+
+Das Piano Roll hat jetzt dieselben Werkzeuge wie die Playlist, mit denselben Buchstaben (wie in FL). Sie wirken, wenn das Piano Roll das aktive Fenster ist.
+
+| Werkzeug (Taste) | Linke Maustaste |
+|---|---|
+| Stift (P) | wie bisher: setzen, verschieben, Shift kopiert, rechtes Ende ändert die Länge |
+| Pinsel (B) | Ziehen setzt Noten lückenlos hintereinander, so lang wie die zuletzt angefasste, auf der Tonhöhe unter der Maus |
+| Löschen (D) | Klick oder Ziehen löscht |
+| Stumm (T) | Klick schaltet eine Note stumm oder wieder laut, **für alle**; Ziehen gibt allen berührten Noten denselben Zustand |
+| Auswahl (E) | Ziehen wählt aus (wie Strg + Ziehen) |
+| Zoom (Z) | Klick zoomt hinein, Rechtsklick hinaus |
+
+Die rechte Maustaste löscht in jedem Werkzeug außer Zoom. Der lange Hinweistext oben im Piano Roll ist durch die Werkzeugleiste mit dem Hinweis zum gewählten Werkzeug ersetzt.
+
+### Stumme Noten
+
+- **Neue Spalte `notes.muted`** (Migration `2026-12-23-note-muted.sql`, nach deiner Freigabe gegen die echte Datenbank ausgeführt; `schema.sql` ist nachgezogen). Wie ein stummer Clip gehört eine stumme Note zum Pattern, also sehen und hören es alle.
+- **Weg durch das System:** Der Befehl `step-set` trägt jetzt `muted` mit; der Server gibt es weiter und speichert es. Beim Laden und beim Kopieren eines Patterns kommt es mit. Eine angenommene Vorschlagsnote ist nie stumm.
+- **Abspielen:** `useArrangement` überspringt stumme Noten.
+- **Aussehen:** Im Piano Roll ist eine stumme Note blass, grau und ihr Name durchgestrichen; in der Clip-Vorschau der Playlist ist sie blass.
+- **Rückgängig** vergleicht jetzt auch „stumm“: Strg+Z nimmt das Stummschalten zurück.
+- Auf einer fremden, gesperrten Spur macht nur der Stift Vorschläge; Stumm, Pinsel und Löschen tun dort nichts, weil es dafür keine Vorschläge gibt.
+
+### So hängt es zusammen
+
+- Die Werkzeugknöpfe der Playlist sind jetzt allgemein (`EditTools.vue`, vorher `PlaylistTools.vue`): Sie bekommen die Liste und das gewählte Werkzeug von außen. Die Liste fürs Piano Roll steht in `useRollTool.ts`, mit eigenen Hinweisen.
+- `useRollEditor` kennt zwei neue Gesten: **Pinsel** (merkt sich, wo die nächste Note hinkommt) und **Stumm** (merkt sich, welche Noten schon dran waren, damit beim Hin- und Herziehen nichts flackert). Das ist dasselbe Vorgehen wie in der Playlist.
+
+### Hürde
+
+Beim Zählen der Anschläge fehlten nach dem Stummschalten einer Note zwei statt einer. Grund 1: Rauschklänge (Snare, Hi-Hat) starten dieselbe Art Klangquelle wie das Klavier und wurden mitgezählt. Deshalb wird für die Messung die Keys-Spur auf Solo gestellt. Grund 2: Das Messfenster reicht bis in den Anfang des nächsten Takts, dort klingt C4 ein zweites Mal. Danach war es eindeutig: ohne Stumm C4, D#4, C4 (3), mit stummem C4 nur D#4 (1).
+
+### Geprüft
+
+- **Speichertest gegen die echte Datenbank, 5/5:** Vorlagen-Noten sind nicht stumm, Stumm speichern, Kopie eines Patterns behält es, wieder laut, ohne Angabe nicht stumm.
+- Test `rolltools.js`: T wählt Stumm; Klick sendet `on 0:60 M`, die Note wird durchgestrichen gezeichnet; Anschläge (nur Keys) 3 → 1; Strg+Z sendet die Note wieder laut; Pinsel von Step 2 bis 6 setzt 5 Noten; Löschen-Klick löscht; Auswahl-Ziehen wählt 3; Zoom ×1,5; Rechtsklick löscht im Stift.
+- Alte Tests: gleiche Werte. Der Test mit gesperrter Spur brauchte einmal direkt nach dem Server-Neustart länger; dreimal wiederholt, gleiche Werte wie vorher.
+- Typprüfung von Frontend und Backend sauber.

@@ -7,6 +7,7 @@ import { HIGHEST_PITCH, LOWEST_PITCH, type RollNote, rollId, type useRollEditor 
 // With a selection, ↑/↓ transpose by a semitone (with Ctrl by an octave) and ←/→ move by a step.
 // Without one, the arrows move a cursor and Enter sets or clears the note under it (Space plays, see useRoomKeys):
 // FL has no such cursor, it is there so the roll also works without a mouse.
+// P, B, D, T, E and Z choose a tool (see useRollTool).
 // The clipboard is mine alone and survives switching tracks and patterns.
 const clipboard = ref<RollNote[]>([])
 
@@ -14,6 +15,7 @@ export function useRollKeys(track: Ref<Track | undefined>, editor: ReturnType<ty
   const { list, selected, replace, noteAt, lastLength } = editor
   const { suggests, pressStep } = useOwnership()
   const cursor = ref({ step: 0, pitch: DEFAULT_PITCH })
+  const tool = useRollTool()
 
   const chosen = () => list.value.filter(n => selected.value.has(rollId(n)))
   const fits = (notes: RollNote[]) => notes.every(n => n.start >= 0 && n.start + n.length <= (track.value?.steps ?? 0) && n.pitch >= LOWEST_PITCH && n.pitch <= HIGHEST_PITCH)
@@ -79,6 +81,7 @@ export function useRollKeys(track: Ref<Track | undefined>, editor: ReturnType<ty
       else cursor.value = { step: Math.min(steps - 1, Math.max(0, step + (key === 'arrowleft' ? -1 : 1))), pitch }
     }
     else if (key === 'enter') toggle()
+    else if (!ctrl && !event.altKey && ROLL_TOOLS.some(t => t.key === event.key.toUpperCase())) tool.value = ROLL_TOOLS.find(t => t.key === event.key.toUpperCase())!.id
     else return
     event.preventDefault()
   }

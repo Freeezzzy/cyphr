@@ -10,7 +10,7 @@ export type PlayMode = { mode: 'pattern'; patternId: string } | { mode: 'song' }
 // and from there to everyone else who has the room open. Notes, suggestions, lengths
 // and locks always name the pattern they belong to.
 export type RoomCommand =
-  | { type: 'step-set'; patternId: string; trackId: string; start: number; pitch: number; on: boolean; length?: number; velocity?: number }
+  | { type: 'step-set'; patternId: string; trackId: string; start: number; pitch: number; on: boolean; length?: number; velocity?: number; muted?: boolean }
   | { type: 'bpm'; bpm: number }
   | { type: 'hover'; hover: Hover }
   | { type: 'view'; patternId: string }
@@ -66,7 +66,7 @@ export type LiveMessage =
   | { type: 'global'; play: GlobalPlay | null; userId?: string }
   | { type: 'time'; sent: number; server: number }
   | { type: 'sound'; sound: UploadedSound }
-  | { type: 'step-set'; patternId: string; trackId: string; start: number; pitch: number; on: boolean; length?: number; velocity?: number; userId: string }
+  | { type: 'step-set'; patternId: string; trackId: string; start: number; pitch: number; on: boolean; length?: number; velocity?: number; muted?: boolean; userId: string }
   | { type: 'clip'; clip: Clip }
   | { type: 'clip-removed'; clipId: string }
   | { type: 'bpm'; bpm: number; userId: string }

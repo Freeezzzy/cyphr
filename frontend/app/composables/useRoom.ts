@@ -45,7 +45,7 @@ export function useRoom() {
         loaded.value = true
         break
       case 'step-set': {
-        const note = message.on ? { length: message.length ?? 1, velocity: message.velocity ?? DEFAULT_VELOCITY } : null
+        const note = message.on ? { length: message.length ?? 1, velocity: message.velocity ?? DEFAULT_VELOCITY, muted: message.muted } : null
         return notes.apply(message.patternId, message.trackId, message.start, message.pitch, note)
       }
       case 'bpm':
