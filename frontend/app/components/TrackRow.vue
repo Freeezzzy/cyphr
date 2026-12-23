@@ -11,6 +11,7 @@ import type { Track } from '~/types/room'
 //   a right click opens the channel menu (see TrackMenu);
 // - who is pointing here.
 // A melodic track shows its steps folded (lit = any note); a click on them opens the piano roll.
+// Behind the steps, a grip changes the step count by dragging (see StepsHandle).
 const props = defineProps<{ track: Track; focusedStep: number | null; hovers: Record<number, Peer> }>()
 const emit = defineEmits<{ focus: [start: number] }>()
 
@@ -19,7 +20,7 @@ const melodic = computed(() => isMelodic(props.track.sound))
 const { muted, toggleMute, toggleSolo, audition } = useTransport()
 const { soundName } = useSounds()
 const { changeTrack } = useRoom()
-const { isMine } = useOwnership()
+const { isMine, suggests } = useOwnership()
 const menu = useTrackMenu()
 
 const groups = computed(() => {
@@ -90,6 +91,7 @@ function openMenu(event: MouseEvent) {
           />
         </div>
       </div>
+      <StepsHandle v-if="!suggests(track)" :track="track" />
     </div>
     <div role="gridcell">
       <StepsControl :track="track" />

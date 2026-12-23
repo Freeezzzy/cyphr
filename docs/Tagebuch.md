@@ -492,3 +492,22 @@ Beim ersten Test landeten Clips eine Spur zu tief, und Klicks trafen nichts. Urs
 - Zeitanzeige: im Stillstand 1:1:1, nach 1,3 s bei 240 BPM 2:1:4 (1 Takt = 1 s).
 - Screenshots bei 1440, 1024 und 740 px: zwei Zeilen bzw. eine Zeile, nichts bricht um.
 - Fenster- und Menü-Test: gleiche Werte wie vorher.
+
+---
+
+## Spurlänge per Ziehen (23.12.2026)
+
+- **Griff hinter dem letzten Step** (`StepsHandle.vue`): Wie das Lang-Ziehen in FL. Nach rechts ziehen gibt der Spur mehr Steps in diesem Pattern, nach links weniger (1 bis 64). Ein Doppelklick setzt sie auf 16 zurück.
+- **Vorschau beim Ziehen:** Ein gestrichelter Rahmen zeigt die Steps, die dazukommen (hell) oder wegfallen (rot), dazu ein Schild „20 Steps“. Gesendet wird erst beim Loslassen und nur einmal. So bekommen die anderen nicht bei jedem Pixel eine Nachricht.
+- **Rechnung:** Ein Step ist so breit wie ein Pad plus 2 px Abstand. Alle vier Steps kommen noch 6 px Gruppenabstand dazu, im Schnitt also 1,5 px pro Step. Die Mausstrecke geteilt durch (Pad + 3,5 px), gerundet, ergibt die Änderung. Die Pad-Breite wird beim Anfassen gemessen, damit es auch auf Touch-Geräten mit größeren Pads stimmt.
+- **Rechte:** Den Griff sieht nur, wer die Spur hier bearbeiten darf. Bei einer gesperrten fremden Spur fehlt er, genau wie das Zahlenfeld dort ausgegraut ist.
+- **Das Zahlenfeld bleibt** am Zeilenende. Der Griff ist nur für die Maus und für Screenreader versteckt; mit der Tastatur geht es weiter über das Feld.
+
+### Hürde
+
+Im ersten Test kam beim Loslassen scheinbar keine Nachricht an. Der Griff funktionierte aber: Der Test las die Nachrichten sofort nach dem Loslassen, und die WebSocket-Nachricht kommt einen Moment später an. Mit 200 ms Wartezeit im Test stimmt es. Außerdem wurde das Schild am Fensterrand abgeschnitten; es hängt jetzt rechts am Griff und wächst nach links.
+
+### Geprüft
+
+- Test `steps.js`: Griff bei Kick und Hi-Hat, keiner bei der gesperrten Snare. Die Vorschau zeigt „20 Steps“. +4 Steps sendet `steps: 20`, −6 sendet `steps: 10`, ein Klick ohne Ziehen sendet nichts, ein Doppelklick bei schon 16 Steps sendet nichts.
+- Alter Channel-Rack-Test (`paint.js`): gleiche Werte. Typprüfung sauber.
