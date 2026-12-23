@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { Plus as PlusIcon } from '@lucide/vue'
+import { Library as BrowserIcon, Plus as PlusIcon } from '@lucide/vue'
 import type { Peer } from '~/types/live'
 
 // The beat grid: one row per track, time from left to right. It is a WAI-ARIA grid:
 // Tab enters it once, the arrow keys move between steps, Space or Enter sets and clears a step.
 // The window fills the room below the toolbar and scrolls itself; the track names stay in place.
-const { tracks } = useRoom()
+const { tracks, addTrack: addSoundTrack } = useRoom()
+const { soundName } = useSounds()
+const browserOpen = useState('browserOpen', () => false)
 const { addTrack } = useTrackDialog()
 // Which view I look at: the channel rack (the pattern I am working on) or the playlist (the song). Mine alone.
 const VIEWS = [{ id: 'rack', label: 'Channel Rack' }, { id: 'song', label: 'Playlist' }] as const
 const view = useState<'rack' | 'song'>('roomView', () => 'rack')
-// The same limit as on the server: more rows than this no longer fit on a screen anyway.
-const MAX_TRACKS = 16
 
 // The LED row runs as long as the longest track (at least one bar), in beats of four steps.
 const rulerBeats = computed(() => Math.ceil(Math.max(16, ...tracks.value.map(track => track.steps)) / 4))
@@ -58,6 +58,18 @@ function onKeydown(event: KeyboardEvent) {
   grid.querySelector<HTMLElement>(`[data-lane="${lane}"][data-step="${step}"]`)?.focus()
 }
 
+// A sound dragged in from the sound browser becomes a new track.
+function onDragOver(event: DragEvent) {
+  if (!event.dataTransfer?.types.includes(SOUND_DRAG) || tracks.value.length >= MAX_TRACKS) return
+  event.preventDefault()
+  event.dataTransfer.dropEffect = 'copy'
+}
+
+function onDrop(event: DragEvent) {
+  const id = event.dataTransfer?.getData(SOUND_DRAG)
+  if (id && tracks.value.length < MAX_TRACKS) addSoundTrack(soundName(id), id, DEFAULT_STEPS)
+}
+
 function onPointerOver(event: PointerEvent) {
   const cell = (event.target as HTMLElement).closest<HTMLElement>('[data-step]')
   if (cell) sendHover({ trackId: cell.dataset.track!, start: Number(cell.dataset.step) })
@@ -67,19 +79,30 @@ function onPointerOver(event: PointerEvent) {
 <template>
   <section class="flex min-h-0 min-w-0 flex-1 flex-col bg-panel">
     <!-- The window's title bar: its tabs switch what the window shows, as the window buttons in a DAW. -->
-    <div role="tablist" aria-label="Fenster" class="flex h-10 shrink-0 items-end gap-0.5 border-b bg-titlebar px-2">
+    <div class="flex h-10 shrink-0 items-end gap-0.5 border-b bg-titlebar px-2">
       <button
-        v-for="tab in VIEWS"
-        :key="tab.id"
-        role="tab"
-        :aria-selected="view === tab.id"
-        class="silk -mb-px h-9 rounded-t-sm border border-transparent px-3 text-text-muted hover:text-text aria-selected:border-border aria-selected:border-b-panel aria-selected:bg-panel aria-selected:text-text"
-        @click="view = tab.id"
+        class="mb-0.5 mr-1 flex size-9 items-center justify-center self-center rounded-sm hover:bg-raised aria-expanded:bg-raised lg:hidden"
+        :aria-expanded="browserOpen"
+        aria-label="Sounds"
+        title="Sounds"
+        @click="browserOpen = !browserOpen"
       >
-        {{ tab.label }}
+        <BrowserIcon class="size-4" aria-hidden="true" />
       </button>
+      <div role="tablist" aria-label="Fenster" class="flex h-full items-end gap-0.5">
+        <button
+          v-for="tab in VIEWS"
+          :key="tab.id"
+          role="tab"
+          :aria-selected="view === tab.id"
+          class="silk -mb-px h-9 rounded-t-sm border border-transparent px-3 text-text-muted hover:text-text aria-selected:border-border aria-selected:border-b-panel aria-selected:bg-panel aria-selected:text-text"
+          @click="view = tab.id"
+        >
+          {{ tab.label }}
+        </button>
+      </div>
     </div>
-    <div class="min-h-0 flex-1 overflow-auto">
+    <div class="min-h-0 flex-1 overflow-auto" @dragover="onDragOver" @drop="onDrop">
       <SongPlaylist v-if="view === 'song'" />
       <div v-else class="p-3">
         <div class="flex w-max flex-col gap-2">

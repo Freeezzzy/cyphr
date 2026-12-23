@@ -7,6 +7,8 @@ const { loaded, open, close } = useRoom()
 const { stop } = useTransport()
 const together = useTogether()
 const playlist = usePlaylist()
+// Below lg the sound browser is opened over the windows (button in the window's title bar).
+const browserOpen = useState('browserOpen', () => false)
 
 // Playing for everyone and the song listen to the live connection as well.
 if (exists) {
@@ -32,7 +34,13 @@ onBeforeUnmount(() => {
   <div v-else class="flex h-dvh flex-col overflow-hidden">
     <RoomToolbar />
     <ProposalBanner />
-    <div class="flex min-h-0 flex-1">
+    <div class="relative flex min-h-0 flex-1">
+      <SoundBrowser
+        v-if="loaded"
+        :class="browserOpen ? 'absolute bottom-0 left-0 top-10 z-20 flex shadow-edge' : 'hidden'"
+        class="lg:static lg:flex lg:shadow-none"
+        @keydown.escape="browserOpen = false"
+      />
       <TrackGrid v-if="loaded" />
       <p v-else class="p-4 text-sm text-text-muted" role="status">
         Lade den Raum …
