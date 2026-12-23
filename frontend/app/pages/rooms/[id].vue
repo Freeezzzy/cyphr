@@ -32,6 +32,7 @@ onBeforeUnmount(() => {
     </NuxtLink>
   </main>
   <div v-else class="flex h-dvh flex-col overflow-hidden">
+    <RotateHint />
     <RoomToolbar />
     <ProposalBanner />
     <div class="relative flex min-h-0 flex-1">

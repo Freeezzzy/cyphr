@@ -56,52 +56,53 @@ function onRemove(room: RoomRef) {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-5xl flex-col gap-10 px-4 py-6 sm:px-6 sm:py-10">
-    <header class="flex items-center justify-between gap-4">
-      <CyphrMark />
+  <div class="min-h-dvh">
+    <header class="flex h-14 items-center justify-between gap-4 border-b bg-titlebar px-3">
+      <CyphrMark small />
       <AuthStatus />
     </header>
 
-    <section v-if="!user" class="flex max-w-[40rem] flex-col gap-4 py-8 sm:py-16">
-      <h1 class="font-display text-5xl sm:text-7xl">
-        Baut zusammen einen Beat, live im Browser.
-      </h1>
-      <p class="max-w-[65ch] text-lg text-text-muted">
-        Jede Person hat ihre Farbe und ihre Spuren. Wer eine Spur hat, entscheidet; alle anderen schlagen vor. Melde dich an, um einen Raum anzulegen oder deine Räume zu öffnen.
-      </p>
-    </section>
+    <main class="mx-auto flex max-w-5xl flex-col gap-6 px-3 py-6 sm:px-6 sm:py-10">
+      <section v-if="!user" class="flex max-w-[40rem] flex-col gap-4 py-8 sm:py-16">
+        <h1 class="font-display text-5xl sm:text-7xl">
+          Baut zusammen einen Beat, live im Browser.
+        </h1>
+        <p class="max-w-[65ch] text-lg text-text-muted">
+          Jede Person hat ihre Farbe und ihre Spuren. Wer eine Spur hat, entscheidet; alle anderen schlagen vor. Melde dich an, um einen Raum anzulegen oder deine Räume zu öffnen.
+        </p>
+      </section>
 
-    <section v-else class="flex flex-col gap-6">
-      <div class="flex flex-wrap items-end justify-between gap-4">
-        <div class="flex flex-col gap-1">
-          <h1 class="font-display text-5xl sm:text-6xl">
+      <section v-else class="flex flex-col gap-4">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <h1 class="font-display text-5xl">
             Deine Räume
           </h1>
-          <p class="text-text-muted">
-            Öffne einen Raum oder leg einen neuen mit einem Stil an.
-          </p>
+          <button class="flex h-10 items-center gap-2 rounded-sm bg-text px-4 text-sm font-semibold text-on-text hover:bg-text/85 pointer-coarse:h-11" @click="dialog?.show()">
+            <PlusIcon class="size-4" aria-hidden="true" />
+            Raum anlegen
+          </button>
         </div>
-        <button class="flex h-11 items-center gap-2 rounded-sm bg-text px-4 font-medium text-on-text hover:bg-text/85" @click="dialog?.show()">
-          <PlusIcon class="size-4" aria-hidden="true" />
-          Raum anlegen
-        </button>
-      </div>
 
-      <p v-if="!rooms.length" class="rounded-[6px] border-2 border-dashed border-line p-6 text-text-muted">
-        Noch keine Räume. Leg den ersten an und such dir einen Stil aus.
-      </p>
-
-      <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <RoomCard
-          v-for="room in rooms"
-          :key="room.id"
-          :room="room"
-          @share="onShare(room)"
-          @rename="onRename(room)"
-          @remove="onRemove(room)"
-        />
-      </ul>
-    </section>
-    <NewRoomDialog ref="dialog" @create="onCreate" />
-  </main>
+        <p v-if="!rooms.length" class="rounded-sm border border-dashed border-line p-6 text-text-muted">
+          Noch keine Räume. Leg den ersten an und such dir einen Stil aus.
+        </p>
+        <div v-else class="overflow-hidden rounded-sm border bg-panel">
+          <div class="silk hidden h-8 grid-cols-[minmax(0,1fr)_4.5rem_7rem_minmax(0,14rem)_7.5rem] items-center gap-4 border-b bg-titlebar px-3 text-text-muted sm:grid" aria-hidden="true">
+            <span>Raum</span><span>Tempo</span><span>Mitglieder</span><span>Gerade da</span><span />
+          </div>
+          <ul aria-label="Deine Räume">
+            <RoomRow
+              v-for="room in rooms"
+              :key="room.id"
+              :room="room"
+              @share="onShare(room)"
+              @rename="onRename(room)"
+              @remove="onRemove(room)"
+            />
+          </ul>
+        </div>
+      </section>
+      <NewRoomDialog ref="dialog" @create="onCreate" />
+    </main>
+  </div>
 </template>
