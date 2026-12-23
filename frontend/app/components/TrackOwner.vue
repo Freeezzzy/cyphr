@@ -45,7 +45,7 @@ function choose(action: () => void) {
       @click="isMine(track) && (open = !open)"
     >
       <PersonBadge :name="owner?.name ?? '?'" :color-index="owner?.colorIndex" />
-      <span v-if="track.locked" class="absolute bottom-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-surface">
+      <span v-if="track.locked" class="absolute bottom-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-surface text-pad-hi">
         <LockIcon class="size-2.5" aria-hidden="true" />
         <span class="sr-only">gesperrt</span>
       </span>

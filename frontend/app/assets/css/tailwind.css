@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Martian+Mono:wdth,wght@87.5,400..600&display=swap');
 
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -7,8 +7,10 @@
 /* Cyphr is dark only: the grid and the person colors need the dark ground. */
 
 @theme inline {
-    --font-sans: 'Geist', system-ui, sans-serif;
-    --font-mono: 'Geist Mono', ui-monospace, monospace;
+    /* Archivo: one family from narrow (headlines, like a flyer) to wide (the labels printed on the device).
+       Martian Mono only for numbers and notes: tempo, beats, pitches. */
+    --font-sans: 'Archivo', system-ui, sans-serif;
+    --font-mono: 'Martian Mono', ui-monospace, monospace;
     --font-heading: var(--font-sans);
 
     /* Cyphr's own roles; components use these, never raw hex values. */
@@ -24,8 +26,15 @@
     --color-pad: var(--pad);
     --color-pad-edge: var(--pad-edge);
     --color-free-note: var(--free-note);
-    /* The light top edge of a device surface: elevation by light, not by shadow. */
-    --shadow-edge: inset 0 1px 0 rgb(255 255 255 / 0.04);
+    --color-pad-hi: var(--pad-hi);
+    --color-on-text: var(--on-text);
+    --color-led: var(--led);
+    --color-led-off: var(--led-off);
+    --color-lcd: var(--lcd);
+    /* The device lies on the table: a light top edge and a soft shadow under it. */
+    --shadow-edge: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 24px 48px -20px rgb(0 0 0 / 0.9);
+    /* A rubber pad stands a little out of the plate. */
+    --shadow-pad: 0 2px 3px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.08);
 
     /* shadcn-vue roles, mapped onto the same values. */
     --color-ring: var(--ring);
@@ -57,23 +66,29 @@
 :root {
     color-scheme: dark;
 
-    /* Surfaces get lighter as they rise; no shadows. */
-    --surface: #111113;
-    --panel: #18181b;
-    --raised: #232327;
-    --playhead: #45454d;
-    --downbeat: #2e2e35;
-    /* The instrument: the grid sits in its own device, one step lighter than the page.
-       Pads are recessed into it; their edge keeps 3.2:1 against the device. */
-    --device: #1a1a1e;
-    --pad: #26262c;
-    --pad-edge: #6a6a74;
-    /* Notes of a free track: clearly set (5.9:1 on a pad), but quieter than the person colors. */
-    --free-note: #a1a1aa;
-    /* Step outline and "free": 3.3:1 on --raised, 4:1 on --surface. */
-    --line: #71717a;
-    --text: #ededef;
-    --text-muted: #9a9aa2;
+    /* The room around the device: warm black, the text in the color of the plate. */
+    --surface: #0e0d0c;
+    --panel: #181715;
+    --raised: #262420;
+    --line: #7d776c;
+    --text: #f2ede3;
+    --text-muted: #a8a196;
+    --on-text: #0e0d0c;
+    --border: #2e2b27;
+
+    /* The device (see .faceplate): black rubber pads on a light plate. */
+    --device: #181715;
+    --pad: #24221f;
+    --downbeat: #37332e;
+    --pad-edge: #0e0d0c;
+    --pad-hi: #f2ede3;
+    --playhead: #5a554d;
+    /* Notes of a free track: a lit grey, clearly lighter than a pad (5.2:1), darker than the plate, nobody's color. */
+    --free-note: #9a9385;
+    /* The red LED of the playhead, the dark window of the tempo display. */
+    --led: #ff3b1f;
+    --led-off: #c4bba8;
+    --lcd: #12110f;
 
     /* Person colors, by colorIndex. Always shown together with initials. */
     --person-0: #ff7a1a;
@@ -96,10 +111,23 @@
     --accent: var(--raised);
     --accent-foreground: var(--text);
     --destructive: #f87171;
-    --border: #2e2e33;
-    --input: #3f3f46;
+    --input: var(--line);
     --ring: var(--text);
     --radius: 2px;
+}
+
+/* The light plate of the device. Inside it the text roles turn dark; pads and badges stay as they are. */
+.faceplate {
+    --device: #e9e3d5;
+    --text: #141210;
+    --text-muted: #5a5449;
+    --on-text: #f2ede3;
+    --raised: #d8d0be;
+    --panel: #f4f0e7;
+    --line: #6c665b;
+    --border: #c6bdaa;
+    background-color: var(--device);
+    color: var(--text);
 }
 
 @layer base {
@@ -109,10 +137,41 @@
   body {
     @apply bg-surface text-text font-sans antialiased;
   }
+  ::selection {
+    background-color: var(--person-0);
+    color: var(--on-text);
+  }
+  html {
+    caret-color: var(--person-0);
+    scrollbar-color: var(--line) transparent;
+  }
   /* One visible focus style for everything: 2 px, 2 px away from the element. */
   :focus-visible {
     outline: 2px solid var(--text);
     outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Headlines: Archivo at its narrowest and heaviest, in capitals, like a party flyer. */
+  .font-display {
+    font-family: var(--font-sans);
+    font-stretch: 62%;
+    font-weight: 850;
+    text-transform: uppercase;
+    letter-spacing: -0.01em;
+    word-spacing: 0.12em;
+    line-height: 0.95;
+  }
+  /* Labels printed on the device: wide, small capitals. */
+  .silk {
+    font-family: var(--font-sans);
+    font-stretch: 125%;
+    font-weight: 700;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
   }
 }
 

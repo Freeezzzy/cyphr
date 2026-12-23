@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronLeft as BackIcon } from '@lucide/vue'
 
-// Top of the room: where am I, who is here, and playing (TransportBar). Me first and labeled "Du",
+// Top of the room: where am I and who is here. Playing sits on the device itself (TransportBar). Me first and labeled "Du",
 // so it is clear which color is mine. Every other person once, even with several windows open.
 const { room } = useRoom()
 const { peers } = usePresence()
@@ -16,11 +16,11 @@ const STATUS_TEXT = { connecting: 'Verbinde …', closed: 'Getrennt – verbinde
 <template>
   <header>
     <div class="border-b">
-      <div class="mx-auto flex h-16 max-w-[1200px] items-center gap-2 px-2 sm:px-6">
+      <div class="mx-auto flex h-20 max-w-[1200px] items-center gap-2 px-2 sm:px-6">
         <NuxtLink to="/" class="flex size-11 items-center justify-center rounded-sm hover:bg-raised" aria-label="Zurück zu allen Räumen">
           <BackIcon class="size-5" />
         </NuxtLink>
-        <h1 class="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight">
+        <h1 class="font-display min-w-0 flex-1 truncate pt-1 text-2xl sm:text-4xl">
           {{ room?.name }}
         </h1>
         <p v-if="status !== 'open'" class="text-xs text-text-muted" role="status">
@@ -37,6 +37,5 @@ const STATUS_TEXT = { connecting: 'Verbinde …', closed: 'Getrennt – verbinde
         </ul>
       </div>
     </div>
-    <TransportBar />
   </header>
 </template>

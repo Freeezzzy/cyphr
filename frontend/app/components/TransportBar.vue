@@ -14,18 +14,18 @@ function listen() {
 </script>
 
 <template>
-  <div class="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-1 gap-y-2 whitespace-nowrap px-2 pt-4 sm:gap-2 sm:px-6 sm:pt-6">
+  <div class="flex flex-wrap items-center justify-between gap-1 gap-y-2 whitespace-nowrap border-b px-3 py-3 sm:gap-2 sm:px-5">
     <div v-if="global" class="flex items-center gap-1.5 sm:gap-2">
-      <span class="hidden items-center gap-2 pr-2 font-mono text-xs uppercase tracking-widest text-text-muted md:flex">
-        <span class="size-2 animate-pulse rounded-full bg-text shadow-[0_0_8px_rgb(255_255_255/0.6)]" aria-hidden="true" />
+      <span class="silk hidden items-center gap-2 pr-2 text-text md:flex">
+        <span class="size-2.5 animate-pulse rounded-full bg-led shadow-[0_0_10px_var(--led)]" aria-hidden="true" />
         Läuft für alle
       </span>
-      <button class="flex h-12 items-center gap-2 rounded-sm bg-text px-2.5 text-surface hover:bg-white sm:pl-4 sm:pr-5" @click="stopGlobal">
+      <button class="flex h-12 items-center gap-2 rounded-sm bg-text px-2.5 text-on-text hover:bg-text/85 sm:pl-4 sm:pr-5" @click="stopGlobal">
         <StopIcon class="size-5 fill-current" aria-hidden="true" />
-        <span class="text-sm font-medium">Stopp<span class="sr-only sm:not-sr-only"> für alle</span></span>
+        <span class="text-sm font-semibold">Stopp<span class="sr-only sm:not-sr-only"> für alle</span></span>
       </button>
       <button
-        class="flex h-12 items-center gap-2 rounded-sm border border-line px-2.5 text-sm sm:px-3 hover:bg-raised aria-pressed:bg-raised"
+        class="flex h-12 items-center gap-2 rounded-sm border-2 border-text px-2.5 text-sm sm:px-3 hover:bg-raised aria-pressed:bg-raised"
         :aria-pressed="blocked ? undefined : listening"
         @click="listen"
       >
@@ -36,17 +36,17 @@ function listen() {
     </div>
     <div v-else class="flex items-center gap-1.5 sm:gap-2">
       <button
-        class="flex h-12 items-center gap-2 rounded-sm bg-text px-2.5 text-surface hover:bg-white sm:pl-4 sm:pr-5"
+        class="flex h-12 items-center gap-2 rounded-sm bg-text px-2.5 text-on-text hover:bg-text/85 sm:pl-4 sm:pr-5"
         :aria-pressed="playing"
         @click="toggle"
       >
         <StopIcon v-if="playing" class="size-5 fill-current" aria-hidden="true" />
         <PlayIcon v-else class="size-5 fill-current" aria-hidden="true" />
-        <span class="text-sm font-medium">{{ playing ? 'Stopp' : 'Für mich' }}</span>
+        <span class="text-sm font-semibold">{{ playing ? 'Stopp' : 'Für mich' }}</span>
         <span class="sr-only">, nur du hörst</span>
       </button>
       <button
-        class="flex h-12 items-center gap-2 rounded-sm border border-line px-2.5 text-sm sm:px-3 hover:bg-raised disabled:opacity-50"
+        class="flex h-12 items-center gap-2 rounded-sm border-2 border-text px-2.5 text-sm sm:px-3 hover:bg-raised disabled:opacity-50"
         :disabled="!!proposal"
         @click="propose"
       >

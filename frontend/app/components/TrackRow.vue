@@ -32,7 +32,7 @@ const pointing = computed(() => [...new Map(Object.values(props.hovers).map(peer
 
 <template>
   <div role="row" class="group flex items-center gap-4">
-    <div role="rowheader" class="sticky left-0 z-10 flex w-32 shrink-0 items-center gap-1 bg-device sm:w-48 has-[[aria-expanded=true]]:z-30">
+    <div role="rowheader" class="sticky left-0 z-10 flex w-36 shrink-0 items-center gap-1 bg-device sm:w-52 has-[[aria-expanded=true]]:z-30">
       <TrackOwner :track="track" />
       <button
         class="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-sm px-1.5 text-left hover:bg-raised sm:px-2"
@@ -42,8 +42,8 @@ const pointing = computed(() => [...new Map(Object.values(props.hovers).map(peer
         @click="toggleMute(track.id)"
       >
         <span class="flex min-w-0 flex-1 flex-col">
-          <span class="truncate text-[13px] font-medium leading-5 sm:text-sm" :class="isMuted && 'text-text-muted line-through'">{{ track.name }}</span>
-          <span class="hidden truncate font-mono text-xs leading-4 text-text-muted sm:block">{{ sub }}</span>
+          <span class="truncate text-[13px] font-semibold leading-5 sm:text-[15px]" :class="isMuted && 'text-text-muted line-through'">{{ track.name }}</span>
+          <span class="silk hidden truncate text-[10px] text-text-muted sm:block">{{ sub }}</span>
         </span>
         <MutedIcon v-if="isMuted" class="size-4 shrink-0 text-text-muted" aria-hidden="true" />
         <SoundIcon v-else class="hidden size-4 shrink-0 text-text-muted opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 sm:block" aria-hidden="true" />

@@ -19,12 +19,12 @@ const liveText = computed(() => {
 </script>
 
 <template>
-  <li class="flex flex-col rounded-sm border bg-device shadow-edge transition-colors hover:border-pad-edge">
+  <li class="faceplate flex flex-col rounded-[6px] shadow-edge transition-transform duration-200 ease-out hover:-translate-y-0.5">
     <NuxtLink :to="`/rooms/${room.id}`" class="flex flex-1 flex-col gap-4 p-4">
       <span class="flex items-start justify-between gap-4">
         <span class="min-w-0">
-          <span class="block truncate text-lg font-semibold tracking-tight">{{ room.name }}</span>
-          <span class="font-mono text-xs tabular-nums text-text-muted">{{ room.bpm }} BPM</span>
+          <span class="font-display block truncate pt-1 text-3xl">{{ room.name }}</span>
+          <span class="mt-1 inline-flex items-baseline gap-1 rounded-sm bg-lcd px-1.5 py-0.5 font-mono text-xs tabular-nums text-led">{{ room.bpm }} <span class="silk text-[10px] leading-3 text-led/70">BPM</span></span>
         </span>
         <span class="flex shrink-0 -space-x-1.5">
           <PersonBadge
@@ -39,7 +39,7 @@ const liveText = computed(() => {
       <span class="flex items-center gap-2 text-sm" :class="live.length ? 'text-text' : 'text-text-muted'">
         <span
           class="size-2 rounded-full"
-          :class="live.length ? 'animate-pulse' : 'bg-pad-edge'"
+          :class="live.length ? 'animate-pulse' : 'bg-led-off'"
           :style="live.length ? { backgroundColor: personColor(live[0]!.colorIndex), boxShadow: `0 0 8px ${personColor(live[0]!.colorIndex)}` } : undefined"
           aria-hidden="true"
         />

@@ -19,7 +19,7 @@ const lane = (pitch: number) => `${props.track.id}:${pitch}`
 <template>
   <div role="rowgroup" class="flex flex-col gap-1" :aria-label="`Pianoroll ${track.name}, Oktave ${octaveOf(track.id)}`">
     <div v-for="(pitch, row) in pitches" :key="pitch" role="row" class="flex items-center gap-4">
-      <div role="rowheader" class="sticky left-0 z-10 flex h-7 w-32 shrink-0 items-center justify-end gap-2 bg-device pr-2 sm:w-48">
+      <div role="rowheader" class="sticky left-0 z-10 flex h-7 w-36 shrink-0 items-center justify-end gap-2 bg-device pr-2 sm:w-52">
         <button
           v-if="row === 0 || row === pitches.length - 1"
           class="flex size-7 items-center justify-center rounded-sm text-text-muted hover:bg-raised hover:text-text"

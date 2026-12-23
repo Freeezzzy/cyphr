@@ -47,7 +47,7 @@ function submit() {
     @close="close"
   >
     <form v-if="target" class="flex flex-col gap-6 p-4 sm:p-6" @submit.prevent="submit">
-      <h2 id="track-dialog-title" class="text-xl font-medium">
+      <h2 id="track-dialog-title" class="font-display pt-1 text-4xl">
         {{ adding ? 'Neue Spur' : `Sound für ${track?.name}` }}
       </h2>
       <div v-if="adding" class="flex flex-col gap-6 sm:flex-row">
@@ -76,7 +76,7 @@ function submit() {
         <button type="button" class="h-11 rounded-sm px-4 hover:bg-raised" @click="close">
           Abbrechen
         </button>
-        <button type="submit" class="h-11 whitespace-nowrap rounded-sm bg-text px-5 font-medium text-surface hover:bg-white">
+        <button type="submit" class="h-11 whitespace-nowrap rounded-sm bg-text px-5 font-medium text-on-text hover:bg-text/85">
           {{ adding ? 'Spur anlegen' : 'Sound übernehmen' }}
         </button>
       </div>

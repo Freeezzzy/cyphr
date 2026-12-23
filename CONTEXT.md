@@ -41,7 +41,7 @@ Every client plays audio locally (Web Audio). Only the pattern data is synchroni
 
 ## Design
 
-Dark, reduced, graphic. Each person has a colour; ownership, suggestions and presence must be readable without text – but never through colour alone (also shape, initials, dashed outlines). No emojis in the UI, only icons. Touch targets ≥ 44 px; the grid must work on a phone.
+Dark room, light device: the grid sits on a bone-coloured faceplate with black rubber pads, a red LED row for the playhead and a dark display with red digits for the tempo. Type: Archivo, narrow and heavy in capitals for headlines (like a party flyer), wide small capitals for labels printed on the device; Martian Mono only for numbers and notes. Each person has a colour; ownership, suggestions and presence must be readable without text – but never through colour alone (also shape, initials, dashed outlines). No emojis in the UI, only icons. Touch targets ≥ 44 px; the grid must work on a phone.
 
 ## Scope until the deadline (22 January)
 

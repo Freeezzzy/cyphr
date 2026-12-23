@@ -55,10 +55,10 @@ const label = computed(() => {
     :aria-haspopup="summary ? 'true' : undefined"
     :aria-label="label"
     :style="style"
-    class="flex w-11 items-center justify-center rounded-sm border transition-transform duration-100 ease-out active:scale-90"
+    class="flex w-11 items-center justify-center rounded-[3px] border transition-transform duration-100 ease-out active:scale-90"
     :class="[compact ? 'h-7' : 'h-11', on
       ? 'data-now:scale-90 data-now:brightness-125'
-      : [compact && isBlackKey(pitch) ? 'bg-surface' : start % 4 === 0 ? 'bg-downbeat' : 'bg-pad', 'border-pad-edge shadow-[inset_0_1px_0_rgb(255_255_255/0.05)] hover:border-text data-now:border-text data-now:bg-playhead']]"
+      : [compact && isBlackKey(pitch) ? 'bg-surface' : start % 4 === 0 ? 'bg-downbeat' : 'bg-pad', 'border-pad-edge shadow-pad hover:border-pad-hi data-now:border-pad-hi data-now:bg-playhead']]"
     @click="summary ? emit('expand') : pressStep(track, start, pitch)"
     @focus="emit('focus')"
   >

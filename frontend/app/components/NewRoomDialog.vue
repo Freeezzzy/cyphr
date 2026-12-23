@@ -36,7 +36,7 @@ defineExpose({ show, close: () => dialog.value?.close() })
     class="m-auto w-[min(100vw-2rem,48rem)] rounded-sm border bg-device p-0 text-text shadow-edge backdrop:bg-black/70"
   >
     <form class="flex flex-col gap-6 p-6" @submit.prevent="submit">
-      <h2 id="new-room-title" class="text-xl font-medium">
+      <h2 id="new-room-title" class="font-display pt-1 text-4xl">
         Neuen Raum anlegen
       </h2>
       <label class="flex flex-col gap-2">
@@ -69,7 +69,7 @@ defineExpose({ show, close: () => dialog.value?.close() })
         <button type="button" class="h-11 rounded-sm px-4 hover:bg-raised" @click="dialog?.close()">
           Abbrechen
         </button>
-        <button type="submit" class="h-11 rounded-sm bg-text px-5 font-medium text-surface hover:bg-white disabled:opacity-50" :disabled="busy">
+        <button type="submit" class="h-11 rounded-sm bg-text px-5 font-medium text-on-text hover:bg-text/85 disabled:opacity-50" :disabled="busy">
           {{ busy ? 'Lege an …' : 'Raum anlegen' }}
         </button>
       </div>

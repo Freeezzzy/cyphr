@@ -63,7 +63,7 @@ function onRemove(room: RoomRef) {
     </header>
 
     <section v-if="!user" class="flex max-w-[40rem] flex-col gap-4 py-8 sm:py-16">
-      <h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">
+      <h1 class="font-display text-5xl sm:text-7xl">
         Baut zusammen einen Beat, live im Browser.
       </h1>
       <p class="max-w-[65ch] text-lg text-text-muted">
@@ -74,24 +74,24 @@ function onRemove(room: RoomRef) {
     <section v-else class="flex flex-col gap-6">
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div class="flex flex-col gap-1">
-          <h1 class="text-3xl font-semibold tracking-tight">
+          <h1 class="font-display text-5xl sm:text-6xl">
             Deine Räume
           </h1>
           <p class="text-text-muted">
             Öffne einen Raum oder leg einen neuen mit einem Stil an.
           </p>
         </div>
-        <button class="flex h-11 items-center gap-2 rounded-sm bg-text px-4 font-medium text-surface hover:bg-white" @click="dialog?.show()">
+        <button class="flex h-11 items-center gap-2 rounded-sm bg-text px-4 font-medium text-on-text hover:bg-text/85" @click="dialog?.show()">
           <PlusIcon class="size-4" aria-hidden="true" />
           Raum anlegen
         </button>
       </div>
 
-      <p v-if="!rooms.length" class="rounded-sm border border-dashed border-pad-edge p-6 text-text-muted">
+      <p v-if="!rooms.length" class="rounded-[6px] border-2 border-dashed border-line p-6 text-text-muted">
         Noch keine Räume. Leg den ersten an und such dir einen Stil aus.
       </p>
 
-      <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <RoomCard
           v-for="room in rooms"
           :key="room.id"

@@ -61,20 +61,21 @@ function onPointerOver(event: PointerEvent) {
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-[1200px] py-4 sm:px-6 sm:py-8">
-    <div class="border-y bg-device shadow-edge sm:rounded-sm sm:border">
-      <div class="overflow-x-auto px-3 pb-3 pt-2 sm:px-5 sm:pb-5">
+  <section class="mx-auto w-full max-w-[1200px] py-4 sm:px-6 sm:py-6">
+    <div class="faceplate shadow-edge sm:rounded-[6px]">
+      <TransportBar />
+      <div class="overflow-x-auto px-3 pb-3 pt-3 sm:px-5 sm:pb-5">
         <div class="flex w-max flex-col gap-2">
           <!-- LED row: beat numbers and one light per step; the playhead lights it (see useTransport). -->
           <div class="flex items-end gap-4" aria-hidden="true">
-            <div class="sticky left-0 z-10 w-32 shrink-0 self-stretch bg-device sm:w-48" />
+            <div class="sticky left-0 z-10 w-36 shrink-0 self-stretch bg-device sm:w-52" />
             <div class="flex gap-4">
               <div v-for="beat in rulerBeats" :key="beat" class="flex gap-1">
                 <div v-for="i in 4" :key="i" class="flex w-11 flex-col items-center gap-1.5">
-                  <span class="h-4 font-mono text-xs leading-4 tabular-nums" :class="(beat - 1) % 4 === 0 ? 'text-text' : 'text-text-muted'">
+                  <span class="silk h-4" :class="(beat - 1) % 4 === 0 ? 'text-text' : 'text-text-muted'">
                     {{ i === 1 ? ((beat - 1) % 4) + 1 : '' }}
                   </span>
-                  <span :data-ruler-step="(beat - 1) * 4 + i - 1" class="h-1 w-full rounded-full bg-pad data-now:bg-text data-now:shadow-[0_0_8px_rgb(255_255_255/0.6)]" />
+                  <span :data-ruler-step="(beat - 1) * 4 + i - 1" class="h-1.5 w-full rounded-full bg-led-off data-now:bg-led data-now:shadow-[0_0_10px_var(--led)]" />
                 </div>
               </div>
             </div>
@@ -108,7 +109,7 @@ function onPointerOver(event: PointerEvent) {
       </div>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-3 py-3 sm:px-5">
         <button
-          class="flex h-11 items-center gap-2 rounded-sm border border-dashed border-pad-edge px-3 text-sm hover:bg-raised disabled:opacity-50"
+          class="silk flex h-11 items-center gap-2 rounded-sm border-2 border-dashed border-line px-3 hover:bg-raised disabled:opacity-50"
           :disabled="tracks.length >= MAX_TRACKS"
           @click="addTrack"
         >

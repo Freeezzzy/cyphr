@@ -34,7 +34,7 @@ const count = computed(() => (open.value.length === 1 ? '1 Änderung' : `${open.
       <button class="h-11 rounded-sm px-3 text-sm hover:bg-raised" @click="resolve(track, false)">
         Ablehnen
       </button>
-      <button class="h-11 rounded-sm bg-text px-4 text-sm font-medium text-surface hover:bg-white" @click="resolve(track, true)">
+      <button class="h-11 rounded-sm bg-text px-4 text-sm font-medium text-on-text hover:bg-text/85" @click="resolve(track, true)">
         Annehmen
       </button>
     </div>
