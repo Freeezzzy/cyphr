@@ -18,18 +18,19 @@ export function useZoom(name: string, x: Range, y: Range) {
     const range = horizontal ? x : y
     const next = clamp(size.value * Math.exp(-(event.deltaY || event.deltaX) * 0.002), range)
     if (next === size.value) return
-    // The scrolling window around the editor: its scroll moves with the zoom, so the spot under the
-    // mouse stays put. Set after Vue has drawn the new size, or the browser would cut it short.
-    const scroller = (event.currentTarget as HTMLElement).closest<HTMLElement>('.overflow-auto')
-    const box = scroller?.getBoundingClientRect()
-    const scale = next / size.value
+    // The scrolling window around the editor scrolls by as much as the spot under the mouse moves,
+    // measured from the start of the grid (marked data-zoom-origin; the keyboard or lane names
+    // beside it do not grow). Set after Vue has drawn the new size, or the browser cuts it short.
+    const target = event.currentTarget as HTMLElement
+    const scroller = target.closest<HTMLElement>('.overflow-auto')
+    const origin = (target.querySelector<HTMLElement>('[data-zoom-origin]') ?? target).getBoundingClientRect()
+    const at = horizontal ? event.clientX - origin.left : event.clientY - origin.top
+    const shift = at * (next / size.value - 1)
     size.value = next
-    if (!scroller || !box) return
-    const pointer = horizontal ? event.clientX - box.left : event.clientY - box.top
-    const at = (horizontal ? scroller.scrollLeft : scroller.scrollTop) + pointer
+    if (!scroller) return
     await nextTick()
-    if (horizontal) scroller.scrollLeft = at * scale - pointer
-    else scroller.scrollTop = at * scale - pointer
+    if (horizontal) scroller.scrollLeft += shift
+    else scroller.scrollTop += shift
   }
 
   return { width, height, onWheel, reset: () => ((width.value = x.start), (height.value = y.start)) }

@@ -40,24 +40,27 @@ function onRuler(event: MouseEvent) {
 
 <template>
   <div class="w-max min-w-full" @wheel="zoom.onWheel">
-    <div class="sticky top-0 z-30 h-12 border-b bg-panel">
-      <div class="sticky left-0 flex h-full w-max items-center gap-4 whitespace-nowrap px-3 text-sm">
-        <button class="h-9 shrink-0 rounded-sm border border-line px-3 hover:bg-raised pointer-coarse:h-11" @click="place(current, 0, songBars)">
-          „{{ nameOf(current) }}“ ans Songende setzen
-        </button>
-        <p class="hidden text-text-muted sm:block">
-          Klick setzt „{{ nameOf(current) }}“ · Ziehen verschiebt, Shift kopiert · rechter Rand ändert die Länge · Rechtsklick löscht · Strg + Ziehen wählt aus · Strg/Alt + Mausrad zoomt
-        </p>
+    <!-- Toolbar and bar numbers stay on top together, however high the toolbar wraps. -->
+    <div class="sticky top-0 z-30">
+      <div class="border-b bg-panel">
+        <div class="sticky left-0 flex min-h-12 w-max max-w-[100cqw] flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 text-sm">
+          <button class="h-9 shrink-0 rounded-sm border border-line px-3 hover:bg-raised pointer-coarse:h-11" @click="place(current, 0, songBars)">
+            „{{ nameOf(current) }}“ ans Songende setzen
+          </button>
+          <p class="hidden text-text-muted sm:block">
+            Klick setzt „{{ nameOf(current) }}“ · Ziehen verschiebt, Shift kopiert · rechter Rand ändert die Länge · Rechtsklick löscht · Strg + Ziehen wählt aus · Strg/Alt + Mausrad zoomt
+          </p>
+        </div>
       </div>
-    </div>
-    <div class="sticky top-12 z-20 flex h-6 bg-panel font-mono text-[10px] text-text-muted">
-      <span class="sticky left-0 z-10 w-20 shrink-0 border-r bg-panel" aria-hidden="true" />
-      <div class="relative flex cursor-pointer" title="Klick setzt den Start des Songs" @click="onRuler">
-        <span v-for="bar in bars" :key="bar" class="shrink-0 overflow-hidden border-l border-border pl-1 leading-6" :class="(bar - 1) % 4 === 0 && 'border-line text-text'" :style="{ width: `${BAR}px` }" aria-hidden="true">
-          {{ BAR >= 24 || (bar - 1) % 4 === 0 ? bar : '' }}
-        </span>
-        <span class="pointer-events-none absolute bottom-0 size-0 -translate-x-1/2 border-x-[5px] border-t-[6px] border-x-transparent border-t-led" :style="{ left: `${songStart * BAR}px` }" aria-hidden="true" />
-        <span class="sr-only" role="status">Song startet bei Takt {{ songStart + 1 }}</span>
+      <div class="flex h-6 bg-panel font-mono text-[10px] text-text-muted">
+        <span class="sticky left-0 z-10 w-20 shrink-0 border-r bg-panel" aria-hidden="true" />
+        <div class="relative flex cursor-pointer" title="Klick setzt den Start des Songs" @click="onRuler">
+          <span v-for="bar in bars" :key="bar" class="shrink-0 overflow-hidden border-l border-border pl-1 leading-6" :class="(bar - 1) % 4 === 0 && 'border-line text-text'" :style="{ width: `${BAR}px` }" aria-hidden="true">
+            {{ BAR >= 24 || (bar - 1) % 4 === 0 ? bar : '' }}
+          </span>
+          <span class="pointer-events-none absolute bottom-0 size-0 -translate-x-1/2 border-x-[5px] border-t-[6px] border-x-transparent border-t-led" :style="{ left: `${songStart * BAR}px` }" aria-hidden="true" />
+          <span class="sr-only" role="status">Song startet bei Takt {{ songStart + 1 }}</span>
+        </div>
       </div>
     </div>
     <div class="flex">
@@ -78,6 +81,7 @@ function onRuler(event: MouseEvent) {
         }"
         role="group"
         aria-label="Song"
+        data-zoom-origin
         @pointerdown="editor.down"
         @pointermove="editor.over"
         @pointerup="editor.up"

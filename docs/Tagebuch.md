@@ -392,3 +392,23 @@ Wunsch: „mach die Patterns rechts und mach sie collapsable, dass man sieht, wa
 
 - Browser-Test: Liste sichtbar, aktuelles Pattern ist aufgeklappt und zeigt Kick, Snare, Hi-Hat, Keys mit der richtigen Zahl an Schritten; Hook zeigt „Noch keine Noten“; Zuklappen; Klick wechselt das Pattern (Auswahlfeld oben zeigt es auch); + legt ein Pattern an; Ziehen in die Playlist setzt es auf Reihe 3, Takt 6; Breite ziehen; Ein-/Ausblenden.
 - Der Fenster-Test läuft weiter. Ein bewusst über den Rand geschobenes Fenster reicht jetzt unter die Pattern-Liste – wie in FL darf ein Fenster hinausragen.
+
+---
+
+## Zoom im Piano Roll (23.12.2026)
+
+- **Strg + Mausrad** (oder Trackpad-Pinch) macht die Schritte breiter oder schmaler (10–96 px), **Alt + Mausrad** die Tonhöhen-Reihen höher oder niedriger (12–40 px). Die Größe bleibt in diesem Browser gespeichert.
+- Es ist dasselbe `useZoom` wie in der Playlist. Neu: Es rechnet ab dem Anfang des Rasters (`data-zoom-origin`), nicht ab dem Fensterrand. Die Klaviatur links (bzw. die Reihennamen in der Playlist) wächst nämlich nicht mit; sonst wanderte die Stelle unter der Maus um deren Breite weg.
+- Auf Touch-Geräten beginnt der Zoom wie bisher mit größeren Zellen (40 × 28 px).
+
+### Hürde: abgeschnittene Kopfzeilen
+
+Nach dem Zoomen und Scrollen war die Kopfzeile von Piano Roll und Playlist links abgeschnitten („ys“ statt „Spur Keys“). Gemessen: Die Kopfzeile war mit ihrem langen Hinweistext 1016 px breit, das Fenster nur 938 px. Ein `sticky`-Element kann nur so weit mitwandern, wie sein Elternelement reicht – also wurde es abgeschnitten.
+
+Lösung: Jedes Fenster ist jetzt ein CSS-Container (`@container`), und die Kopfzeilen sind höchstens `100cqw` breit, also so breit wie das sichtbare Fenster. Dann bricht der Text um. In der Playlist kleben Kopfzeile und Taktleiste jetzt als ein Block oben, damit sich die Taktleiste nicht unter eine zweizeilige Kopfzeile schiebt.
+
+### Geprüft
+
+- Zoom-Test: Strg + Mausrad → Schrittbreite 28 → 62 px, Alt + Mausrad → Reihenhöhe 20 → 40 px; die Tonhöhe unter der Maus bleibt exakt (59,15 vorher und nachher). Horizontal kann das Fenster nur so weit scrollen, wie der Inhalt breiter ist – ein Takt passt fast ganz hinein, deshalb verschiebt sich die Stelle dort leicht. Ein Klick nach dem Zoomen trifft die richtige Zelle; nach Neuladen ist der Zoom noch da.
+- Gemessen nach der Korrektur: Kopfzeile 938 px = Fensterbreite.
+- Piano-Roll- und Playlist-Tests liefern dieselben Werte wie vorher.

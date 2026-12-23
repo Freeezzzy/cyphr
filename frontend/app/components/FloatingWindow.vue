@@ -69,7 +69,8 @@ function drag(event: PointerEvent, edges: string) {
         </button>
       </template>
     </header>
-    <div class="min-h-0 flex-1 overflow-auto">
+    <!-- A container, so a toolbar inside can be as wide as the window (100cqw) and wrap, not overflow. -->
+    <div class="@container min-h-0 flex-1 overflow-auto">
       <slot />
     </div>
     <template v-if="!filled">

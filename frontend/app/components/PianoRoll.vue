@@ -15,10 +15,11 @@ const editor = useRollEditor(track)
 const { shown, selected, drag, replace } = editor
 const { cursor, onKeydown } = useRollKeys(track, editor)
 
-// Bigger cells for fingers.
-const coarse = useMediaQuery('(pointer: coarse)')
-const CELL = computed(() => (coarse.value ? 40 : 28))
-const ROW = computed(() => (coarse.value ? 28 : 20))
+// Ctrl + wheel makes the steps wider, Alt + wheel the rows taller (useZoom); bigger at first for fingers.
+const coarse = useMediaQuery('(pointer: coarse)').value
+const zoom = useZoom('roll', { min: 10, max: 96, start: coarse ? 40 : 28 }, { min: 12, max: 40, start: coarse ? 28 : 20 })
+const CELL = zoom.width
+const ROW = zoom.height
 const PITCHES = Array.from({ length: HIGHEST_PITCH - LOWEST_PITCH + 1 }, (_, i) => HIGHEST_PITCH - i)
 const color = computed(() => (track.value && ownerOf(track.value) ? personColor(ownerOf(track.value)!.colorIndex) : 'var(--free-note)'))
 const locked = computed(() => !!track.value && suggests(track.value))
@@ -81,7 +82,7 @@ watch(() => track.value?.id, () => (selected.value = new Set()))
     </p>
     <template v-else>
       <div class="sticky top-0 z-30 border-b bg-panel">
-        <div class="sticky left-0 flex w-max flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm">
+        <div class="sticky left-0 flex w-max max-w-[100cqw] flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm">
           <label class="flex items-center gap-2">
             <span class="text-text-muted">Spur</span>
             <select :value="track.id" class="h-9 rounded-sm border border-line bg-surface px-2 pointer-coarse:h-11" @change="trackId = ($event.target as HTMLSelectElement).value">
@@ -89,18 +90,19 @@ watch(() => track.value?.id, () => (selected.value = new Set()))
             </select>
           </label>
           <span v-if="locked" class="text-text-muted">Gesperrt von {{ ownerOf(track)?.name }}: deine Klicks werden Vorschläge.</span>
-          <span v-else class="hidden text-text-muted lg:inline">Klick setzt · Ziehen verschiebt · rechtes Ende ziehen ändert die Länge · Rechtsklick löscht · Strg + Ziehen wählt aus</span>
+          <span v-else class="hidden text-text-muted lg:inline">Klick setzt · Ziehen verschiebt · rechtes Ende ziehen ändert die Länge · Rechtsklick löscht · Strg + Ziehen wählt aus · Strg/Alt + Mausrad zoomt</span>
         </div>
         <div v-if="open.length" class="sticky left-0 w-max px-3 pb-2">
           <SuggestionBar :track="track" />
         </div>
       </div>
-      <div class="flex flex-1">
+      <div class="flex flex-1" @wheel="zoom.onWheel">
         <RollKeyboard :pitches="PITCHES" :row="ROW" :sound="track.sound" />
         <div
           ref="canvas"
           tabindex="0"
           role="application"
+          data-zoom-origin
           :aria-label="`Piano Roll ${track.name}. Pfeiltasten bewegen den Cursor, Enter setzt oder löscht eine Note, Strg+A wählt alles aus.`"
           class="relative shrink-0 touch-none select-none focus-visible:outline-offset-[-2px]"
           :style="{ width: `${track.steps * CELL}px`, height: `${PITCHES.length * ROW}px`, cursor: pointer }"
