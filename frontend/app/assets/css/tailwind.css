@@ -32,9 +32,9 @@
     --color-led-off: var(--led-off);
     --color-lcd: var(--lcd);
     /* The device lies on the table: a light top edge and a soft shadow under it. */
-    --shadow-edge: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 24px 48px -20px rgb(0 0 0 / 0.9);
+    --shadow-edge: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 24px 48px -20px rgb(0 0 0 / 0.9);
     /* A rubber pad stands a little out of the plate. */
-    --shadow-pad: 0 2px 3px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.08);
+    --shadow-pad: 0 2px 3px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06);
 
     /* shadcn-vue roles, mapped onto the same values. */
     --color-ring: var(--ring);
@@ -66,7 +66,7 @@
 :root {
     color-scheme: dark;
 
-    /* The room around the device: warm black, the text in the color of the plate. */
+    /* The room around the device: warm black, bone-colored text. */
     --surface: #0e0d0c;
     --panel: #181715;
     --raised: #262420;
@@ -76,19 +76,19 @@
     --on-text: #0e0d0c;
     --border: #2e2b27;
 
-    /* The device (see .faceplate): black rubber pads on a light plate. */
-    --device: #181715;
-    --pad: #24221f;
-    --downbeat: #37332e;
-    --pad-edge: #0e0d0c;
+    /* The device: one step lighter than the room, with recessed pads whose edge keeps 3:1 against it. */
+    --device: #1d1b19;
+    --pad: #2a2724;
+    --downbeat: #36322d;
+    --pad-edge: #6e685e;
     --pad-hi: #f2ede3;
     --playhead: #5a554d;
-    /* Notes of a free track: a lit grey, clearly lighter than a pad (5.2:1), darker than the plate, nobody's color. */
-    --free-note: #9a9385;
+    /* Notes of a free track: a lit bone grey, clearly set but quieter than the person colors. */
+    --free-note: #b8b1a3;
     /* The red LED of the playhead, the dark window of the tempo display. */
     --led: #ff3b1f;
-    --led-off: #c4bba8;
-    --lcd: #12110f;
+    --led-off: #3d3934;
+    --lcd: #0b0a09;
 
     /* Person colors, by colorIndex. Always shown together with initials. */
     --person-0: #ff7a1a;
@@ -116,18 +116,9 @@
     --radius: 2px;
 }
 
-/* The light plate of the device. Inside it the text roles turn dark; pads and badges stay as they are. */
+/* The device itself. */
 .faceplate {
-    --device: #e9e3d5;
-    --text: #141210;
-    --text-muted: #5a5449;
-    --on-text: #f2ede3;
-    --raised: #d8d0be;
-    --panel: #f4f0e7;
-    --line: #6c665b;
-    --border: #c6bdaa;
     background-color: var(--device);
-    color: var(--text);
 }
 
 @layer base {

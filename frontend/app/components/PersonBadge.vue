@@ -2,7 +2,7 @@
 // A person as a round badge with their initials, in their room color.
 // Initials always, never color alone: four colors are not enough for everyone (color blindness, a fifth person).
 const props = defineProps<{ name: string; colorIndex?: number; you?: boolean }>()
-const color = computed(() => (props.colorIndex === undefined ? 'var(--led-off)' : personColor(props.colorIndex)))
+const color = computed(() => (props.colorIndex === undefined ? 'var(--line)' : personColor(props.colorIndex)))
 </script>
 
 <template>
