@@ -31,6 +31,7 @@
     --color-led: var(--led);
     --color-led-off: var(--led-off);
     --color-lcd: var(--lcd);
+    --color-titlebar: var(--titlebar);
     /* The device lies on the table: a light top edge and a soft shadow under it. */
     --shadow-edge: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 24px 48px -20px rgb(0 0 0 / 0.9);
     /* A rubber pad stands a little out of the plate. */
@@ -66,29 +67,33 @@
 :root {
     color-scheme: dark;
 
-    /* The room around the device: warm black, bone-colored text. */
-    --surface: #0e0d0c;
-    --panel: #181715;
-    --raised: #262420;
-    --line: #7d776c;
-    --text: #f2ede3;
-    --text-muted: #a8a196;
-    --on-text: #0e0d0c;
-    --border: #2e2b27;
+    /* The studio around the windows: near black, neutral greys like a DAW at night. */
+    --surface: #111214;
+    --panel: #1b1d20;
+    --raised: #2a2d31;
+    --line: #767c83;
+    --text: #e8eaec;
+    --text-muted: #a0a6ad;
+    --on-text: #111214;
+    --border: #2d3034;
+    /* Window title bars: a step lighter than the window, so each window reads as one object. */
+    --titlebar: #26292d;
+    --titlebar-hi: #30343a;
 
-    /* The device: one step lighter than the room, with recessed pads whose edge keeps 3:1 against it. */
-    --device: #1d1b19;
-    --pad: #2a2724;
-    --downbeat: #36322d;
-    --pad-edge: #6e685e;
-    --pad-hi: #f2ede3;
-    --playhead: #5a554d;
-    /* Notes of a free track: a lit bone grey, clearly set but quieter than the person colors. */
-    --free-note: #b8b1a3;
+    /* The windows and their steps. Steps alternate by beat (groups of four), as on a step sequencer:
+       plain grey, then a warm grey. Their edge keeps 3:1 against the window. */
+    --device: #1b1d20;
+    --pad: #2e3135;
+    --downbeat: #3b3234;
+    --pad-edge: #6c7279;
+    --pad-hi: #e8eaec;
+    --playhead: #5b6067;
+    /* Notes of a free track: a lit light grey, clearly set but quieter than the person colors. */
+    --free-note: #b6bbc1;
     /* The red LED of the playhead, the dark window of the tempo display. */
     --led: #ff3b1f;
-    --led-off: #3d3934;
-    --lcd: #0b0a09;
+    --led-off: #3a3d42;
+    --lcd: #0a0b0c;
 
     /* Person colors, by colorIndex. Always shown together with initials. */
     --person-0: #ff7a1a;

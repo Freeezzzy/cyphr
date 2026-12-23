@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One room: the header with playing and tempo, and the beat grid.
+// One room, as one screen like a DAW: the toolbar on top, the windows below over the full height.
 // It is asked over REST first whether the room exists for me; everything else comes over the live connection.
 const roomId = useRoute().params.id as string
 const exists = !!(await useRooms().getRoom(roomId))
@@ -29,12 +29,14 @@ onBeforeUnmount(() => {
       Zu deinen Räumen
     </NuxtLink>
   </main>
-  <div v-else class="min-h-screen">
-    <RoomHeader />
+  <div v-else class="flex h-dvh flex-col overflow-hidden">
+    <RoomToolbar />
     <ProposalBanner />
-    <TrackGrid v-if="loaded" />
-    <p v-else class="p-4 text-sm text-text-muted" role="status">
-      Lade den Raum …
-    </p>
+    <div class="flex min-h-0 flex-1">
+      <TrackGrid v-if="loaded" />
+      <p v-else class="p-4 text-sm text-text-muted" role="status">
+        Lade den Raum …
+      </p>
+    </div>
   </div>
 </template>

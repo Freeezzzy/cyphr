@@ -4,7 +4,7 @@ import type { Peer } from '~/types/live'
 
 // The beat grid: one row per track, time from left to right. It is a WAI-ARIA grid:
 // Tab enters it once, the arrow keys move between steps, Space or Enter sets and clears a step.
-// Only the grid scrolls sideways on a narrow screen; the track names stay in place.
+// The window fills the room below the toolbar and scrolls itself; the track names stay in place.
 const { tracks } = useRoom()
 const { addTrack } = useTrackDialog()
 // Which view I look at: the channel rack (the pattern I am working on) or the playlist (the song). Mine alone.
@@ -65,24 +65,23 @@ function onPointerOver(event: PointerEvent) {
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-[1200px] py-4 sm:px-6 sm:py-6">
-    <div class="faceplate shadow-edge sm:rounded-[6px]">
-      <TransportBar />
-      <div role="tablist" aria-label="Ansicht" class="flex gap-1 border-b px-3 pt-2 sm:px-5">
-        <button
-          v-for="tab in VIEWS"
-          :key="tab.id"
-          role="tab"
-          :aria-selected="view === tab.id"
-          class="silk -mb-px h-11 border-b-2 border-transparent px-3 text-text-muted hover:text-text aria-selected:border-text aria-selected:text-text"
-          @click="view = tab.id"
-        >
-          {{ tab.label }}
-        </button>
-      </div>
-      <PatternBar />
+  <section class="flex min-h-0 min-w-0 flex-1 flex-col bg-panel">
+    <!-- The window's title bar: its tabs switch what the window shows, as the window buttons in a DAW. -->
+    <div role="tablist" aria-label="Fenster" class="flex h-10 shrink-0 items-end gap-0.5 border-b bg-titlebar px-2">
+      <button
+        v-for="tab in VIEWS"
+        :key="tab.id"
+        role="tab"
+        :aria-selected="view === tab.id"
+        class="silk -mb-px h-9 rounded-t-sm border border-transparent px-3 text-text-muted hover:text-text aria-selected:border-border aria-selected:border-b-panel aria-selected:bg-panel aria-selected:text-text"
+        @click="view = tab.id"
+      >
+        {{ tab.label }}
+      </button>
+    </div>
+    <div class="min-h-0 flex-1 overflow-auto">
       <SongPlaylist v-if="view === 'song'" />
-      <div v-else class="overflow-x-auto px-3 pb-3 pt-3 sm:px-5 sm:pb-5">
+      <div v-else class="p-3">
         <div class="flex w-max flex-col gap-2">
           <!-- LED row: beat numbers and one light per step; the playhead lights it (see useTransport). -->
           <div class="flex items-end gap-4" aria-hidden="true">
@@ -125,23 +124,23 @@ function onPointerOver(event: PointerEvent) {
           </div>
         </div>
       </div>
-      <div v-if="view === 'rack'" class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-3 py-3 sm:px-5">
-        <button
-          class="silk flex h-11 items-center gap-2 rounded-sm border-2 border-dashed border-line px-3 hover:bg-raised disabled:opacity-50"
-          :disabled="tracks.length >= MAX_TRACKS"
-          @click="addTrack"
-        >
-          <PlusIcon class="size-4" aria-hidden="true" />
-          Spur
-          <span class="sr-only">hinzufügen</span>
-        </button>
-        <p v-if="tracks.length >= MAX_TRACKS" class="text-sm text-text-muted">
-          Mehr als {{ MAX_TRACKS }} Spuren gehen nicht.
-        </p>
-        <p v-else-if="!hintSeen" class="max-w-[65ch] text-sm text-text-muted">
-          Tippe auf ein Pad, um einen Ton zu setzen, oder auf + vor einer Spur, um sie zu übernehmen. Alle im Raum sehen es sofort.
-        </p>
-      </div>
+    </div>
+    <div v-if="view === 'rack'" class="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t px-3 py-2">
+      <button
+        class="silk flex h-11 items-center gap-2 rounded-sm border-2 border-dashed border-line px-3 hover:bg-raised disabled:opacity-50"
+        :disabled="tracks.length >= MAX_TRACKS"
+        @click="addTrack"
+      >
+        <PlusIcon class="size-4" aria-hidden="true" />
+        Spur
+        <span class="sr-only">hinzufügen</span>
+      </button>
+      <p v-if="tracks.length >= MAX_TRACKS" class="text-sm text-text-muted">
+        Mehr als {{ MAX_TRACKS }} Spuren gehen nicht.
+      </p>
+      <p v-else-if="!hintSeen" class="max-w-[65ch] text-sm text-text-muted">
+        Tippe auf ein Pad, um einen Ton zu setzen, oder auf + vor einer Spur, um sie zu übernehmen. Alle im Raum sehen es sofort.
+      </p>
     </div>
     <TrackDialog />
   </section>

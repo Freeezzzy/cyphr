@@ -25,8 +25,8 @@ const what = computed(() => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-[1200px] sm:px-6" role="status">
-    <div v-if="proposal" class="mt-4 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-y bg-raised px-3 py-2 sm:rounded-sm sm:border sm:px-4">
+  <div role="status">
+    <div v-if="proposal" class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-b bg-raised px-3 py-1.5">
       <PersonBadge v-if="proposer" :name="proposer.name" :color-index="proposer.colorIndex" :you="mine" />
       <p class="min-w-0 flex-1 text-sm">
         {{ mine ? 'Du willst' : `${nameOf(proposal.userId)} will` }} {{ what }} für alle abspielen
@@ -36,19 +36,19 @@ const what = computed(() => {
           <template v-if="proposal.objections.length">· {{ proposal.objections.length }} Einspruch</template>
         </span>
       </p>
-      <button v-if="mine" class="h-11 rounded-sm border border-line px-4 text-sm hover:bg-surface" @click="cancel">
+      <button v-if="mine" class="h-10 rounded-sm border border-line px-4 text-sm hover:bg-surface pointer-coarse:h-11" @click="cancel">
         Zurückziehen
       </button>
       <button
         v-else
-        class="h-11 rounded-sm border border-line px-4 text-sm hover:bg-surface disabled:opacity-50"
+        class="h-10 rounded-sm border border-line px-4 text-sm hover:bg-surface disabled:opacity-50 pointer-coarse:h-11"
         :disabled="objected"
         @click="object(proposal.id)"
       >
         {{ objected ? 'Einspruch erhoben' : 'Einspruch' }}
       </button>
     </div>
-    <p v-else-if="notice" class="flex min-h-11 items-center px-3 pt-4 text-sm text-text-muted sm:px-0">
+    <p v-else-if="notice" class="flex min-h-10 items-center border-b px-3 text-sm text-text-muted">
       {{ notice }}
     </p>
   </div>
