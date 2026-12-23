@@ -50,7 +50,7 @@ function onPointerOver(event: PointerEvent) {
 <template>
   <section class="flex flex-col gap-4 py-6">
     <p v-if="!hintSeen" class="px-4 text-sm text-text-muted">
-      Tippe auf ein Feld, um einen Ton zu setzen. Alle im Raum sehen deine Änderungen sofort.
+      Tippe auf ein Feld, um einen Ton zu setzen, oder auf + vor einer Spur, um sie zu übernehmen. Alle im Raum sehen deine Änderungen sofort.
     </p>
     <div class="h-0.5 bg-raised" aria-hidden="true">
       <div data-loop-progress class="h-full origin-left bg-text" style="transform: scaleX(0)" />
@@ -65,14 +65,15 @@ function onPointerOver(event: PointerEvent) {
         @pointerover="onPointerOver"
         @pointerleave="sendHover(null)"
       >
-        <TrackRow
-          v-for="(track, row) in tracks"
-          :key="track.id"
-          :track="track"
-          :focused-step="focus.row === row ? focus.step : null"
-          :hovers="hovers[track.id] ?? {}"
-          @focus="start => (focus = { row, step: start })"
-        />
+        <template v-for="(track, row) in tracks" :key="track.id">
+          <TrackRow
+            :track="track"
+            :focused-step="focus.row === row ? focus.step : null"
+            :hovers="hovers[track.id] ?? {}"
+            @focus="start => (focus = { row, step: start })"
+          />
+          <SuggestionBar :track="track" />
+        </template>
       </div>
     </div>
   </section>

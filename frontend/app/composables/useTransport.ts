@@ -11,9 +11,11 @@ let scheduler: ReturnType<typeof createScheduler> | null = null
 let frame = 0
 
 export function useTransport() {
-  const { room, tracks, notes } = useRoom()
+  const { room, tracks, notes, suggestions } = useRoom()
   const playing = useState('playing', () => false)
   const muted = useState<Record<string, boolean>>('muted', () => ({}))
+  // Hearing open suggestions as if they were accepted, to decide about them. Personal, like mute.
+  const preview = useState('previewSuggestions', () => false)
 
   // Browsers only allow sound after a click; the context is created (and unlocked) on the first play.
   function audio() {
@@ -24,7 +26,12 @@ export function useTransport() {
       scheduler = createScheduler(ctx, (sound, time, velocity) => playSound(ctx!, out, sound, time, velocity), () => ({
         bpm: room.value?.bpm ?? 100,
         tracks: tracks.value,
-        velocityAt: (trackId, step) => notes.value[stepKey(trackId, step)],
+        velocityAt: (trackId, step) => {
+          const key = stepKey(trackId, step)
+          const suggestion = preview.value ? suggestions.value[key] : undefined
+          if (suggestion) return suggestion.wanted ? 100 : undefined
+          return notes.value[key]
+        },
         muted: trackId => !!muted.value[trackId],
       }))
     }
@@ -68,5 +75,14 @@ export function useTransport() {
     muted.value = { ...muted.value, [trackId]: !muted.value[trackId] }
   }
 
-  return { playing: readonly(playing), muted: readonly(muted), play, stop, toggle: () => (playing.value ? stop() : play()), toggleMute }
+  return {
+    playing: readonly(playing),
+    muted: readonly(muted),
+    preview: readonly(preview),
+    play,
+    stop,
+    toggle: () => (playing.value ? stop() : play()),
+    toggleMute,
+    togglePreview: () => (preview.value = !preview.value),
+  }
 }

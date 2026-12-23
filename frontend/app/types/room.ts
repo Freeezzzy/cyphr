@@ -21,7 +21,7 @@ export interface Room {
 }
 
 // One instrument line. steps is its own length: tracks of different length loop against each other.
-// ownerId: who owns it; missing = free.
+// ownerId: who owns it; missing = free. locked: only the owner changes it, everyone else suggests.
 export interface Track {
   id: string
   name: string
@@ -29,6 +29,15 @@ export interface Track {
   steps: number
   position: number
   ownerId?: string
+  locked: boolean
+}
+
+// A proposed change to one step of a locked track: wanted = true sets it, false clears it.
+export interface Suggestion {
+  trackId: string
+  start: number
+  wanted: boolean
+  userId: string
 }
 
 // The stored unit. The step grid is only one way to show notes.

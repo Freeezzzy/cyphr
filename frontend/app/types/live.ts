@@ -1,4 +1,4 @@
-import type { Note, Room, Track } from '~/types/room'
+import type { Note, Room, Suggestion, Track } from '~/types/room'
 
 // Where someone is pointing in the grid right now. Never stored.
 export type Hover = { trackId: string; start: number } | null
@@ -9,6 +9,10 @@ export type RoomCommand =
   | { type: 'step-set'; trackId: string; start: number; on: boolean }
   | { type: 'bpm'; bpm: number }
   | { type: 'hover'; hover: Hover }
+  | { type: 'claim' | 'release'; trackId: string }
+  | { type: 'lock'; trackId: string; locked: boolean }
+  | { type: 'suggest'; trackId: string; start: number; wanted: boolean | null }
+  | { type: 'resolve'; trackId: string; accept: boolean }
 
 // Another window in the same room. Every window is its own connection, so one person can have several.
 export type Peer = {
@@ -22,7 +26,11 @@ export type Peer = {
 
 // What the server sends: everything at once on connecting, then the commands of the others.
 export type LiveMessage =
-  | { type: 'snapshot'; room: Room; tracks: Track[]; notes: Note[]; peers: Peer[]; connectionId: string }
+  | { type: 'snapshot'; room: Room; tracks: Track[]; notes: Note[]; suggestions: Suggestion[]; peers: Peer[]; connectionId: string }
+  // Decided by the server, applied by everyone (the sender too): who owns a track, is it locked.
+  | { type: 'track'; track: Track }
+  | { type: 'suggestion'; trackId: string; start: number; suggestion: Suggestion | null }
+  | { type: 'resolved'; trackId: string; accept: boolean; suggestions: Suggestion[] }
   | { type: 'step-set'; trackId: string; start: number; on: boolean; userId: string }
   | { type: 'bpm'; bpm: number; userId: string }
   | { type: 'hover'; connectionId: string; hover: Hover }
