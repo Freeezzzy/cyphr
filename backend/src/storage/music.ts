@@ -2,22 +2,22 @@ import type { Template } from '../templates.js'
 import { check, checkList, supabase } from './client.js'
 
 // A track is the same in every pattern; its length and lock live per pattern (see patterns.ts).
-// ownerId: who owns the track; missing = free.
-export type Track = { id: string; name: string; sound: string; position: number; ownerId?: string }
+// ownerId: who owns the track; missing = free. volume 0–100 and pan -100–100: the channel's knobs.
+export type Track = { id: string; name: string; sound: string; position: number; ownerId?: string; volume: number; pan: number }
 // A note is identified by its pattern, its track, its step (start) and its pitch.
 export type Note = { patternId: string; trackId: string; start: number; pitch: number; length: number; velocity: number }
 
-export type TrackRow = { id: string; name: string; sound: string; position: number; owner_id: string | null }
+export type TrackRow = { id: string; name: string; sound: string; position: number; owner_id: string | null; volume: number; pan: number }
 type NoteRow = { pattern_id: string; track_id: string; start: number; pitch: number; length: number; velocity: number }
 
 export const DEFAULT_PITCH = 60
 export const DEFAULT_VELOCITY = 100
 export const DEFAULT_STEPS = 16
-export const TRACK_COLUMNS = 'id, name, sound, position, owner_id'
+export const TRACK_COLUMNS = 'id, name, sound, position, owner_id, volume, pan'
 export const NOTE_COLUMNS = 'pattern_id, track_id, start, pitch, length, velocity'
 
 export function toTrack(row: TrackRow): Track {
-  return { id: row.id, name: row.name, sound: row.sound, position: row.position, ownerId: row.owner_id ?? undefined }
+  return { id: row.id, name: row.name, sound: row.sound, position: row.position, ownerId: row.owner_id ?? undefined, volume: row.volume, pan: row.pan }
 }
 
 export function toNote(row: NoteRow): Note {
@@ -51,8 +51,8 @@ export async function insertTemplate(roomId: string, template: Template, creator
   if (!empty) check(await supabase.from('clips').insert({ id: crypto.randomUUID(), room_id: roomId, pattern_id: patternId, lane: 0, bar: 0, user_id: creatorId }))
 }
 
-// A track someone added to the room, at the end. Whoever adds it owns it.
-export async function insertTrack(roomId: string, ownerId: string, track: { id: string; name: string; sound: string }) {
+// A track someone added to the room (or cloned), at the end. Whoever adds it owns it.
+export async function insertTrack(roomId: string, ownerId: string, track: { id: string; name: string; sound: string; volume?: number; pan?: number }) {
   const last = check(await supabase.from('tracks').select('position').eq('room_id', roomId).order('position', { ascending: false }).limit(1).maybeSingle())
   const row = { ...track, room_id: roomId, owner_id: ownerId, position: (last?.position ?? -1) + 1 }
   return toTrack(check(await supabase.from('tracks').insert(row).select(TRACK_COLUMNS).single()) as TrackRow)

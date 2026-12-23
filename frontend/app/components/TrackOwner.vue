@@ -4,11 +4,10 @@ import { Lock as LockIcon, Plus as PlusIcon } from '@lucide/vue'
 import type { Track } from '~/types/room'
 
 // Who owns the track, at the start of its head. Free: a dashed circle with +, one click claims it.
-// Mine: my badge, which opens the owner's choices (lock, sound, release). Someone else's: their badge, nothing to click.
+// Mine: my badge, which opens the owner's choices (lock, release; the rest is in the channel menu). Someone else's: their badge, nothing to click.
 // A small lock on the badge shows to everyone that only the owner changes this track in this pattern.
 const props = defineProps<{ track: Track }>()
 const { ownerOf, isMine, claim, release, setLocked } = useOwnership()
-const { chooseSound } = useTrackDialog()
 
 const owner = computed(() => ownerOf(props.track))
 const open = ref(false)
@@ -53,9 +52,6 @@ function choose(action: () => void) {
     <div v-if="open" class="absolute left-0 top-full z-20 mt-1 flex w-64 flex-col rounded-sm border bg-panel py-1">
       <button class="h-11 px-3 text-left text-sm hover:bg-raised" @click="choose(() => setLocked(track, !track.locked))">
         {{ track.locked ? 'In diesem Pattern freigeben – alle dürfen ändern' : 'In diesem Pattern sperren – andere schlagen vor' }}
-      </button>
-      <button class="h-11 px-3 text-left text-sm hover:bg-raised" @click="choose(() => chooseSound(track.id))">
-        Sound wechseln
       </button>
       <button class="h-11 px-3 text-left text-sm hover:bg-raised" @click="choose(() => release(track))">
         Spur freigeben

@@ -23,6 +23,17 @@ async function updateTrack(trackId: string, changes: Record<string, unknown>, co
   return row ? toTrack(row as TrackRow) : undefined
 }
 
+// Only the owner renames a track or turns its knobs.
+export function changeTrack(trackId: string, userId: string, changes: { name?: string; volume?: number; pan?: number }) {
+  return updateTrack(trackId, changes, { owner_id: userId })
+}
+
+// Only the owner deletes a track; its notes, suggestions and lengths go with it (on delete cascade).
+export async function deleteTrack(trackId: string, userId: string) {
+  const rows = checkList(await supabase.from('tracks').delete().eq('id', trackId).eq('owner_id', userId).select('id'))
+  return rows.length > 0
+}
+
 // Only the owner chooses the sound of a track.
 // Switching to a drum: notes on other pitches would be silent and invisible, so they go.
 export async function setTrackSound(trackId: string, userId: string, sound: string) {

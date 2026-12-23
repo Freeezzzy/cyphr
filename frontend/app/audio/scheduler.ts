@@ -6,7 +6,8 @@
 const TICK = 25
 const LOOKAHEAD = 0.1
 
-export type SchedulerTrack = { id: string; sound: string }
+// volume and pan: the knobs of the track's channel (see mixer.ts).
+export type SchedulerTrack = { id: string; sound: string; volume: number; pan: number }
 // length: how many steps the note is held.
 export type SchedulerEvent = { track: SchedulerTrack; pitch: number; velocity: number; length: number }
 export type SchedulerState = {

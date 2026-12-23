@@ -215,3 +215,47 @@ Maus, Tastenkürzel und Größe-Ziehen sollen sich verhalten wie in FL Studio. R
   - Standardwerte 1 und 100.
 - **Browser-Test aller Gesten aus der Tabelle oben.** Jede Geste sendet genau die erwarteten Befehle, auf einer fremden gesperrten Spur nur Vorschläge.
 - **Channel Rack und Playlist** liefern dieselben Ergebnisse wie vorher, auch die Zahl der Anschläge beim Abspielen.
+
+---
+
+## Etappe FL 2: Channel Rack wie in FL Studio (23.12.2026)
+
+### Was jetzt geht
+
+| Geste | Wirkung |
+|---|---|
+| Linksklick auf ein Pad | setzt oder löscht den Step |
+| Links ziehen über eine Reihe | „malt“: alle überstrichenen Steps bekommen denselben Zustand wie der erste (setzen oder löschen) |
+| Rechtsklick / rechts ziehen | löscht |
+| Klick auf das Lämpchen links | stumm / wieder hören (nur für mich) |
+| Rechtsklick auf das Lämpchen | Solo: nur diese Spur hören; nochmal = alle wieder hören |
+| Drehregler Pan und Lautstärke | ziehen (100 px = ganzer Bereich), Mausrad, Pfeiltasten (Shift ×10), Doppelklick = zurücksetzen |
+| Klick auf den Spurnamen | wählt die Spur aus; bei Klavier/Synth öffnet sich das Piano Roll, bei Drums hört man den Sound |
+| Rechtsklick auf den Spurnamen | Menü: Umbenennen (F2), Sound wechseln, Klonen, Löschen |
+
+### So hängt es zusammen
+
+- `composables/usePaint.ts` wertet die Maus über dem **ganzen Raster** aus, nicht pro Pad. Beim Drücken merkt es sich Spur und Zielzustand, beim Bewegen sucht es mit `document.elementFromPoint` das Pad unter der Maus (Attribute `data-track`, `data-step`). So bleibt das Malen auf einer Reihe, auch wenn die Maus kurz in die Nachbarreihe rutscht.
+- Der eigene `click` der Pads (`StepButton`) reagiert nur noch auf die **Tastatur** (`event.detail === 0`). Sonst würde ein Mausklick doppelt zählen.
+- Lautstärke und Pan sind neue Spalten der Tabelle `tracks` (Migration `2026-12-23-mix.sql`, Grenzen per `check`). Der Server ändert sie nur für den Besitzer (`changeTrack` mit Bedingung auf `owner_id`) und schickt die neue Spur an alle.
+- `audio/mixer.ts` baut pro Spur einen Kanal: Gain (Lautstärke im Quadrat, damit der Regler sich gleichmäßig anfühlt) → Stereo-Panner → gemeinsamer Kompressor.
+- `useTrackMenu.ts` hält, welches Menü offen und welche Spur ausgewählt ist; `TrackMenu.vue` zeigt es an.
+
+### Entscheidungen
+
+- **Nur der Besitzer** ändert Name, Sound, Lautstärke, Pan und löscht. Bei fremden Spuren sind Regler und Menüpunkte ausgegraut, mit Begründung im Tooltip. **Klonen darf jeder**, denn der Klon gehört dann einem selbst.
+- **Klonen wie in FL:** gleicher Sound, gleiche Regler, Name mit „2“, aber **ohne Noten**.
+- **Stumm und Solo sind persönlich** (wie „Für mich“ abspielen). Wer bei sich Solo drückt, schaltet niemandem sonst etwas ab.
+- **Lämpchen weiß statt grün wie in FL:** Grün wäre mit einer Personenfarbe verwechselbar.
+- **Regler senden erst beim Loslassen** (beim Mausrad nach 300 ms Pause). Sonst ginge bei jeder Bewegung eine Nachricht an alle.
+- **Löschen fragt nach** (`confirm`), weil es die Noten der Spur in allen Patterns mitlöscht und es noch kein Rückgängig gibt.
+
+### Hürden
+
+- **Doppelte Klicks:** Nach dem Umbau auf Malen löste ein Klick einmal das Malen und einmal den alten Button-Klick aus. Lösung: Der Button-Klick zählt nur noch für Enter/Leertaste.
+- **Test mit Dialogen:** Das Testwerkzeug fängt `prompt`-Dialoge selbst ab und blockiert dann. Im Test werden `prompt` und `confirm` deshalb durch feste Antworten ersetzt.
+
+### Geprüft
+
+- **Speichertest gegen die echte Datenbank, 9/9:** neue Spur 80/0, Klon übernimmt Regler, Besitzer ändert Name/Lautstärke/Pan, Fremder wird abgewiesen, Datenbank lehnt Lautstärke 150 ab, Fremder kann nicht löschen, Besitzer löscht, Noten verschwinden mit, andere Spuren bleiben.
+- **Browser-Test:** Malen 2–5 sendet genau vier Befehle, Abrutschen in die Nachbarreihe malt nichts; Rechts-Ziehen löscht; Ziehen von gesetztem Step löscht nur gesetzte; gesperrte fremde Spur ergibt genau einen Vorschlag; Enter setzt per Tastatur; Solo/Unsolo; Regler senden `volume 100` bzw. `pan -10`; fremde Regler gesperrt; Menü Umbenennen, F2, Klonen („Snare 2“, ohne Noten), Löschen.

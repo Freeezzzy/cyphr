@@ -59,6 +59,11 @@ export function useRoom() {
         // A released track has nobody to decide about suggestions any more.
         if (!message.track.ownerId) allSuggestions.value = without(allSuggestions.value, (_, s) => s.trackId !== message.track.id)
         break
+      case 'track-removed':
+        storedTracks.value = storedTracks.value.filter(track => track.id !== message.trackId)
+        notes.drop(note => note.trackId === message.trackId)
+        allSuggestions.value = without(allSuggestions.value, (_, s) => s.trackId !== message.trackId)
+        break
       case 'pattern':
         notes.add(message.notes ?? [])
         return patterns.receive(message)
@@ -136,6 +141,17 @@ export function useRoom() {
     live.send({ type: 'set-sound', trackId, sound })
   }
 
+  // Name and knobs of my track; like the sound, the server sends the track back to everyone.
+  function changeTrack(trackId: string, change: { name?: string; volume?: number; pan?: number }) {
+    live.send({ type: 'track-change', trackId, ...change })
+  }
+
+  // A clone, as in FL Studio: the same sound and knobs, no notes. It is mine.
+  function cloneTrack(track: Track) {
+    const clone = { id: crypto.randomUUID(), name: `${track.name} 2`.slice(0, 24), sound: track.sound, steps: track.steps, volume: track.volume, pan: track.pan }
+    live.send({ type: 'add-track', patternId: patterns.current.value, track: clone })
+  }
+
   function setBpm(bpm: number) {
     if (!room.value) return
     room.value = { ...room.value, bpm }
@@ -156,6 +172,9 @@ export function useRoom() {
     setBpm,
     addTrack,
     setSound,
+    changeTrack,
+    cloneTrack,
+    deleteTrack: (trackId: string) => live.send({ type: 'track-delete', trackId }),
     addSound,
     applySuggestion,
   }

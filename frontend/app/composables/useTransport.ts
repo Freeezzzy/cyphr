@@ -1,6 +1,6 @@
-import { playSound } from '~/audio/drumSynth'
-import { loadPiano, playInstrument } from '~/audio/instruments'
-import { getSample, playSample, stopSamples } from '~/audio/samples'
+import { loadPiano } from '~/audio/instruments'
+import { playHit } from '~/audio/mixer'
+import { stopSamples } from '~/audio/samples'
 import { createScheduler, type SchedulerEvent } from '~/audio/scheduler'
 import type { GlobalPlay, PlayMode } from '~/types/live'
 
@@ -11,16 +11,6 @@ import type { GlobalPlay, PlayMode } from '~/types/live'
 let ctx: AudioContext | null = null
 let scheduler: ReturnType<typeof createScheduler> | null = null
 let frame = 0
-let out: AudioNode | null = null
-
-// A stock sound by name, or an uploaded one by its id. key: which earlier hit it cuts off.
-// seconds: how long the note is held, from its length in steps and the tempo.
-function sound(ctx: AudioContext, key: string, soundId: string, time: number, velocity: number, pitch: number, seconds: number) {
-  const sample = getSample(soundId)
-  if (sample) playSample(ctx, out!, key, sample, time, velocity)
-  else if (isMelodic(soundId)) playInstrument(ctx, out!, soundId, time, velocity, pitch, seconds)
-  else playSound(ctx, out!, soundId, time, velocity)
-}
 
 export function useTransport() {
   const { room, tracks } = useRoom()
@@ -54,10 +44,9 @@ export function useTransport() {
   function audio() {
     if (!ctx) {
       ctx = new AudioContext()
-      out = ctx.createDynamicsCompressor()
-      out.connect(ctx.destination)
-      const hit = (event: SchedulerEvent, time: number) =>
-        sound(ctx!, event.track.id, event.track.sound, time, event.velocity, event.pitch, event.length * stepSeconds())
+      // A note is held for its length in steps at the current tempo, through its track's channel.
+      const hit = ({ track, velocity, pitch, length }: SchedulerEvent, time: number) =>
+        playHit(ctx!, time, { key: track.id, sound: track.sound, velocity, pitch, seconds: length * stepSeconds(), volume: track.volume, pan: track.pan })
       scheduler = createScheduler(ctx, hit, () => ({
         bpm: room.value?.bpm ?? 100,
         eventsAt: step => arrangement.eventsAt(play(), step, muted.value, preview.value),
@@ -138,7 +127,7 @@ export function useTransport() {
   async function audition(soundId: string, pitch = DEFAULT_PITCH) {
     const { ctx } = audio()
     if (soundId === 'piano') await loadPiano()
-    if (await unlocked()) sound(ctx, 'audition', soundId, ctx.currentTime, DEFAULT_VELOCITY, pitch, 4 * stepSeconds())
+    if (await unlocked()) playHit(ctx, ctx.currentTime, { key: 'audition', sound: soundId, velocity: DEFAULT_VELOCITY, pitch, seconds: 4 * stepSeconds() })
   }
 
   function stop() {
@@ -153,6 +142,13 @@ export function useTransport() {
 
   function toggleMute(trackId: string) {
     muted.value = { ...muted.value, [trackId]: !muted.value[trackId] }
+  }
+
+  // Solo as in FL Studio (right click on the mute light): only this track sounds, all others are muted.
+  // If it already is the only one sounding, everything sounds again. Personal, like mute.
+  function toggleSolo(trackId: string) {
+    const alone = tracks.value.every(track => !!muted.value[track.id] === (track.id !== trackId))
+    muted.value = Object.fromEntries(tracks.value.map(track => [track.id, !alone && track.id !== trackId]))
   }
 
   return {
@@ -174,6 +170,7 @@ export function useTransport() {
       if (playing.value && following.value === null) playMine()
     },
     toggleMute,
+    toggleSolo,
     togglePreview: () => (preview.value = !preview.value),
   }
 }

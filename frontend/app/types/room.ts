@@ -27,6 +27,9 @@ export interface StoredTrack {
   sound: string
   position: number
   ownerId?: string
+  // The channel's knobs: volume 0–100 (%), pan -100 (left) to 100 (right).
+  volume: number
+  pan: number
 }
 
 // A track as the channel rack shows it, in the pattern I am looking at: its length there

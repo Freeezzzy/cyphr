@@ -8,6 +8,8 @@ import type { Track } from '~/types/room'
 // so it reads without color as well. The playhead is set from outside as data-now (see useTransport).
 // Every other beat is tinted, so the groups of four read at a glance. summary: the folded row of a melodic track,
 // lit when the step holds any note; a click opens the piano roll instead of setting a note.
+// The mouse is handled by the channel rack (painting, see usePaint); here only Enter and Space
+// (a click from the keyboard has detail 0).
 const props = withDefaults(defineProps<{ track: Track; start: number; focused: boolean; hover?: Peer; pitch?: number; summary?: boolean }>(), { pitch: DEFAULT_PITCH })
 const emit = defineEmits<{ focus: []; expand: [] }>()
 
@@ -58,7 +60,7 @@ const label = computed(() => {
     :class="['h-(--pad)', on
       ? 'data-now:scale-90 data-now:brightness-125'
       : [Math.floor(start / 4) % 2 ? 'bg-downbeat' : 'bg-pad', 'border-pad-edge shadow-pad hover:border-pad-hi data-now:border-pad-hi data-now:bg-playhead']]"
-    @click="summary ? emit('expand') : pressStep(track, start, pitch)"
+    @click="$event.detail === 0 && (summary ? emit('expand') : pressStep(track, start, pitch))"
     @focus="emit('focus')"
   >
     <PlusIcon v-if="suggestion?.wanted" class="size-4" stroke-width="3" aria-hidden="true" />

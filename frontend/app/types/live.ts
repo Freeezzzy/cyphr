@@ -23,8 +23,10 @@ export type RoomCommand =
   | { type: 'cancel-proposal' | 'stop-global' }
   | { type: 'object'; proposalId: string }
   | { type: 'time'; sent: number }
-  | { type: 'add-track'; patternId: string; track: { id: string; name: string; sound: string; steps: number } }
+  | { type: 'add-track'; patternId: string; track: { id: string; name: string; sound: string; steps: number; volume?: number; pan?: number } }
   | { type: 'set-sound'; trackId: string; sound: string }
+  | { type: 'track-change'; trackId: string; name?: string; volume?: number; pan?: number }
+  | { type: 'track-delete'; trackId: string }
   | { type: 'pattern-add'; pattern: { id: string; name: string }; copyOf?: string }
   | { type: 'pattern-change'; patternId: string; name?: string; bars?: number | null }
   | { type: 'pattern-delete'; patternId: string }
@@ -53,6 +55,7 @@ export type LiveMessage =
   | { type: 'snapshot'; room: Room; tracks: StoredTrack[]; patterns: Pattern[]; cells: Cell[]; notes: Note[]; suggestions: Suggestion[]; clips: Clip[]; sounds: UploadedSound[]; peers: Peer[]; connectionId: string; proposal: Proposal | null; global: GlobalPlay | null }
   // Decided by the server, applied by everyone (the sender too): who owns a track, the patterns, lengths and locks.
   | { type: 'track'; track: StoredTrack }
+  | { type: 'track-removed'; trackId: string }
   | { type: 'pattern'; pattern: Pattern; cells?: Cell[]; notes?: Note[] }
   | { type: 'pattern-removed'; patternId: string }
   | { type: 'cell'; cell: Cell }

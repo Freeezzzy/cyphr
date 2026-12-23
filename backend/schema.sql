@@ -44,14 +44,17 @@ create table room_members (
   unique (room_id, color_index)
 );
 
--- One instrument line of the room, the same in every pattern. owner_id: null = free.
+-- One instrument line (channel) of the room, the same in every pattern. owner_id: null = free.
 create table tracks (
   id       text primary key,
   room_id  text not null references rooms(id) on delete cascade,
   name     text not null,
   sound    text not null,
   position integer not null,
-  owner_id uuid references profiles(id) on delete set null
+  owner_id uuid references profiles(id) on delete set null,
+  -- The channel's knobs: volume 0–100 (%), pan -100 (left) to 100 (right).
+  volume   integer not null default 80 check (volume between 0 and 100),
+  pan      integer not null default 0 check (pan between -100 and 100)
 );
 
 -- A part of the song (e.g. "Drums", "Melodie"), placed in the playlist as clips.

@@ -1,60 +1,76 @@
 <script setup lang="ts">
-import { Piano as PianoIcon, Volume2 as SoundIcon, VolumeX as MutedIcon } from '@lucide/vue'
 import type { Peer } from '~/types/live'
 import type { Track } from '~/types/room'
 
-// One instrument line: its head (owner, name with personal mute, who is pointing here)
-// and its steps, in groups of four (one beat each), then its step count. A melodic track shows its
-// steps folded (lit = any note); a click on them opens it in the piano roll window.
+// One channel, as in the channel rack of FL Studio: its head and its steps, in groups of four
+// (one beat each), then its step count. The head, from left to right:
+// - the mute light: lit = I hear it; a click mutes, a right click solos (both only for me);
+// - the owner badge (see TrackOwner);
+// - pan and volume knobs, which only the owner turns;
+// - the channel's name: a click selects it and plays it (a melodic one opens in the piano roll),
+//   a right click opens the channel menu (see TrackMenu);
+// - who is pointing here.
+// A melodic track shows its steps folded (lit = any note); a click on them opens the piano roll.
 const props = defineProps<{ track: Track; focusedStep: number | null; hovers: Record<number, Peer> }>()
 const emit = defineEmits<{ focus: [start: number] }>()
 
 const roll = useRoll()
 const melodic = computed(() => isMelodic(props.track.sound))
-
-const { muted, toggleMute } = useTransport()
+const { muted, toggleMute, toggleSolo, audition } = useTransport()
 const { soundName } = useSounds()
+const { changeTrack } = useRoom()
+const { isMine } = useOwnership()
+const menu = useTrackMenu()
 
 const groups = computed(() => {
   const steps = [...Array(props.track.steps).keys()]
   return Array.from({ length: Math.ceil(steps.length / 4) }, (_, i) => steps.slice(i * 4, i * 4 + 4))
 })
 const isMuted = computed(() => !!muted.value[props.track.id])
-// The sound only if it is not already the name, and the length: "Rimshot · 12" or "16 Steps".
-const sub = computed(() => {
-  const sound = soundName(props.track.sound)
-  return sound === props.track.name ? `${props.track.steps} Steps` : `${sound} · ${props.track.steps}`
-})
+const selected = computed(() => menu.selected.value === props.track.id)
+const panText = (pan: number) => (pan === 0 ? 'Mitte' : `${Math.abs(pan)} % ${pan < 0 ? 'links' : 'rechts'}`)
 // Who is pointing at this track right now, each person once.
 const pointing = computed(() => [...new Map(Object.values(props.hovers).map(peer => [peer.userId, peer])).values()])
+
+function pick() {
+  menu.selected.value = props.track.id
+  if (melodic.value) roll.show(props.track.id)
+  else audition(props.track.sound)
+}
+
+// From the mouse: where it was clicked; from the keyboard (context menu key, Shift+F10): under the name.
+function openMenu(event: MouseEvent) {
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  menu.selected.value = props.track.id
+  menu.open(props.track.id, event.clientX || box.left, event.clientY || box.bottom)
+}
 </script>
 
 <template>
   <div role="row" class="group flex items-center gap-3">
-    <div role="rowheader" class="sticky left-0 z-10 flex w-36 shrink-0 items-center gap-1 bg-panel sm:w-52 has-[[aria-expanded=true]]:z-30">
-      <TrackOwner :track="track" />
+    <div role="rowheader" class="sticky left-0 z-10 flex w-44 shrink-0 items-center gap-1 bg-panel sm:w-72 has-[[aria-expanded=true]]:z-30">
       <button
-        class="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-sm bg-raised px-2 text-left hover:bg-pad pointer-coarse:h-11"
-        :aria-pressed="isMuted"
-        :aria-label="`${track.name} ${isMuted ? 'wieder hören' : 'stummschalten'} (nur für dich)`"
-        :title="`${track.name} · ${soundName(track.sound)} · ${track.steps} Steps`"
+        class="flex size-6 shrink-0 items-center justify-center rounded-full pointer-coarse:size-11"
+        :aria-pressed="!isMuted"
+        :aria-label="`${track.name} hören (nur für dich). Rechtsklick: solo`"
+        :title="isMuted ? 'Stumm – Klick: wieder hören, Rechtsklick: solo' : 'Klick: stumm, Rechtsklick: solo'"
         @click="toggleMute(track.id)"
+        @contextmenu.prevent="toggleSolo(track.id)"
       >
-        <span class="flex min-w-0 flex-1 flex-col">
-          <span class="truncate text-[13px] font-semibold leading-4" :class="isMuted && 'text-text-muted line-through'">{{ track.name }}</span>
-          <span class="hidden truncate text-[11px] leading-4 text-text-muted sm:block">{{ sub }}</span>
-        </span>
-        <MutedIcon v-if="isMuted" class="size-4 shrink-0 text-text-muted" aria-hidden="true" />
-        <SoundIcon v-else class="hidden size-4 shrink-0 text-text-muted opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 sm:block" aria-hidden="true" />
+        <span class="size-2.5 rounded-full" :class="isMuted ? 'bg-led-off' : 'bg-text shadow-[0_0_6px_var(--text)]'" />
       </button>
+      <TrackOwner :track="track" />
+      <ChannelKnob class="hidden sm:flex" :value="track.pan" :min="-100" :max="100" :reset="0" bipolar :label="`Panorama ${track.name}`" :text="panText(track.pan)" :disabled="!isMine(track)" @change="pan => changeTrack(track.id, { pan })" />
+      <ChannelKnob class="hidden sm:flex" :value="track.volume" :min="0" :max="100" :reset="80" :label="`Lautstärke ${track.name}`" :text="`${track.volume} %`" :disabled="!isMine(track)" @change="volume => changeTrack(track.id, { volume })" />
       <button
-        v-if="melodic"
-        class="flex size-8 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-raised hover:text-text pointer-coarse:size-11"
-        :aria-label="`${track.name} im Piano Roll öffnen`"
-        title="Im Piano Roll öffnen"
-        @click="roll.show(track.id)"
+        class="flex h-9 min-w-0 flex-1 flex-col justify-center rounded-sm border bg-raised px-2 text-left hover:bg-pad pointer-coarse:h-11"
+        :class="selected ? 'border-text' : 'border-transparent'"
+        :title="`${track.name} · ${soundName(track.sound)} · Rechtsklick: Menü`"
+        @click="pick"
+        @contextmenu.prevent="openMenu"
       >
-        <PianoIcon class="size-4" aria-hidden="true" />
+        <span class="w-full truncate text-[13px] font-semibold leading-4" :class="isMuted && 'text-text-muted line-through'">{{ track.name }}</span>
+        <span v-if="soundName(track.sound) !== track.name" class="hidden w-full truncate text-[11px] leading-4 text-text-muted sm:block">{{ soundName(track.sound) }}</span>
       </button>
       <div class="hidden w-5 -space-x-2 sm:flex" aria-hidden="true">
         <PersonBadge v-for="peer in pointing" :key="peer.userId" :name="peer.name" :color-index="peer.colorIndex" class="size-5! text-[10px]" />

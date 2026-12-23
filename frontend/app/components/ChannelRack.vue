@@ -11,6 +11,15 @@ const { addTrack } = useTrackDialog()
 const { peers, sendHover } = usePresence()
 const { current: pattern } = usePatterns()
 const { focus, set, onKeydown } = useGridFocus(() => tracks.value[0]?.id ?? '')
+const paint = usePaint()
+const { renameSelected } = useTrackMenu()
+
+// F2 renames the selected channel, as in FL; everything else moves the focus.
+function onKey(event: KeyboardEvent) {
+  if (event.key !== 'F2') return onKeydown(event)
+  event.preventDefault()
+  renameSelected()
+}
 
 // The LED row runs as long as the longest track (at least one bar), in beats of four steps.
 const groups = computed(() => Math.ceil(Math.max(16, ...tracks.value.map(track => track.steps)) / 4))
@@ -46,7 +55,7 @@ function onPointerOver(event: PointerEvent) {
       <div class="flex w-max flex-col gap-1">
         <!-- LED row: beat numbers and one light per step; the playhead lights it (see useTransport). -->
         <div class="flex items-end gap-3" aria-hidden="true">
-          <div class="sticky left-0 z-10 w-36 shrink-0 self-stretch bg-panel sm:w-52" />
+          <div class="sticky left-0 z-10 w-44 shrink-0 self-stretch bg-panel sm:w-72" />
           <div class="flex gap-2">
             <div v-for="beat in groups" :key="beat" class="flex gap-0.5">
               <div v-for="i in 4" :key="i" class="flex w-(--pad) flex-col items-start gap-1">
@@ -62,8 +71,13 @@ function onPointerOver(event: PointerEvent) {
           role="grid"
           aria-label="Channel Rack"
           class="flex flex-col gap-1"
-          @keydown="onKeydown"
+          @keydown="onKey"
           @click="onClick"
+          @pointerdown="paint.down"
+          @pointermove="paint.move"
+          @pointerup="paint.up"
+          @pointercancel="paint.up"
+          @contextmenu.prevent
           @pointerover="onPointerOver"
           @pointerleave="sendHover(null)"
         >
@@ -92,8 +106,9 @@ function onPointerOver(event: PointerEvent) {
         Mehr als {{ MAX_TRACKS }} Spuren gehen nicht.
       </p>
       <p v-else-if="!hintSeen" class="max-w-[65ch] text-sm text-text-muted">
-        Klick auf ein Pad setzt einen Ton, + vor einer Spur übernimmt sie. Sounds aus dem Browser ziehst du hier hinein. Alle im Raum sehen es sofort.
+        Klick auf ein Pad setzt einen Ton, Ziehen malt mehrere, Rechtsklick löscht. + vor einer Spur übernimmt sie. Sounds aus dem Browser ziehst du hier hinein. Alle im Raum sehen es sofort.
       </p>
     </div>
+    <TrackMenu />
   </div>
 </template>
