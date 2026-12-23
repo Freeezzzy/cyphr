@@ -19,11 +19,12 @@ const focusState = ref({ lane: '', step: 0 })
 const focus = computed(() => ({ lane: focusState.value.lane || tracks.value[0]?.id || '', step: focusState.value.step }))
 const { open: rollOpen } = useRoll()
 
-// Where the others point, per track and step. My own windows are not shown.
+// Where the others point, per track and step, if they look at the same pattern. My own windows are not shown.
+const { current: pattern } = usePatterns()
 const hovers = computed(() => {
   const byTrack: Record<string, Record<number, Peer>> = {}
   for (const peer of Object.values(peers.value)) {
-    if (peer.hover) (byTrack[peer.hover.trackId] ??= {})[peer.hover.start] = peer
+    if (peer.hover && peer.patternId === pattern.value) (byTrack[peer.hover.trackId] ??= {})[peer.hover.start] = peer
   }
   return byTrack
 })
@@ -64,6 +65,7 @@ function onPointerOver(event: PointerEvent) {
   <section class="mx-auto w-full max-w-[1200px] py-4 sm:px-6 sm:py-6">
     <div class="faceplate shadow-edge sm:rounded-[6px]">
       <TransportBar />
+      <PatternBar />
       <div class="overflow-x-auto px-3 pb-3 pt-3 sm:px-5 sm:pb-5">
         <div class="flex w-max flex-col gap-2">
           <!-- LED row: beat numbers and one light per step; the playhead lights it (see useTransport). -->

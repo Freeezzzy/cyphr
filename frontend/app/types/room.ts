@@ -20,20 +20,52 @@ export interface Room {
   live?: Member[]
 }
 
-// One instrument line. steps is its own length: tracks of different length loop against each other.
-// ownerId: who owns it; missing = free. locked: only the owner changes it, everyone else suggests.
-export interface Track {
+// One instrument line of the room, the same in every pattern. ownerId: who owns it; missing = free.
+export interface StoredTrack {
   id: string
   name: string
   sound: string
-  steps: number
   position: number
   ownerId?: string
+}
+
+// A track as the channel rack shows it, in the pattern I am looking at: its length there
+// (tracks of different length loop against each other) and whether its owner locked it there
+// (then everyone else only suggests). A free track is never locked.
+export interface Track extends StoredTrack {
+  steps: number
   locked: boolean
+}
+
+// A part of the song, e.g. "Drums" or "Melodie". bars: the length someone set; missing = as long as its notes.
+export interface Pattern {
+  id: string
+  name: string
+  creatorId?: string
+  bars?: number
+  position: number
+}
+
+// A track within one pattern: its length and lock there. A missing cell means 16 steps, locked.
+export interface Cell {
+  patternId: string
+  trackId: string
+  steps: number
+  locked: boolean
+}
+
+// A pattern placed in the song: on a lane, from a bar on (both counted from 0). userId: who placed it.
+export interface Clip {
+  id: string
+  patternId: string
+  lane: number
+  bar: number
+  userId?: string
 }
 
 // A proposed change to one step of a locked track: wanted = true sets it, false clears it.
 export interface Suggestion {
+  patternId: string
   trackId: string
   start: number
   pitch: number
@@ -51,6 +83,7 @@ export interface UploadedSound {
 
 // The stored unit. The step grid is only one way to show notes.
 export interface Note {
+  patternId: string
   trackId: string
   start: number
   pitch: number

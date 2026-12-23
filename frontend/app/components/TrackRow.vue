@@ -76,5 +76,8 @@ const pointing = computed(() => [...new Map(Object.values(props.hovers).map(peer
         </div>
       </div>
     </div>
+    <div role="gridcell">
+      <StepsControl :track="track" />
+    </div>
   </div>
 </template>

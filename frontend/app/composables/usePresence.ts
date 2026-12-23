@@ -1,8 +1,8 @@
 import type { Hover, LiveMessage, Peer } from '~/types/live'
 
-type PresenceMessage = Extract<LiveMessage, { type: 'hover' | 'join' | 'leave' }>
+type PresenceMessage = Extract<LiveMessage, { type: 'hover' | 'view' | 'join' | 'leave' }>
 
-// Everyone else who has the room open right now, by connection, and where they are pointing.
+// Everyone else who has the room open right now, by connection: which pattern they look at and where they point.
 // Nothing here is stored; it only exists while someone is there.
 export function usePresence() {
   const peers = useState<Record<string, Peer>>('peers', () => ({}))
@@ -30,6 +30,11 @@ export function usePresence() {
     if (message.type === 'hover') {
       const peer = peers.value[message.connectionId]
       if (peer) peers.value = { ...peers.value, [peer.connectionId]: { ...peer, hover: message.hover } }
+    }
+    // Someone switched to another pattern: they no longer point at anything here.
+    if (message.type === 'view') {
+      const peer = peers.value[message.connectionId]
+      if (peer) peers.value = { ...peers.value, [peer.connectionId]: { ...peer, patternId: message.patternId, hover: null } }
     }
     if (message.type === 'leave') {
       const { [message.connectionId]: _left, ...rest } = peers.value
