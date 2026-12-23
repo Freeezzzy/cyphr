@@ -2,6 +2,7 @@ import type { WSContext } from 'hono/ws'
 import { setStep } from '../storage/music.js'
 import { deleteSuggestion } from '../storage/ownership.js'
 import { saveBpm } from '../storage/rooms.js'
+import { retempo } from './global.js'
 import { broadcast, type Connection, type Hover, isStep, type LiveRoom, logError, queueSave } from './state.js'
 
 const MIN_BPM = 40
@@ -32,6 +33,7 @@ export function handleBpm(room: LiveRoom, socket: WSContext, connection: Connect
   const bpm = Math.round(Math.min(MAX_BPM, Math.max(MIN_BPM, value)))
   room.bpm = bpm
   broadcast(room, socket, { type: 'bpm', bpm, userId: connection.user.id })
+  retempo(room)
   clearTimeout(bpmTimers.get(room.id))
   bpmTimers.set(room.id, setTimeout(() => {
     bpmTimers.delete(room.id)

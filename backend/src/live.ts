@@ -1,5 +1,6 @@
 import type { Context } from 'hono'
 import type { WSContext, WSEvents } from 'hono/ws'
+import { checkMajority, globalSnapshot, handleCancel, handleObject, handlePropose, handleStopGlobal, handleTime } from './live/global.js'
 import { handleBpm, handleHover, handleStep } from './live/notes.js'
 import { handleClaim, handleLock, handleRelease, handleResolve, handleSuggest } from './live/ownership.js'
 import { broadcast, type Connection, type Hover, type LiveRoom, liveRooms, toPeer } from './live/state.js'
@@ -17,6 +18,9 @@ type Command =
   | { type: 'lock'; trackId: string; locked: boolean }
   | { type: 'suggest'; trackId: string; start: number; wanted: boolean | null }
   | { type: 'resolve'; trackId: string; accept: boolean }
+  | { type: 'propose-play' | 'cancel-proposal' | 'stop-global' }
+  | { type: 'object'; proposalId: string }
+  | { type: 'time'; sent: number }
 
 function handle(room: LiveRoom, socket: WSContext, connection: Connection, command: Command) {
   switch (command.type) {
@@ -33,6 +37,11 @@ function handle(room: LiveRoom, socket: WSContext, connection: Connection, comma
     case 'lock': return handleLock(room, connection, command.trackId, command.locked)
     case 'suggest': return handleSuggest(room, socket, connection, command.trackId, command.start, command.wanted)
     case 'resolve': return handleResolve(room, connection, command.trackId, command.accept)
+    case 'propose-play': return handlePropose(room, connection)
+    case 'object': return handleObject(room, connection, command.proposalId)
+    case 'cancel-proposal': return handleCancel(room, connection)
+    case 'stop-global': return handleStopGlobal(room, connection)
+    case 'time': return handleTime(socket, command.sent)
   }
 }
 
@@ -47,7 +56,8 @@ async function sendSnapshot(room: LiveRoom, socket: WSContext, connection: Conne
   connection.colorIndex = stored?.members.find(member => member.id === connection.user.id)?.colorIndex ?? 0
   const peers = [...room.connections.values()].filter(other => other !== connection).map(toPeer)
   const bpm = room.bpm ?? stored?.bpm
-  socket.send(JSON.stringify({ type: 'snapshot', room: { ...stored, bpm }, tracks, notes, suggestions, peers, connectionId: connection.id }))
+  room.bpm ??= stored?.bpm
+  socket.send(JSON.stringify({ type: 'snapshot', room: { ...stored, bpm }, tracks, notes, suggestions, peers, connectionId: connection.id, ...globalSnapshot(room) }))
 }
 
 // Runs once per connection. Login and membership were already checked by the middleware,
@@ -81,8 +91,15 @@ export function liveConnection(c: Context<Env>): WSEvents {
     onClose(_event, socket) {
       const room = liveRooms.get(roomId)
       room?.connections.delete(socket)
-      if (room?.connections.size === 0) liveRooms.delete(roomId)
-      else if (room) broadcast(room, socket, { type: 'leave', connectionId: connection.id })
+      if (room?.connections.size === 0) {
+        clearTimeout(room.proposal?.timer)
+        liveRooms.delete(roomId)
+      }
+      else if (room) {
+        broadcast(room, socket, { type: 'leave', connectionId: connection.id })
+        // Fewer people, fewer objections needed: the proposal may be decided now.
+        checkMajority(room)
+      }
     },
   }
 }
