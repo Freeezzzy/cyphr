@@ -4,7 +4,8 @@ import type { WindowId } from '~/composables/useWindows'
 
 // One window on the workspace, as in FL Studio. Drag the title bar to move it, an edge or corner to
 // resize it; a double click on the title bar maximises it or brings it back. Any click brings it to
-// the front. Below 1024 px it fills the workspace and its title bar switches between the windows.
+// the front, and so does moving into it with Tab: the window in front is the active one, whose keys work
+// (useWindowKeys). Below 1024 px it fills the workspace and its title bar switches between the windows.
 const props = defineProps<{ id: WindowId; title: string }>()
 const { frames, order, floating, area, set, front, close } = useWindows()
 
@@ -47,6 +48,7 @@ function drag(event: PointerEvent, edges: string) {
     :class="filled ? '' : 'rounded-sm border border-line shadow-edge'"
     :style="style"
     @pointerdown.capture="front(id)"
+    @focusin="front(id)"
   >
     <header
       class="flex h-8 shrink-0 select-none items-center gap-1 border-b bg-titlebar pl-2 pr-1"

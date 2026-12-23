@@ -3,8 +3,8 @@ import { Plus as PlusIcon } from '@lucide/vue'
 import type { Peer } from '~/types/live'
 
 // The channel rack: one row per track of the pattern I work on, time from left to right.
-// It is a WAI-ARIA grid: Tab enters it once, the arrow keys move between steps, Space or Enter sets
-// and clears a step. Pads are 32 px (44 px for fingers), set as --pad; the step counts line up in one
+// It is a WAI-ARIA grid: Tab enters it once, the arrow keys move between steps, Enter sets
+// and clears a step (Space plays, see useRoomKeys). Pads are 32 px (44 px for fingers), set as --pad; the step counts line up in one
 // column because every row's steps are as wide as the longest track's (--groups beats).
 const { tracks } = useRoom()
 const { addTrack } = useTrackDialog()
@@ -14,12 +14,13 @@ const { focus, set, onKeydown } = useGridFocus(() => tracks.value[0]?.id ?? '')
 const paint = usePaint()
 const { renameSelected } = useTrackMenu()
 
-// F2 renames the selected channel, as in FL; everything else moves the focus.
-function onKey(event: KeyboardEvent) {
-  if (event.key !== 'F2') return onKeydown(event)
+// The keys of the channel rack while it is the active window (see useWindowKeys): F2 renames the
+// selected channel, as in FL. In the grid the arrows move between the pads (onKeydown).
+useWindowKeys('rack', (event) => {
+  if (event.key !== 'F2') return
   event.preventDefault()
   renameSelected()
-}
+})
 
 // The LED row runs as long as the longest track (at least one bar), in beats of four steps.
 const groups = computed(() => Math.ceil(Math.max(16, ...tracks.value.map(track => track.steps)) / 4))
@@ -71,7 +72,7 @@ function onPointerOver(event: PointerEvent) {
           role="grid"
           aria-label="Channel Rack"
           class="flex flex-col gap-1"
-          @keydown="onKey"
+          @keydown="onKeydown"
           @click="onClick"
           @pointerdown="paint.down"
           @pointermove="paint.move"

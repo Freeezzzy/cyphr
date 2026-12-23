@@ -573,3 +573,20 @@ Eine Leertaste auf einem fokussierten Knopf löst den Knopf erst beim **Loslasse
 - Test `keys.js`: Klick auf Kick 1, dann Pinselstrich über Kick 2–5; Strg+Z nimmt den Strich (2–5) zurück, nochmal Strg+Z den Klick; Strg+Shift+Z und Strg+Y stellen beides wieder her. Hi-Hat 1 gesetzt, danach von „Mia“ gelöscht: Strg+Z sendet nichts und zeigt den Hinweis. Leertaste mit fokussiertem Pad spielt und stoppt, ohne das Pad zu ändern. L schaltet SONG ein und aus. F4 legt „Pattern 3“ an. Clip setzen, dann verschieben: Strg+Z schiebt ihn zurück, nochmal Strg+Z entfernt ihn. Bearbeiten → Rückgängig ist aktiv; Hilfe → Tastenkürzel öffnet den Dialog, Escape schließt ihn.
 - Alte Tests (`windows.js`, `roll.js`, `paint.js`, `tools.js`, `playlist.js`): gleiche Werte; neu ist nur „Hilfe“ in der Menüliste. `playheadBar` zeigt auf diesem Rechner 4,0625 statt 4, auch mit dem alten Code – das ist Wartezeit im Test, kein Fehler.
 - Typprüfung sauber.
+
+---
+
+## Fenster maximiert und „aktives Fenster“ (23.12.2026)
+
+Wunsch: Fenster standardmäßig maximiert, „umgekehrt zu FL nicht am Anfang schwebend, sondern schon am Platz“, und die Tasten eines Fensters sollen nicht erst nach einem Klick ins Raster wirken.
+
+- **Startanordnung** (erster Besuch und Ansicht → Fenster anordnen): Playlist und Channel Rack offen und maximiert, das Channel Rack vorne; das Piano Roll ist zu und öffnet sich ebenfalls maximiert. Gewechselt wird mit F5/F6/F7 oder den Fensterknöpfen. Ein Doppelklick auf die Titelleiste macht ein Fenster schwebend, mit der bisherigen Startgröße. Wer schon eine eigene Anordnung im Browser hat, behält sie, bis er „Fenster anordnen“ wählt.
+- **Aktives Fenster wie in FL:** Das vorderste Fenster ist das aktive; nach vorne kommt es durch einen Klick hinein oder, neu, wenn man es mit Tab betritt. Seine Tasten wirken überall, z. B. T direkt nach einem Klick auf einen Werkzeug-Knopf. Vorher hörten Playlist und Piano Roll nur, wenn ihr Raster selbst den Fokus hatte.
+- `useWindowKeys(id, handler)` hängt die Tasten eines Fensters an die ganze Seite, ruft sie aber nur, wenn dieses Fenster vorne liegt. Ausgenommen sind Bedienelemente mit eigenen Tasten: Textfelder, Menüs, Dialoge, Drehregler und Breitengriffe. Die Raumtasten (Leertaste, L, Strg+Z …) kommen vorher dran (`useRoomKeys`).
+- **Ausnahme Piano-Roll-Cursor:** Pfeiltasten ohne Auswahl und Enter bewegen bzw. benutzen den Tastatur-Cursor. Der ist nur sichtbar, wenn das Raster den Fokus hat; deshalb wirken diese Tasten nur dort. Sonst setzte Enter eine Note an einer unsichtbaren Stelle.
+- Im Channel Rack bleiben die Pfeiltasten zwischen den Pads am Raster selbst (sie brauchen das Raster, in dem der Fokus wandert); F2 ist eine Fenstertaste.
+
+### Geprüft
+
+- Test `active.js`: Playlist und Channel Rack füllen die Fläche (1199 × 798), Piano Roll zu; Klick auf „Pinsel“, dann T wählt „Stumm“; B wirkt nicht, solange das Channel Rack vorne ist; F7 öffnet das Piano Roll maximiert.
+- Alte Tests angepasst, wo sie die Fenster per Doppelklick maximiert hatten (das schaltet jetzt in die andere Richtung) bzw. schwebende Fenster brauchen (`windows.js` macht das Channel Rack zuerst schwebend). Sonst gleiche Werte. Typprüfung sauber.

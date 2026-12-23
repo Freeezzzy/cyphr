@@ -16,7 +16,7 @@ const BAR = zoom.width
 const LANE = zoom.height
 const editor = usePlaylistEditor(() => BAR.value, () => LANE.value)
 const { drag, selected, shown, ghosts, area } = editor
-const onKey = usePlaylistKeys(selected)
+useWindowKeys('song', usePlaylistKeys(selected))
 const tool = usePlaylistTool()
 const scroller = ref<HTMLElement>()
 const CURSORS = { draw: 'cursor-copy', paint: 'cursor-copy', delete: 'cursor-not-allowed', mute: 'cursor-pointer', select: 'cursor-crosshair', zoom: 'cursor-zoom-in' }
@@ -112,7 +112,6 @@ function onRuler(event: MouseEvent) {
             @pointerup="editor.up"
             @pointercancel="drag = null"
             @contextmenu.prevent
-            @keydown="onKey"
             @dragover="onDragOver"
             @drop="onDrop"
           >

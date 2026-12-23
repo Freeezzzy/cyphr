@@ -16,13 +16,15 @@ export const WINDOWS: { id: WindowId; label: string; key: string }[] = [
 export const MIN_W = 320
 export const MIN_H = 180
 
-// The first layout, from the size of the workspace: the playlist fills it, the channel rack floats on
-// top of it, the piano roll is closed and opens a little lower.
+// The first layout, from the size of the workspace. Unlike FL, every window starts maximised, in its
+// place: the playlist and the channel rack are open (the rack in front), the piano roll is closed.
+// x, y, w and h are where a window goes when it is made floating (double click on its title bar):
+// the playlist fills the workspace, the channel rack floats on it, the piano roll a little lower.
 export function defaultFrames(width: number, height: number): Record<WindowId, Frame> {
   return {
-    song: { open: true, x: 0, y: 0, w: width, h: height, max: false },
-    rack: { open: true, x: 24, y: 24, w: Math.min(width - 48, 900), h: Math.min(height - 48, 440), max: false },
-    roll: { open: false, x: 48, y: 56, w: width - 96, h: height - 80, max: false },
+    song: { open: true, x: 0, y: 0, w: width, h: height, max: true },
+    rack: { open: true, x: 24, y: 24, w: Math.min(width - 48, 900), h: Math.min(height - 48, 440), max: true },
+    roll: { open: false, x: 48, y: 56, w: width - 96, h: height - 80, max: true },
   }
 }
 

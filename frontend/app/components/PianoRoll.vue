@@ -5,7 +5,9 @@ import type { Track } from '~/types/room'
 // The piano roll window, as in FL Studio: one melodic track of the pattern I work on, pitches from
 // C7 down to C2 next to a drawn keyboard, time in steps from left to right. Notes are bars with a
 // length; the velocity lane sits underneath. The mouse is read over the whole grid and turned into
-// a step and a pitch (see useRollEditor); the keyboard works through useRollKeys.
+// a step and a pitch (see useRollEditor); the keyboard works through useRollKeys while the roll is the
+// active window. The cursor keys (arrows without a selection, Enter) only with the grid in focus, where
+// the cursor can be seen.
 const { room, tracks, suggestions } = useRoom()
 const { trackId } = useRoll()
 const { ownerOf, suggests } = useOwnership()
@@ -73,6 +75,11 @@ watch(() => track.value?.id, async () => {
   document.querySelector(`[data-pitch="${DEFAULT_PITCH + 12}"]`)?.scrollIntoView({ block: 'start', inline: 'nearest' })
 }, { immediate: true })
 watch(() => track.value?.id, () => (selected.value = new Set()))
+
+useWindowKeys('roll', (event) => {
+  const cursorKey = event.key === 'Enter' || (event.key.startsWith('Arrow') && !selected.value.size)
+  if (!cursorKey || event.target === canvas.value) onKeydown(event)
+})
 </script>
 
 <template>
@@ -111,7 +118,6 @@ watch(() => track.value?.id, () => (selected.value = new Set()))
           @pointerup="editor.up()"
           @pointercancel="editor.up()"
           @contextmenu.prevent
-          @keydown="onKeydown"
           @focus="focused = true"
           @blur="focused = false"
         >
