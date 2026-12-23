@@ -6,19 +6,19 @@ import { handleClaim, handleLock, handleRelease, handleResolve, handleSuggest } 
 import { broadcast, type Connection, type Hover, type LiveRoom, liveRooms, toPeer } from './live/state.js'
 import { handleAddTrack, handleSetSound, type NewTrack } from './live/tracks.js'
 import type { Env } from './middleware.js'
-import { listNotes, listTracks } from './storage/music.js'
+import { DEFAULT_PITCH, listNotes, listTracks } from './storage/music.js'
 import { listSuggestions } from './storage/ownership.js'
 import { listSounds } from './storage/sounds.js'
 import { getRoom } from './storage/rooms.js'
 
 // What travels over the WebSocket. Every change is a small command, not the whole room.
 type Command =
-  | { type: 'step-set'; trackId: string; start: number; on: boolean }
+  | { type: 'step-set'; trackId: string; start: number; pitch?: number; on: boolean }
   | { type: 'bpm'; bpm: number }
   | { type: 'hover'; hover: Hover }
   | { type: 'claim' | 'release'; trackId: string }
   | { type: 'lock'; trackId: string; locked: boolean }
-  | { type: 'suggest'; trackId: string; start: number; wanted: boolean | null }
+  | { type: 'suggest'; trackId: string; start: number; pitch?: number; wanted: boolean | null }
   | { type: 'resolve'; trackId: string; accept: boolean }
   | { type: 'propose-play' | 'cancel-proposal' | 'stop-global' }
   | { type: 'object'; proposalId: string }
@@ -30,7 +30,7 @@ function handle(room: LiveRoom, socket: WSContext, connection: Connection, comma
   switch (command.type) {
     case 'step-set':
       // Refused (a locked track that is not mine): the sender gets the true state back.
-      if (!handleStep(room, socket, connection, command.trackId, command.start, command.on)) {
+      if (!handleStep(room, socket, connection, command.trackId, command.start, command.pitch ?? DEFAULT_PITCH, command.on)) {
         sendSnapshot(room, socket, connection).catch(error => console.error('Snapshot failed:', error))
       }
       break
@@ -39,7 +39,7 @@ function handle(room: LiveRoom, socket: WSContext, connection: Connection, comma
     case 'claim': return handleClaim(room, connection, command.trackId)
     case 'release': return handleRelease(room, connection, command.trackId)
     case 'lock': return handleLock(room, connection, command.trackId, command.locked)
-    case 'suggest': return handleSuggest(room, socket, connection, command.trackId, command.start, command.wanted)
+    case 'suggest': return handleSuggest(room, socket, connection, command.trackId, command.start, command.pitch ?? DEFAULT_PITCH, command.wanted)
     case 'resolve': return handleResolve(room, connection, command.trackId, command.accept)
     case 'propose-play': return handlePropose(room, connection)
     case 'object': return handleObject(room, connection, command.proposalId)
@@ -58,7 +58,7 @@ async function sendSnapshot(room: LiveRoom, socket: WSContext, connection: Conne
   const [stored, tracks, sounds] = await Promise.all([getRoom(room.id), listTracks(room.id), listSounds(room.id)])
   const trackIds = tracks.map(track => track.id)
   const [notes, suggestions] = await Promise.all([listNotes(trackIds), listSuggestions(trackIds)])
-  for (const track of tracks) room.tracks.set(track.id, { steps: track.steps, ownerId: track.ownerId, locked: track.locked })
+  for (const track of tracks) room.tracks.set(track.id, { steps: track.steps, sound: track.sound, ownerId: track.ownerId, locked: track.locked })
   connection.colorIndex = stored?.members.find(member => member.id === connection.user.id)?.colorIndex ?? 0
   const peers = [...room.connections.values()].filter(other => other !== connection).map(toPeer)
   const bpm = room.bpm ?? stored?.bpm

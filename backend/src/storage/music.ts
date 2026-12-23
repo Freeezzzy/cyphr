@@ -55,8 +55,8 @@ export async function insertTrack(roomId: string, ownerId: string, track: { id: 
 
 // Sets or clears one step. Both are idempotent: setting a set step or clearing an empty one changes nothing,
 // so two people clicking the same step at the same moment cannot create a second note.
-export async function setStep(trackId: string, start: number, on: boolean) {
-  const note = { track_id: trackId, start, pitch: DEFAULT_PITCH }
+export async function setStep(trackId: string, start: number, on: boolean, pitch = DEFAULT_PITCH) {
+  const note = { track_id: trackId, start, pitch }
   if (on) check(await supabase.from('notes').upsert(note, { ignoreDuplicates: true }))
   else check(await supabase.from('notes').delete().match(note))
 }

@@ -1,12 +1,14 @@
 import type { WSContext } from 'hono/ws'
+import { DEFAULT_PITCH } from '../storage/music.js'
 import type { Member } from '../storage/rooms.js'
+import { MELODIC_SOUNDS } from '../templates.js'
 
 // Where someone is pointing in the grid right now. Never stored.
 export type Hover = { trackId: string; start: number } | null
 // Every browser window is its own connection, with its own id.
 export type Connection = { id: string; user: Member; colorIndex: number; hover: Hover }
 // What the server has to know about a track to check commands without asking the database.
-export type TrackRules = { steps: number; ownerId?: string; locked: boolean }
+export type TrackRules = { steps: number; sound: string; ownerId?: string; locked: boolean }
 // Playing for everyone: all clients start step 0 at startAt (server clock, ms) in this tempo.
 export type GlobalPlay = { startAt: number; bpm: number; userId: string }
 // A proposal to play for everyone. It applies at endsAt unless most of the others object first.
@@ -63,4 +65,10 @@ export function isStep(rules: TrackRules | undefined, start: unknown): rules is 
 // The people in the room, each once, even with several windows open.
 export function presentUserIds(room: LiveRoom) {
   return new Set([...room.connections.values()].map(connection => connection.user.id))
+}
+
+// A melodic track takes any MIDI pitch; a drum track only its one pitch.
+export function isPitch(rules: TrackRules, pitch: unknown): pitch is number {
+  if (!(MELODIC_SOUNDS as readonly string[]).includes(rules.sound)) return pitch === DEFAULT_PITCH
+  return Number.isInteger(pitch) && (pitch as number) >= 0 && (pitch as number) <= 127
 }

@@ -1,14 +1,14 @@
 import type { WSContext } from 'hono/ws'
 import type { Track } from '../storage/music.js'
 import { claimTrack, deleteSuggestion, lockTrack, releaseTrack, resolveSuggestions, saveSuggestion } from '../storage/ownership.js'
-import { broadcast, type Connection, isStep, type LiveRoom, logError, queueSave } from './state.js'
+import { broadcast, type Connection, isPitch, isStep, type LiveRoom, logError, queueSave } from './state.js'
 
 // Who owns what is decided by the database (see storage/ownership.ts), not by whoever was first
 // to send. So these commands are not applied by the sender right away: everyone, the sender
 // included, applies the result the server sends back.
 export function announce(room: LiveRoom, track: Track | undefined) {
   if (!track) return
-  room.tracks.set(track.id, { steps: track.steps, ownerId: track.ownerId, locked: track.locked })
+  room.tracks.set(track.id, { steps: track.steps, sound: track.sound, ownerId: track.ownerId, locked: track.locked })
   broadcast(room, null, { type: 'track', track })
 }
 
@@ -29,13 +29,13 @@ export function handleLock(room: LiveRoom, connection: Connection, trackId: stri
 
 // wanted: true = set the step, false = clear it, null = take my suggestion back.
 // Only on locked tracks, and not by the owner (who simply edits).
-export function handleSuggest(room: LiveRoom, socket: WSContext, connection: Connection, trackId: string, start: number, wanted: boolean | null) {
+export function handleSuggest(room: LiveRoom, socket: WSContext, connection: Connection, trackId: string, start: number, pitch: number, wanted: boolean | null) {
   const rules = room.tracks.get(trackId)
-  if (!isStep(rules, start) || !rules.locked || rules.ownerId === connection.user.id) return
+  if (!isStep(rules, start) || !isPitch(rules, pitch) || !rules.locked || rules.ownerId === connection.user.id) return
   const userId = connection.user.id
-  const suggestion = typeof wanted === 'boolean' ? { trackId, start, wanted, userId } : null
-  broadcast(room, socket, { type: 'suggestion', trackId, start, suggestion })
-  queueSave(`suggestion:${trackId}:${start}`, () => (suggestion ? saveSuggestion(suggestion) : deleteSuggestion(trackId, start)))
+  const suggestion = typeof wanted === 'boolean' ? { trackId, start, pitch, wanted, userId } : null
+  broadcast(room, socket, { type: 'suggestion', trackId, start, pitch, suggestion })
+  queueSave(`suggestion:${trackId}:${start}:${pitch}`, () => (suggestion ? saveSuggestion(suggestion) : deleteSuggestion(trackId, start, pitch)))
 }
 
 // The owner accepts or rejects all open suggestions of a track. Accepted ones become notes.

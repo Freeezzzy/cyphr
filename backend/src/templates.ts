@@ -1,7 +1,9 @@
 // Drum styles a new room can start from. Each one brings its tracks, a basic pattern and a tempo.
 // A step is a sixteenth note; notes lists the steps (counted from 0) that are set.
 // A track shorter than 16 steps loops on its own (polymeter): it lands on the one again later.
-export const STOCK_SOUNDS = ['kick', 'snare', 'clap', 'hat', 'openhat', 'rim', 'bass'] as const
+// Melodic sounds play notes of any pitch; drums always sit on one pitch.
+export const MELODIC_SOUNDS = ['piano', 'lead', 'pad'] as const
+export const STOCK_SOUNDS = ['kick', 'snare', 'clap', 'hat', 'openhat', 'rim', 'bass', ...MELODIC_SOUNDS] as const
 export type Sound = typeof STOCK_SOUNDS[number]
 export type TemplateTrack = { name: string; sound: Sound; steps: number; notes: number[] }
 export type Template = { id: string; name: string; bpm: number; tracks: TemplateTrack[] }
