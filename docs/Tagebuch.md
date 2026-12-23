@@ -1,0 +1,162 @@
+# Entwicklungstagebuch Cyphr
+
+Laufendes Protokoll: was gebaut wurde, warum so entschieden wurde, welche Alternativen es gab, wo es gehakt hat und was gut lief. Grundlage für die spätere Dokumentation. Neue Einträge kommen unten dazu. Die Einträge bis zum 23.12.2026 sind rückwirkend aus dem Chat-Verlauf zusammengetragen.
+
+---
+
+## Ausgangslage
+
+- **Kurs:** Computational Thinking 4, HfG Schwäbisch Gmünd. Abgabe am 22. Januar 2027.
+- **Start:** Kopie des Miro-Klons aus dem Kurs (V_07). Das Gerüst war schon da: Nuxt 4 im Frontend, Hono mit WebSockets im Backend, Supabase als Datenbank, Google-Login.
+- **Idee:** Cyphr ist ein kollaborativer Beat-Maker im Browser. 2–4 Personen bauen live zusammen einen Beat. Jede Person hat eine Farbe und eigene Spuren.
+
+### Grundsatzentscheidungen am Anfang
+
+- **Nur das Backend spricht mit Supabase,** mit dem geheimen Schlüssel. Im Browser liegt kein Datenbank-Schlüssel, die Regeln (wer darf was) stehen an einer einzigen Stelle auf dem Server.
+- **Schlüssel trägt Yannik selbst in `backend/.env` ein,** sie stehen nie im Chat und nie im Repo (`.env` ist in `.gitignore`).
+- **Live-Verbindung per WebSocket:** Beim Betreten bekommt man einen Schnappschuss des Raums, danach nur noch kleine Änderungsnachrichten.
+- **Monorepo mit npm workspaces** (frontend/ und backend/): ein `npm i`, ein `npm run dev` startet beides.
+
+### Hürden beim Einrichten
+
+| Problem | Ursache | Lösung |
+|---|---|---|
+| Google-Login: „permission denied for table profiles“ | Neue Supabase-Projekte geben neue Tabellen nicht automatisch für die API frei | Ausdrückliche `grant`-Zeilen für `service_role` in `schema.sql` |
+| Supabase nicht erreichbar | `SUPABASE_URL` hatte `/rest/v1/` am Ende | Nur die Projekt-URL eintragen |
+| „Ungültiger Ursprung“ beim Login | Redirect-URL in Google Cloud / Supabase fehlte | Ursprung und Redirect-URL eingetragen |
+| Push bricht mit HTTP 401 / „RPC failed“ ab | Paket von ~1 MB über dem Puffer von git | `git config http.postBuffer 157286400` (nur in diesem Repo) |
+
+---
+
+## Kurswechsel: weg vom Miro-Klon
+
+Nach dem Einrichten war das Ergebnis „wieder ein Miro-Klon und nicht das Konzept von Cyphr“. Deshalb wurde in Etappen neu gebaut. Den Anfang machte der **spielbare Kern**: Erst muss man hören und gemeinsam klicken können, dann kommen Regeln dazu. Ein Design-Council im Konzept-Modus (fünf Design-Perspektiven) hat die Richtung vorher geprüft.
+
+### Etappe 1: Raster, Klang, Live-Sync
+
+- **Step-Sequencer** mit synthetisierten Stock-Drums: Kick, Snare und so weiter werden aus Oszillatoren und Rauschen erzeugt. Es gibt keine Sample-Dateien, also keine Lizenzfragen und keine Ladezeit.
+- **Vorlagen statt fester Startspuren:** Beim Anlegen eines Raums wählt man in einem Popup einen Drum-Stil (Reggae, Trap, Bounce, Hip-Hop, Pop, Rock, …). Das war Yanniks Änderung am Plan.
+- **Abspielen nur lokal:** Jede Person spielt für sich. Über das Netz gehen nur die Noten, kein Audio.
+- **Scheduler mit Vorausschau:** Alle 25 ms werden die Töne der nächsten 100 ms im Voraus geplant. Das ist das übliche Verfahren bei Web Audio, weil JavaScript-Timer allein zu ungenau sind.
+- **Der Abspielkopf** wird pro Bildschirmbild direkt im DOM gesetzt (Attribut `data-now`), nicht über Vue. Sonst würde Vue bei jedem Step die ganze Oberfläche neu berechnen.
+- **Hürden:**
+  - Der Spalten-Name `on` ist in SQL reserviert und wurde zu `wanted` umbenannt.
+  - Der Hinweis „Tippe auf ein Pad“ verschwand sofort, weil schon der Schnappschuss als „erste Note“ zählte. Jetzt verschwindet er erst beim eigenen Klick.
+
+### Etappe 2: Besitz, Sperre, Vorschläge
+
+- **Spuren haben Besitzer.** Eine gesperrte Spur ändert nur der Besitzer. Klicken andere, entsteht ein **Vorschlag**: gestrichelt, in der Farbe der vorschlagenden Person, mit + oder −. Der Besitzer hört Vorschläge zuerst probe und nimmt sie dann an oder lehnt sie ab.
+- **Warum Vorschläge statt Verbot:** Jeder kann sich einbringen, ohne die Arbeit anderer zu zerstören.
+- **Gleichzeitiges Übernehmen** entscheidet die Datenbank: Das Update gilt nur, wenn die Spur noch frei ist (`owner_id is null`). Von zwei gleichzeitigen Klicks gewinnt so genau einer.
+- **Farbe nie allein:** Es gibt immer auch Initialen, Form oder gestrichelte Linien, wegen Farbfehlsichtigkeit und weil eine fünfte Person keine eigene Farbe mehr hat.
+
+### Etappe 3: Für alle abspielen
+
+- **Stille Mehrheit:** Jemand schlägt „Für alle abspielen“ vor, 5 Sekunden Countdown, die anderen können widersprechen. Der Vorschlag scheitert erst, wenn mehr als die Hälfte der anderen widerspricht.
+- **Warum so:** Niemand wird ungefragt beschallt, aber man muss auch nicht auf alle warten.
+- **Synchron trotz Netz:** Jeder Browser fragt mehrmals die Serverzeit ab und nimmt die Messung mit der kürzesten Laufzeit, weil die am genauesten ist. Gestartet wird zu einer gemeinsamen Serverzeit plus 800 ms Vorlauf. Wer später dazukommt, steigt am richtigen Step ein.
+- **Persönliches Mithören an/aus:** Jede Person kann die gemeinsame Wiedergabe für sich stumm schalten.
+
+### Etappe 4: Eigene Sounds und neue Spuren
+
+- **Spuren hinzufügen** (Name, Sound, Länge) und den Sound der eigenen Spur wechseln.
+- **Eigene Sounds hochladen:** zuerst 10 MB und 30 s erlaubt. Auf Yanniks Wunsch, weil viele Samples länger sind, jetzt **50 MB und 3 Minuten**. 50 MB ist die Obergrenze von Supabase pro Datei. Die 3 Minuten begrenzen den Speicher: Jeder Browser hält jeden Sound entpackt, etwa 23 MB pro Minute.
+- **Hürde:** Hochgeladene Sounds wurden doppelt geladen, weil die Live-Nachricht vor der Antwort des Uploads ankam. Lösung: Der Browser vergibt die ID selbst und merkt sich den Sound vor dem Hochladen.
+
+### Melodien
+
+- **Melodische Stock-Sounds:**
+  - Piano aus Samples des Salamander Grand Piano (Lizenz CC BY 3.0).
+  - Synth Lead und Synth Pad werden synthetisiert.
+- **Erst eine Mini-Pianoroll** (eine Oktave in der Zeile aufgeklappt). Später wurde daraus das eigene Piano-Roll-Fenster, siehe Etappe A.
+- **Hürden:**
+  - Die Piano-Samples kamen als HTML an, weil der Dev-Server lief, bevor es den Ordner `public/` gab. Ein Neustart hat das behoben.
+  - Das Piano wurde bei jedem Fehler neu angefragt (120 Anfragen). Jetzt wird nicht mehr endlos wiederholt.
+
+---
+
+## Visuelle Richtung: drei Anläufe
+
+1. **„Instrument“** (Raster als Hardware-Gerät, dunkel): Yannik fand es „viel zu brav“.
+2. **Helle Frontplatte, kräftig:** abgelehnt („tut mir in den Augen weh“, das Logo passte nicht). Zurück zu dunkel (Commit 68307d0).
+3. **An FL Studio orientiert**, geklärt in einer ausführlichen Fragerunde (Grill-Me):
+   - Sehr nah an FL, aber erkennbar eigenständig, so wie der Miro-Klon an Miro.
+   - Der Unterschied zu FL sind die **Personenfarben** und die Zusammenarbeit (Besitz, Sperre, Vorschläge).
+   - Dunkel bleibt, weil die Personenfarben einen dunklen Grund brauchen.
+
+**Lernpunkt:** Früh echte Bilder zeigen und nach der Richtung fragen, statt viel Arbeit in eine Richtung zu stecken.
+
+---
+
+## Etappe B: Patterns und Playlist (vor dem Look gebaut)
+
+Erst die Funktion, dann der Look. Das war Yanniks Entscheidung („lieber erst das funktionale“).
+
+- **Patterns** sind Abschnitte des Songs. Die Spuren gelten im ganzen Raum, die Noten gehören zu einem Pattern.
+- **Länge pro Spur und Pattern** (1–64 Steps) über ein Step-Werkzeug, „weil das zum Musikproduzieren dazugehört“.
+- **Pattern-Länge:** automatisch aus dem Inhalt, oder von Hand länger gesetzt (1–16 Takte).
+- **Sperre pro Pattern:**
+  - Eine neue Spur ist zuerst gesperrt.
+  - Der Besitzer gibt eine Spur in einem Pattern frei, oder alle seine Spuren in einem ganzen Pattern.
+  - Wollen mehrere gleichzeitig etwas ändern, gewinnt die letzte Änderung (last write wins).
+- **Playlist:** mindestens 12 Reihen und 64 Takte, sie wächst automatisch mit dem Song. Jeder darf Clips setzen, ein Clip hat die Farbe der Person, die ihn gesetzt hat.
+- **PAT/SONG:** spielt entweder das aktuelle Pattern in Schleife oder den Song.
+- **Datenbank:**
+  - Neue Tabellen `patterns`, `pattern_tracks` (Steps und Sperre je Spur und Pattern) und `clips`.
+  - `notes` und `suggestions` haben eine `pattern_id` bekommen.
+  - Bestehende Räume wurden umgezogen, ohne Noten zu verlieren (13 von 13 Noten erhalten).
+- **Geprüft:**
+  - Speicher-Test gegen die echte Datenbank: 12/12 Prüfungen bestanden.
+  - Regel-Test des Live-Servers: 13/13.
+  - Browser-Tests mit gestelltem Server für Patterns und Song.
+
+---
+
+## Etappe A: der FL-Look (23.12.2026)
+
+- **Ein Bildschirm wie eine DAW:**
+  - Oben die Werkzeugleiste.
+  - Links der Sound-Browser: Klick hört vor, „+“ oder Ziehen legt eine Spur an.
+  - Rechts ein Fenster mit drei Reitern: Channel Rack, Piano Roll, Playlist.
+- **Pads 32 px** am Desktop (dichter wie FL), **44 px bei Touch**. Das steuert eine CSS-Variable `--pad`, die bei grobem Zeiger größer wird.
+- **Piano Roll als eigenes Fenster:** C2–C7 mit gezeichneter Klaviatur, öffnet um C4.
+- **Handy nur quer:** Hochkant erscheint „Dreh dein Handy“. Das entscheidet reines CSS (`portrait:max-md:`), nichts wird gemessen.
+- **Übersicht als dichte Liste** wie der Browser in FL.
+- **Logo:**
+  - Zwei Runden mit je sechs Skizzen, zuerst vorläufig der Synth-Regler.
+  - Endgültig **Variante 6:** Drum-Pads im Raster 3 × 4, die leuchtenden bilden ein C. Jede der vier Personenfarben kommt zweimal als Paar vor, damit es ruhig wirkt.
+- **Hürden:**
+  - Werkzeugleiste auf 740 px dreizeilig: Unter 1024 px zeigen die Knöpfe nur noch Icons.
+  - Der eingeblendete Browser verdeckte seinen eigenen Schließen-Knopf: Er beginnt jetzt unter der Fensterleiste und schließt auch mit Escape.
+  - Hot-Reload-Fehler nach dem Umbenennen von Dateien bei offener Seite: harmlos, einmal neu laden.
+  - Die Screenshots im Testbrowser hingen, sobald zwei Testläufe hintereinander im selben Browser liefen: vor jedem Lauf den Browser neu starten.
+
+---
+
+## Wie getestet wird (gilt für alle Etappen)
+
+- **Typprüfung** von Frontend und Backend nach jeder Änderung.
+- **Backend-Tests** als kleine Skripte gegen die echte Datenbank. Die Testräume werden danach gelöscht.
+- **Browser-Tests mit Playwright:**
+  - Server und Login werden **gestellt (gemockt)**, weil der Testbrowser nicht eingeloggt ist.
+  - Geprüft wird, welche Nachrichten der Browser sendet und wie die Seite aussieht.
+- **Grenzen:** Echter Ton und zwei echte Accounts gleichzeitig lassen sich so nicht prüfen. Das muss von Hand getestet werden.
+
+### Was gut funktioniert hat
+
+- **Eine Etappe pro Commit,** jede getestet, bevor die nächste beginnt.
+- **Regeln nur auf dem Server:** Der Browser kann nichts erzwingen, was er nicht darf.
+- **Fragerunden vor großen Entscheidungen** (Grill-Me, Design-Council) haben Umwege vermieden, nach den zwei verworfenen Looks besonders deutlich.
+
+---
+
+## Nächster Schritt: Arbeitsweise wie FL Studio (mit den Dozenten abgesprochen)
+
+Maus, Tastenkürzel und Größe-Ziehen sollen sich verhalten wie in FL Studio. Reihenfolge nach Yanniks Auswahl:
+
+1. **Piano Roll:** echte Notenlängen, ziehen, Länge ändern, Rechtsklick löscht, Auswahl, Kopieren und Einfügen, Raster, Velocity.
+2. **Channel Rack:** Links setzt, Rechts löscht, Ziehen malt, Mute- und Solo-LED, Kanal-Menü.
+3. **Playlist:** Clip-Länge ziehen, duplizieren, Auswahl, Startposition setzen, Zoom.
+4. **Tastenkürzel:**
+   - Leertaste, L, F5, F6, F7, F2, F4.
+   - Strg+Z nimmt **nur die eigenen Schritte** zurück, wie bei Figma oder Google Docs. Ein gemeinsames Rückgängig würde die Arbeit anderer löschen.
