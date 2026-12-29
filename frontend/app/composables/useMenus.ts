@@ -4,7 +4,8 @@ export interface MenuItem { label: string; keys?: string; run: () => void; disab
 export interface Menu { label: string; items: MenuItem[] }
 
 export function useMenus() {
-  const { tracks } = useRoom()
+  const { room, tracks } = useRoom()
+  const { invite } = useInvite()
   const { isMine } = useOwnership()
   const { addTrack } = useTrackDialog()
   const trackMenu = useTrackMenu()
@@ -21,6 +22,7 @@ export function useMenus() {
 
   return computed<Menu[]>(() => [
     { label: 'Datei', items: [
+      { label: 'Einladen …', run: () => room.value && invite(room.value) },
       { label: 'Zu meinen Räumen', run: () => navigateTo('/') },
     ] },
     { label: 'Bearbeiten', items: [

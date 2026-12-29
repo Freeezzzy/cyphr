@@ -65,5 +65,6 @@ function onDrop(event: DragEvent) {
     <TouchHint v-if="coarse" />
     <TrackDialog />
     <ShortcutsDialog />
+    <InviteDialog />
   </div>
 </template>

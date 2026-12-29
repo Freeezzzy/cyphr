@@ -1,9 +1,10 @@
 import { Hono } from 'hono'
-import { liveMembers } from './live/state.js'
+import { announceMember, liveMembers } from './live/state.js'
 import { type Env, requireRoomMember } from './middleware.js'
+import { getInviteToken, renewInviteToken } from './storage/invites.js'
 import { insertTemplate } from './storage/music.js'
 import { removeRoomSounds } from './storage/sounds.js'
-import { addMember, deleteRoom, findProfileByEmail, getRoom, insertRoom, listRooms, renameRoom } from './storage/rooms.js'
+import { addMember, deleteRoom, findProfileByEmail, getRoom, insertRoom, isCreator, listRooms, MAX_MEMBERS, renameRoom } from './storage/rooms.js'
 import { sounds } from './sounds.js'
 import { findTemplate } from './templates.js'
 
@@ -41,10 +42,21 @@ rooms.post('/:id/members', async (c) => {
   if (typeof email !== 'string') return c.json({ error: 'Member needs an email' }, 400)
   const profile = await findProfileByEmail(email.trim().toLowerCase())
   if (!profile) return c.json({ error: 'Nobody with this email has logged in yet' }, 404)
-  if (!(await addMember(roomId, profile.id))) return c.json({ error: 'Already a member' }, 409)
-  const member = (await getRoom(roomId))!.members.find(m => m.id === profile.id)
+  const result = await addMember(roomId, profile.id)
+  if (result === 'member') return c.json({ error: 'Already a member' }, 409)
+  if (result === 'full') return c.json({ error: 'Room is full' }, 403)
+  const member = (await getRoom(roomId))!.members.find(m => m.id === profile.id)!
+  announceMember(roomId, member)
   return c.json(member, 201)
 })
+
+// The room's invite link: any member may see it (GET) or replace it with a new one (POST).
+rooms.get('/:id/invite', async (c) => {
+  const id = c.req.param('id')
+  const [token, room] = await Promise.all([getInviteToken(id), getRoom(id)])
+  return c.json({ token, full: room!.members.length >= MAX_MEMBERS })
+})
+rooms.post('/:id/invite', async c => c.json({ token: await renewInviteToken(c.req.param('id')) }))
 
 rooms.get('/:id', async (c) => {
   const room = await getRoom(c.req.param('id'))
@@ -59,7 +71,9 @@ rooms.patch('/:id', async (c) => {
   return c.json(await getRoom(c.req.param('id')))
 })
 
+// Only whoever created the room may delete it, with everything in it.
 rooms.delete('/:id', async (c) => {
+  if (!(await isCreator(c.req.param('id'), c.get('user').id))) return c.json({ error: 'Only the creator may delete the room' }, 403)
   await removeRoomSounds(c.req.param('id'))
   if (!(await deleteRoom(c.req.param('id')))) return c.json({ error: 'Room not found' }, 404)
   return c.body(null, 204)

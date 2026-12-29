@@ -20,6 +20,15 @@ export interface Room {
   live?: Member[]
 }
 
+// What someone sees who opens an invite link. joined: they are a member already.
+export interface Invitation {
+  roomId: string
+  name: string
+  members: RoomMember[]
+  joined: boolean
+  full: boolean
+}
+
 // One instrument line of the room, the same in every pattern. ownerId: who owns it; missing = free.
 export interface StoredTrack {
   id: string

@@ -809,3 +809,41 @@ Anlass: dein Wunsch, sich im Raum unterhalten zu können. Es gibt beides: einen 
 - Neuer Test `chat` mit zwei Browserfenstern und nachgestelltem Server: schreiben, Zähler, bearbeiten, löschen, kommentieren, antworten, erledigen, springen; eingeschleustes `<img onerror>` erscheint als Text. Dazu 667 × 360 mit Fingertipp.
 - 15 ältere Tests für Desktop und Touch laufen weiter. Typprüfung sauber.
 - **Noch offen:** zwei echte Konten gleichzeitig und Safari auf einem echten iPhone.
+
+---
+
+## Einladungslink (29.12.2026)
+
+Anlass: Bisher konntest du nur Leute einladen, die sich schon einmal angemeldet hatten, und nur über ihre Mail-Adresse.
+
+### Was jetzt geht
+
+- **Einladen** über das Symbol in der Raumliste oder im Raum über Datei → Einladen. Der Dialog zeigt den Link mit „Kopieren“ und „Neuer Link“, die Mail-Adresse geht dort weiterhin.
+- **Wer den Link öffnet,** meldet sich an, landet wieder bei der Einladung, sieht Raumname und Mitglieder und tritt mit einem Klick bei.
+- **Eigene Meldungen** für einen ungültigen Link und einen vollen Raum. Wer schon Mitglied ist, kommt direkt in den Raum.
+- **Wer im Raum ist,** kennt Name und Farbe neuer Mitglieder sofort, ohne neu zu laden.
+
+### So hängt es zusammen
+
+- **Neue Spalte `rooms.invite_token`** (Migration `2026-12-29-invite-token.sql`, nach deiner Freigabe gegen die echte Datenbank ausgeführt; `schema.sql` ist nachgezogen). Darin steht ein Zufallswert aus 16 Bytes, den niemand erraten kann.
+- `backend/src/invites.ts`: Einladung ansehen (GET) und beitreten (POST). Dafür muss man angemeldet sein, aber noch kein Mitglied.
+- `auth.ts` merkt sich die Einladung während des Logins in einem Cookie.
+
+### Entscheidungen
+
+- **Ein Link pro Raum, gültig bis er erneuert wird.** Einfacher zu verstehen als Ablaufdaten. „Neuer Link“ sperrt nur künftige Beitritte, wer drin ist, bleibt.
+- **Höchstens 4 Personen,** weil es vier Personenfarben gibt. Gilt auch für die Einladung per Mail.
+- **Nur wer den Raum angelegt hat, darf ihn löschen.** Vorher konnte das jedes Mitglied. Das ist die Person mit der ersten Farbe. Achtung: Das stimmt nur, solange niemand einen Raum verlassen kann.
+- **Beitreten erst per Klick,** nicht schon beim Öffnen. Manche Apps rufen Links für eine Vorschau von selbst auf.
+- **Nach dem Login geht es nur zu Einladungen zurück,** nie zu einer beliebigen Adresse. Sonst könnte ein präparierter Link von deinem Login auf eine gefälschte Seite führen.
+
+### Hürden
+
+- Zwei Personen könnten gleichzeitig den letzten Platz nehmen. Die Datenbank erlaubt jede Farbe pro Raum nur einmal, deshalb bekommt ihn genau eine.
+- Google blockiert den Login oft im eingebauten Browser von Apps wie Instagram. Auf der Einladungsseite steht deshalb ein Hinweis.
+
+### Geprüft
+
+- Das echte Backend gegen eine nachgebaute Datenbank mit fünf Personen: 19 Prüfungen, darunter fremde, alte und erfundene Links, zwei Beitritte gleichzeitig, Löschen durch andere, fremde Rückkehr-Adressen. Link erzeugen und erneuern zusätzlich gegen die echte Datenbank, Testraum danach gelöscht.
+- Neuer Test `invite` mit zwei Browsern, Desktop und Handy, mit nachgestelltem Server. Der Test `chat` und 15 ältere Tests laufen weiter. Typprüfung sauber.
+- **Noch offen:** der ganze Weg mit einem zweiten echten Google-Konto. Steht die App bei Google noch auf „Test“, muss es dort als Testnutzer eingetragen sein (siehe `Hosting.md`).

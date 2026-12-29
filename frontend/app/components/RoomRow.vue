@@ -8,6 +8,9 @@ import type { Room } from '~/types/room'
 // The name is the link; it stretches over the whole line, the buttons lie on top of it.
 const props = defineProps<{ room: DeepReadonly<Room> }>()
 defineEmits<{ share: []; rename: []; remove: [] }>()
+const { user } = useAuth()
+// Only the creator may delete the room (the server checks the same). They joined first and have the first color.
+const mayDelete = computed(() => props.room.members.find(member => member.colorIndex === 0)?.id === user.value?.id)
 
 const live = computed(() => props.room.members.filter(member => props.room.live?.some(person => person.id === member.id)))
 const firstName = (name: string) => name.split(' ')[0]
@@ -52,9 +55,10 @@ const liveText = computed(() => {
       <button class="flex size-10 items-center justify-center rounded-sm text-text-muted hover:bg-surface hover:text-text pointer-coarse:size-11" :aria-label="`${room.name} umbenennen`" title="Umbenennen" @click="$emit('rename')">
         <PencilIcon class="size-4" />
       </button>
-      <button class="flex size-10 items-center justify-center rounded-sm text-text-muted hover:bg-surface hover:text-destructive pointer-coarse:size-11" :aria-label="`${room.name} löschen`" title="Löschen" @click="$emit('remove')">
+      <button v-if="mayDelete" class="flex size-10 items-center justify-center rounded-sm text-text-muted hover:bg-surface hover:text-destructive pointer-coarse:size-11" :aria-label="`${room.name} löschen`" title="Löschen" @click="$emit('remove')">
         <TrashIcon class="size-4" />
       </button>
+      <span v-else class="size-10 pointer-coarse:size-11" />
     </span>
   </li>
 </template>

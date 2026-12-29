@@ -6,7 +6,8 @@ type RoomRef = Pick<Room, 'id' | 'name'>
 
 // Overview of the rooms of whoever is logged in: open, create, rename, share and delete them.
 const { user, load: loadUser } = useAuth()
-const { rooms, load, addRoom, renameRoom, removeRoom, addMember } = useRooms()
+const { rooms, load, addRoom, renameRoom, removeRoom } = useRooms()
+const { invite } = useInvite()
 await loadUser()
 if (user.value) await load()
 
@@ -29,24 +30,6 @@ async function onCreate(name: string, templateId: string) {
 function onRename(room: RoomRef) {
   const name = window.prompt('Neuer Name', room.name)
   if (name?.trim() && name !== room.name) renameRoom(room.id, name.trim())
-}
-
-const ADD_MEMBER_ERRORS: Record<number, string> = {
-  404: 'Mit dieser Mail hat sich noch niemand angemeldet.',
-  409: 'Diese Person ist schon Mitglied.',
-}
-
-async function onShare(room: RoomRef) {
-  const email = window.prompt(`Wen möchtest du zu „${room.name}“ einladen? (E-Mail)`)
-  if (!email) return
-  try {
-    await addMember(room.id, email)
-  }
-  catch (error) {
-    const message = ADD_MEMBER_ERRORS[(error as { statusCode?: number }).statusCode ?? 0]
-    if (!message) throw error
-    window.alert(message)
-  }
 }
 
 // Deleting a room also deletes every track and note in it, so ask first.
@@ -95,7 +78,7 @@ function onRemove(room: RoomRef) {
               v-for="room in rooms"
               :key="room.id"
               :room="room"
-              @share="onShare(room)"
+              @share="invite(room)"
               @rename="onRename(room)"
               @remove="onRemove(room)"
             />
@@ -103,6 +86,7 @@ function onRemove(room: RoomRef) {
         </div>
       </section>
       <NewRoomDialog ref="dialog" @create="onCreate" />
+      <InviteDialog />
     </main>
   </div>
 </template>

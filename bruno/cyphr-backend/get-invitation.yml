@@ -1,0 +1,12 @@
+info:
+  name: Get invitation
+  type: http
+  seq: 12
+
+http:
+  method: GET
+  url: http://localhost:3001/api/invites/:token
+  params:
+    - name: token
+      value: token-from-get-invite
+      type: path

@@ -1,0 +1,12 @@
+info:
+  name: Get invite link
+  type: http
+  seq: 10
+
+http:
+  method: GET
+  url: http://localhost:3001/api/rooms/:id/invite
+  params:
+    - name: id
+      value: room-from-bruno
+      type: path

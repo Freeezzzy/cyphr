@@ -18,8 +18,9 @@ export function useAuth() {
   }
 
   // A real page change, not fetch: the browser has to go to Google and come back.
-  function login() {
-    window.location.href = `${apiBase}/auth/login`
+  // next: the invitation to come back to afterwards.
+  function login(next?: string) {
+    window.location.href = `${apiBase}/auth/login${next ? `?next=${encodeURIComponent(next)}` : ''}`
   }
 
   async function logout() {

@@ -1,4 +1,4 @@
-import type { Cell, Clip, Message, Note, Pattern, Room, StoredTrack, Suggestion, Target, UploadedSound } from '~/types/room'
+import type { Cell, Clip, Message, Note, Pattern, Room, RoomMember, StoredTrack, Suggestion, Target, UploadedSound } from '~/types/room'
 
 // Where someone is pointing in the grid right now. Never stored.
 export type Hover = { trackId: string; start: number } | null
@@ -59,6 +59,7 @@ export type Peer = {
 export type LiveMessage =
   | { type: 'snapshot'; room: Room; tracks: StoredTrack[]; patterns: Pattern[]; cells: Cell[]; notes: Note[]; suggestions: Suggestion[]; clips: Clip[]; sounds: UploadedSound[]; messages: Message[]; peers: Peer[]; connectionId: string; proposal: Proposal | null; global: GlobalPlay | null }
   // Decided by the server, applied by everyone (the sender too): who owns a track, the patterns, lengths and locks.
+  | { type: 'member'; member: RoomMember }
   | { type: 'track'; track: StoredTrack }
   | { type: 'track-removed'; trackId: string }
   | { type: 'pattern'; pattern: Pattern; cells?: Cell[]; notes?: Note[] }

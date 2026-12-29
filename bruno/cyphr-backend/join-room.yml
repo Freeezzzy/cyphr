@@ -1,0 +1,12 @@
+info:
+  name: Join room
+  type: http
+  seq: 13
+
+http:
+  method: POST
+  url: http://localhost:3001/api/invites/:token
+  params:
+    - name: token
+      value: token-from-get-invite
+      type: path

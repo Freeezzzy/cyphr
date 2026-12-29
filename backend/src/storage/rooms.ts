@@ -4,6 +4,8 @@ export type Member = { id: string; name: string; avatarUrl?: string }
 // colorIndex: the person's color in this room, handed out once on joining.
 export type RoomMember = Member & { colorIndex: number }
 export type Room = { id: string; name: string; bpm: number; createdAt: string; members: RoomMember[] }
+// As many as there are person colors: beyond that nobody could tell who owns what.
+export const MAX_MEMBERS = 4
 export type Profile = Member & { email: string }
 
 type ProfileRow = { id: string; name: string; avatar_url: string | null }
@@ -64,18 +66,19 @@ export async function insertRoom(room: { id: string; name: string; bpm: number }
   return true
 }
 
-// Returns false if the user already is a member. The new member gets the lowest free color.
+// The new member gets the lowest free color; without one left, the room is full.
 // If two join at the same moment and pick the same color, the database refuses one; it simply tries again.
-export async function addMember(roomId: string, userId: string): Promise<boolean> {
-  if (await isMember(roomId, userId)) return false
+export async function addMember(roomId: string, userId: string): Promise<'added' | 'member' | 'full'> {
+  if (await isMember(roomId, userId)) return 'member'
   const taken = checkList(await supabase.from('room_members').select('color_index').eq('room_id', roomId))
   const used = new Set(taken.map(row => row.color_index))
   let colorIndex = 0
   while (used.has(colorIndex)) colorIndex++
+  if (colorIndex >= MAX_MEMBERS) return 'full'
   const { error } = await supabase.from('room_members').insert({ room_id: roomId, user_id: userId, color_index: colorIndex })
   if (error?.code === DUPLICATE_KEY) return addMember(roomId, userId)
   if (error) throw new Error(error.message)
-  return true
+  return 'added'
 }
 
 export async function renameRoom(id: string, name: string) {
@@ -91,6 +94,12 @@ export async function saveBpm(id: string, bpm: number) {
 export async function deleteRoom(id: string) {
   const rows = checkList(await supabase.from('rooms').delete().eq('id', id).select('id'))
   return rows.length > 0
+}
+
+// Whoever created the room was its first member and so has the first color. Nobody can leave a room.
+export async function isCreator(roomId: string, userId: string) {
+  const row = check(await supabase.from('room_members').select('room_id').eq('room_id', roomId).eq('user_id', userId).eq('color_index', 0).maybeSingle())
+  return row !== null
 }
 
 export async function isMember(roomId: string, userId: string) {

@@ -51,6 +51,10 @@ export function useRoom() {
       case 'bpm':
         if (room.value) room.value = { ...room.value, bpm: message.bpm }
         break
+      case 'member':
+        // Someone was just invited or joined through the link.
+        if (room.value && !room.value.members.some(m => m.id === message.member.id)) room.value = { ...room.value, members: [...room.value.members, message.member] }
+        break
       case 'track':
         // An unknown id is a track someone just added.
         storedTracks.value = storedTracks.value.some(track => track.id === message.track.id)

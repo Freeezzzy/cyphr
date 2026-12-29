@@ -2,6 +2,7 @@ import { createClient, type Session, type User } from '@supabase/supabase-js'
 import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
+import { INVITE_PATH } from './storage/invites.js'
 import { saveProfile } from './storage/rooms.js'
 
 // Online both are the same address, because this server also delivers the frontend (see index.ts).
@@ -64,6 +65,8 @@ export async function currentUser(c: Context) {
 export const auth = new Hono()
 
 // Step 1: send the browser to Google (via Supabase).
+// next: the invitation to come back to. Nothing else is accepted, or a link with a foreign address in it
+// could send people from our login to a fake page.
 auth.get('/login', async (c) => {
   const { auth, store } = supabaseAuth()
   const { data, error } = await auth.signInWithOAuth({
@@ -73,6 +76,9 @@ auth.get('/login', async (c) => {
   if (error) throw error
   // PKCE: only whoever started the login can finish it. The secret half stays in this cookie.
   setCookie(c, 'code_verifier', store.get(VERIFIER_KEY)!, { ...COOKIE, path: '/auth', maxAge: 60 * 10 })
+  const next = c.req.query('next') ?? ''
+  if (INVITE_PATH.test(next)) setCookie(c, 'next', next, { ...COOKIE, path: '/auth', maxAge: 60 * 10 })
+  else deleteCookie(c, 'next', { path: '/auth' })
   return c.redirect(data.url)
 })
 
@@ -80,14 +86,16 @@ auth.get('/login', async (c) => {
 auth.get('/callback', async (c) => {
   const code = c.req.query('code')
   const verifier = getCookie(c, 'code_verifier')
+  const next = getCookie(c, 'next') ?? ''
   deleteCookie(c, 'code_verifier', { path: '/auth' })
+  deleteCookie(c, 'next', { path: '/auth' })
   if (!code || !verifier) return c.text('Login failed: code or verifier missing', 400)
   const { data, error } = await supabaseAuth(verifier).auth.exchangeCodeForSession(code)
   if (error) return c.text(`Login failed: ${error.message}`, 400)
   setSessionCookies(c, data.session)
   // Remember the user, so others can add them to a board by email.
   await saveProfile({ ...toUser(data.user), email: data.user.email!.toLowerCase() })
-  return c.redirect(FRONTEND_URL)
+  return c.redirect(INVITE_PATH.test(next) ? FRONTEND_URL + next : FRONTEND_URL)
 })
 
 auth.get('/me', async (c) => {

@@ -1,7 +1,7 @@
 import type { WSContext } from 'hono/ws'
 import type { Clip } from '../storage/clips.js'
 import { DEFAULT_PITCH, DEFAULT_STEPS } from '../storage/music.js'
-import type { Member } from '../storage/rooms.js'
+import type { Member, RoomMember } from '../storage/rooms.js'
 import { MELODIC_SOUNDS } from '../templates.js'
 
 // Where someone is pointing in the grid right now. Never stored.
@@ -53,6 +53,12 @@ export function broadcast(room: LiveRoom, sender: WSContext | null, message: obj
   for (const socket of room.connections.keys()) {
     if (socket !== sender) socket.send(JSON.stringify(message))
   }
+}
+
+// Someone was added to the room: whoever has it open learns their name and color right away.
+export function announceMember(roomId: string, member: RoomMember) {
+  const room = liveRooms.get(roomId)
+  if (room) broadcast(room, null, { type: 'member', member })
 }
 
 // A WebSocket message has no response, so nobody would hear about a failed save. We log it at least.

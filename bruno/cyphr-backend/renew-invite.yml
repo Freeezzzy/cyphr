@@ -1,0 +1,12 @@
+info:
+  name: Renew invite link
+  type: http
+  seq: 11
+
+http:
+  method: POST
+  url: http://localhost:3001/api/rooms/:id/invite
+  params:
+    - name: id
+      value: room-from-bruno
+      type: path

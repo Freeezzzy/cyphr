@@ -1,4 +1,4 @@
-import type { Room, RoomMember, Template } from '~/types/room'
+import type { Invitation, Room, RoomMember, Template } from '~/types/room'
 
 // The list of rooms for the overview. Every change goes through one of the functions below.
 // credentials: the backend needs the login cookies to know whose rooms to list.
@@ -48,5 +48,19 @@ export function useRooms() {
     rooms.value = rooms.value.map(room => (room.id === roomId ? { ...room, members: [...room.members, member] } : room))
   }
 
-  return { rooms: readonly(rooms), load, loadTemplates, getRoom, addRoom, renameRoom, removeRoom, addMember }
+  // The room's invite link; renew: a new one, which makes the old one invalid.
+  function getInvite(roomId: string, renew = false) {
+    return api<{ token: string; full?: boolean }>(`/rooms/${roomId}/invite`, { method: renew ? 'POST' : 'GET' })
+  }
+
+  // What an invite link leads to. Looking does not join yet.
+  function getInvitation(token: string) {
+    return api<Invitation>(`/invites/${encodeURIComponent(token)}`)
+  }
+
+  function join(token: string) {
+    return api<{ roomId: string }>(`/invites/${encodeURIComponent(token)}`, { method: 'POST' })
+  }
+
+  return { rooms: readonly(rooms), load, loadTemplates, getRoom, addRoom, renameRoom, removeRoom, addMember, getInvite, getInvitation, join }
 }

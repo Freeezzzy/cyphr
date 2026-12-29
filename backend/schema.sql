@@ -32,6 +32,8 @@ create table rooms (
   id         text primary key,
   name       text not null,
   bpm        integer not null default 100,
+  -- The secret part of the invite link; null = nobody has asked for one yet.
+  invite_token text unique,
   created_at timestamptz not null default now()
 );
 

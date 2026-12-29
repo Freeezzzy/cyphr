@@ -6,6 +6,7 @@ import { createNodeWebSocket } from '@hono/node-ws'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { auth, FRONTEND_URL } from './auth.js'
+import { invites } from './invites.js'
 import { liveConnection } from './live.js'
 import { requireLogin } from './middleware.js'
 import { rooms } from './rooms.js'
@@ -33,6 +34,8 @@ app.get('/api/templates', c => c.json(TEMPLATES))
 // One place, before all room routes: without a login, nothing gets through.
 app.use('/api/rooms/*', requireLogin)
 app.route('/api/rooms', rooms)
+app.use('/api/invites/*', requireLogin)
+app.route('/api/invites', invites)
 
 // Live connection to one room. It lies under /api/rooms/:id/, so requireLogin and
 // requireRoomMember check the handshake like any other request. Without them, no connection.
