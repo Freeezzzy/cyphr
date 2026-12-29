@@ -2,7 +2,7 @@
 
 Cyphr läuft online als **eine** Node-App unter einer Adresse: Das Backend liefert auch die gebauten Seiten aus. Die Datenbank und die Sounds bleiben bei Supabase.
 
-`https://cyphr.onrender.com` steht unten als Beispiel. Nimm überall deine echte Adresse, ohne Schrägstrich am Ende.
+Die Adresse ist `https://cyphr-bxpb.onrender.com`, ohne Schrägstrich am Ende. Achtung: `cyphr.onrender.com` ohne den Zusatz gehört einer fremden App und darf nirgends eingetragen sein.
 
 ## 1. Render
 
@@ -28,8 +28,8 @@ Cyphr läuft online als **eine** Node-App unter einer Adresse: Das Backend liefe
 |---|---|
 | `SUPABASE_URL` | wie in `backend/.env` |
 | `SUPABASE_SECRET_KEY` | wie in `backend/.env` |
-| `BACKEND_URL` | `https://cyphr.onrender.com` |
-| `FRONTEND_URL` | `https://cyphr.onrender.com` |
+| `BACKEND_URL` | `https://cyphr-bxpb.onrender.com` |
+| `FRONTEND_URL` | `https://cyphr-bxpb.onrender.com` |
 
 `PORT` nicht eintragen, den setzt Render selbst.
 
@@ -37,7 +37,7 @@ Cyphr läuft online als **eine** Node-App unter einer Adresse: Das Backend liefe
 
 ## 2. Supabase
 
-**Authentication → URL Configuration → Redirect URLs:** zusätzlich `https://cyphr.onrender.com/auth/callback` eintragen. Die localhost-Adresse stehen lassen, sonst geht der Login lokal nicht mehr.
+**Authentication → URL Configuration → Redirect URLs:** zusätzlich `https://cyphr-bxpb.onrender.com/auth/callback` eintragen. Die localhost-Adresse stehen lassen, sonst geht der Login lokal nicht mehr.
 
 ## 3. Google Cloud Console
 
