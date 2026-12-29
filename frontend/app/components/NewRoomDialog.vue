@@ -49,7 +49,7 @@ defineExpose({ show, close: () => dialog.value?.close() })
   <dialog
     ref="dialog"
     aria-labelledby="new-room-title"
-    class="m-auto w-[min(100vw-2rem,48rem)] rounded-sm border bg-device p-0 text-text shadow-edge backdrop:bg-black/70"
+    class="m-auto w-[min(100vw-2rem,56rem)] rounded-sm border bg-device p-0 text-text shadow-edge backdrop:bg-black/70"
     @close="stop"
   >
     <form class="flex flex-col gap-6 p-6" @submit.prevent="submit">
@@ -67,11 +67,11 @@ defineExpose({ show, close: () => dialog.value?.close() })
         <p v-if="!templates.length" class="text-sm text-text-muted" role="status">
           Lade Stile …
         </p>
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2 sm:grid-cols-4">
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2 sm:grid-cols-4 lg:grid-cols-5">
           <div v-for="template in templates" :key="template.id" class="relative">
             <label class="flex h-full cursor-pointer flex-col gap-3 rounded-sm border px-2 py-3 has-checked:border-text has-checked:bg-raised has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-text hover:bg-raised sm:px-3">
               <input v-model="templateId" type="radio" name="template" :value="template.id" class="sr-only">
-              <span class="flex items-baseline justify-between gap-1">
+              <span class="flex flex-wrap items-baseline justify-between gap-x-1">
                 <span class="whitespace-nowrap font-medium">{{ template.name }}</span>
                 <span class="whitespace-nowrap font-mono text-xs tabular-nums text-text-muted">{{ template.bpm }} BPM</span>
               </span>

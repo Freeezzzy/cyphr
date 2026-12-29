@@ -1,9 +1,11 @@
+import { bell, cleanguitar, epiano, guitar, organ, sub } from './band'
 import { drive } from './drive'
 import { decode } from './samples'
+import { envelope, frequency, saws } from './voice'
 
 // The melodic stock sounds. Piano is recorded (a synthesized piano sounds cheap): one sample every
 // three semitones, the notes in between are the nearest sample played slightly faster or slower.
-// Bass, lead and pad are synthesized. duration: how long the note is held in seconds (its length in
+// The others are synthesized, here and in band.ts. duration: how long the note is held in seconds (its length in
 // steps at the current tempo), as a key held down; then each sound fades out in its own release.
 const NAMES: [string, number][] = [['C', 0], ['Ds', 3], ['Fs', 6], ['A', 9]]
 const PIANO = [2, 3, 4, 5, 6].flatMap(octave => NAMES.map(([name, semitone]) => ({ file: `${name}${octave}`, pitch: (octave + 1) * 12 + semitone })))
@@ -24,21 +26,6 @@ export function loadPiano() {
 // Whether every piano sample has arrived: an export must not miss notes.
 export const pianoReady = () => pianoBuffers.size === PIANO.length
 
-function frequency(pitch: number) {
-  return 440 * 2 ** ((pitch - 69) / 12)
-}
-
-// A gain that rises in attack seconds, holds until release starts, then falls to silence.
-function envelope(ctx: BaseAudioContext, out: AudioNode, time: number, peak: number, attack: number, hold: number, release: number) {
-  const gain = ctx.createGain()
-  gain.gain.setValueAtTime(0, time)
-  gain.gain.linearRampToValueAtTime(peak, time + attack)
-  gain.gain.setValueAtTime(peak, time + attack + hold)
-  gain.gain.linearRampToValueAtTime(0, time + attack + hold + release)
-  gain.connect(out)
-  return { gain, end: time + attack + hold + release }
-}
-
 function piano(ctx: BaseAudioContext, out: AudioNode, time: number, v: number, pitch: number, duration: number) {
   loadPiano()
   if (!pianoBuffers.size) return
@@ -53,25 +40,6 @@ function piano(ctx: BaseAudioContext, out: AudioNode, time: number, v: number, p
   source.onended = () => gain.disconnect()
   source.start(time)
   source.stop(end)
-}
-
-// Detuned sawtooth oscillators through a low-pass filter: the classic synth sound.
-function saws(ctx: BaseAudioContext, out: AudioNode, time: number, end: number, pitch: number, detunes: number[], cutoff: number) {
-  const filter = ctx.createBiquadFilter()
-  filter.type = 'lowpass'
-  filter.frequency.value = cutoff
-  filter.connect(out)
-  for (const detune of detunes) {
-    const osc = ctx.createOscillator()
-    osc.type = 'sawtooth'
-    osc.frequency.value = frequency(pitch)
-    osc.detune.value = detune
-    osc.connect(filter)
-    osc.start(time)
-    osc.stop(end)
-    osc.onended = () => out.disconnect()
-  }
-  return filter
 }
 
 function lead(ctx: BaseAudioContext, out: AudioNode, time: number, v: number, pitch: number, duration: number) {
@@ -122,7 +90,7 @@ function rave(ctx: BaseAudioContext, out: AudioNode, time: number, v: number, pi
   filter.frequency.exponentialRampToValueAtTime(2200, time + 0.25)
 }
 
-const INSTRUMENTS: Record<string, typeof lead> = { synthbass, rumble, acid, rave, piano, lead, pad }
+const INSTRUMENTS: Record<string, typeof lead> = { synthbass, rumble, sub, acid, rave, piano, epiano, organ, guitar, cleanguitar, bell, lead, pad }
 
 // Plays one note at an exact time. velocity 0–127 and pitch as MIDI (60 = C4).
 export function playInstrument(ctx: BaseAudioContext, out: AudioNode, sound: string, time: number, velocity: number, pitch: number, duration: number) {

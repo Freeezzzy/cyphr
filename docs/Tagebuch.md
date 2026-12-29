@@ -992,3 +992,40 @@ Beatport-Verkaufscharts (Top 100, Dezember 2026). Eine Streaming-Rangliste mit T
 - Jede Stil-Karte beim Anlegen hat einen Knopf **Anhören**. Der Stil läuft in Schleife, bis man stoppt, einen anderen startet, den Raum anlegt oder das Fenster schließt. Ausgewählt wird weiterhin mit einem Klick auf die Karte.
 - `utils/templateContent.ts` macht aus einem Stil denselben Beat, mit dem der Raum starten würde. Abgespielt wird er vom selben Abspieler wie die Versionen, der jetzt `usePreviewPlayer` heißt (vorher `useVersionPlayer`).
 - Beim Stoppen wird der Ton ganz geschlossen, sonst klingen lange Noten in den nächsten Stil hinein.
+
+---
+
+## Presets nach Yanniks Bewertung (29.12.2026)
+
+Anlass: Yannik hat alle Presets angehört. Bounce und Schranz bleiben, der Rest war zu fröhlich, zu brav oder kein richtiges Beispiel für sein Genre.
+
+### Was sich ändert
+
+| Preset | Kritik | Jetzt |
+|---|---|---|
+| Hip-Hop | zu fröhlich | c-Moll, sparsames, fallendes Piano |
+| Trap | noch düsterer | 808 und Akkorde in Halbtonschritten, Glocke statt Piano |
+| Reggae | kein Reggae | One Drop, Gitarre auf jedem Offbeat, Orgel, singender Bass |
+| Pop | Kinderlied | c-Moll, treibender Synth-Bass, Gitarre gegen den Takt |
+| Rock | kein Rock | verzerrte Gitarren mit Riff, Sologitarre |
+| House | etwas düsterer | nur noch Moll-Akkorde, tiefere Melodie |
+| Trance | wird anstrengend | lange Töne und Pausen, Flächen statt zerhackter Akkorde |
+
+Neu: **Reggaeton** (Dembow), **Club-Mixtape** (Jersey-Club-Kicks), **Acid**, **R&B**. „Club-Mixtape“ als Jersey Club ist meine Auslegung.
+
+### So hängt es zusammen
+
+- `audio/band.ts`: E-Gitarre, Gitarre clean, Orgel, E-Piano, Glocke, 808 Sub. `audio/voice.ts`: gemeinsame Bausteine, vorher in `instruments.ts`.
+- Gitarren: eine gezupfte Saite nach Karplus und Strong. Ein kurzes Rauschen läuft im Kreis und wird bei jeder Runde dumpfer. Alle Saiten einer Spur gehen durch dieselbe Verzerrung, erst dadurch klingt ein Powerchord nach Rock.
+- E-Piano und Glocke: Frequenzmodulation, ein Ton rüttelt an der Tonhöhe des anderen.
+
+### Hürden
+
+- **Reggae im falschen Takt:** Akkorde und Kick liefen halb so schnell wie im echten One Drop. Jetzt Kick und Rim auf Schritt 4 und 12, Gitarre auf 2, 6, 10, 14 (von 0 gezählt).
+- **808 zu laut:** Sie überdeckte die Kick, nach dem Messen um etwa 5 dB gesenkt.
+
+### Geprüft
+
+- Neue Instrumente und zum Vergleich zwei alte sind richtig gestimmt (Abweichung unter 2 Cent). Lautstärke jeder Spur gemessen, höchster Ausschlag 0,86 von 1.
+- Alle Browsertests, Typprüfung und Build sauber.
+- **Noch offen:** Yanniks Ohr. Der Shuffle vieler Reggae-Stücke fehlt, weil Noten genau auf Schritten sitzen.
