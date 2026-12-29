@@ -5,8 +5,8 @@ import { HARMONIES } from './harmonies.js'
 // A step is a sixteenth note; notes lists the steps (counted from 0) that are set.
 // A track shorter than 16 steps loops on its own (polymeter): it lands on the one again later.
 // Melodic sounds play notes of any pitch; drums always sit on one pitch.
-export const MELODIC_SOUNDS = ['synthbass', 'piano', 'lead', 'pad'] as const
-export const STOCK_SOUNDS = ['kick', 'snare', 'clap', 'hat', 'openhat', 'rim', 'bass', ...MELODIC_SOUNDS] as const
+export const MELODIC_SOUNDS = ['synthbass', 'rumble', 'piano', 'lead', 'pad', 'rave', 'acid'] as const
+export const STOCK_SOUNDS = ['kick', 'hardkick', 'snare', 'clap', 'hat', 'openhat', 'rim', 'bass', ...MELODIC_SOUNDS] as const
 export type Sound = typeof STOCK_SOUNDS[number]
 // A note of a melodic track: which step, which pitch (MIDI, 60 = middle C) and how many steps long.
 export type MelodicNote = [start: number, pitch: number, length: number]
@@ -102,13 +102,16 @@ export const TEMPLATES: Template[] = [
     ],
   },
   {
-    // The hard techno kind: kick on every beat, the bass (harmonies.ts) jumps in between.
+    // Tempo and key of the hard styles follow the Beatport top 100 of December 2026: hard techno sits at
+    // 157 BPM in the middle and is mostly in minor, trance at 140.
+    // Bounce: kick on every beat, the bass (harmonies.ts) jumps in between.
     id: 'bounce',
     name: 'Bounce',
-    bpm: 150,
+    bpm: 155,
     tracks: [
-      { name: 'Kick', sound: 'kick', steps: 16, notes: BEATS },
-      { name: 'Clap', sound: 'clap', steps: 16, notes: BACKBEAT },
+      { name: 'Kick', sound: 'hardkick', steps: 16, notes: BEATS },
+      { name: 'Clap', sound: 'clap', steps: 16, notes: BACKBEAT, volume: 100 },
+      { name: 'Open Hat', sound: 'openhat', steps: 16, notes: OFFBEATS },
       { name: 'Perc', sound: 'rim', steps: 12, notes: [0, 3, 7] },
       ...HARMONIES.bounce,
     ],
@@ -116,10 +119,10 @@ export const TEMPLATES: Template[] = [
   {
     id: 'trance',
     name: 'Trance',
-    bpm: 138,
+    bpm: 140,
     tracks: [
-      { name: 'Kick', sound: 'kick', steps: 16, notes: BEATS },
-      { name: 'Clap', sound: 'clap', steps: 16, notes: BACKBEAT },
+      { name: 'Kick', sound: 'hardkick', steps: 16, notes: BEATS },
+      { name: 'Clap', sound: 'clap', steps: 16, notes: BACKBEAT, volume: 100 },
       { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: SIXTEENTHS },
       { name: 'Open Hat', sound: 'openhat', steps: 16, notes: OFFBEATS },
       ...HARMONIES.trance,
@@ -129,10 +132,10 @@ export const TEMPLATES: Template[] = [
     // Fast and driven by percussion that runs against the kick.
     id: 'schranz',
     name: 'Schranz',
-    bpm: 155,
+    bpm: 158,
     tracks: [
-      { name: 'Kick', sound: 'kick', steps: 16, notes: BEATS },
-      { name: 'Clap', sound: 'clap', steps: 16, notes: [4, 7, 12, 15] },
+      { name: 'Kick', sound: 'hardkick', steps: 16, notes: BEATS },
+      { name: 'Clap', sound: 'clap', steps: 16, notes: [4, 7, 12, 15], volume: 100 },
       { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: SIXTEENTHS },
       { name: 'Open Hat', sound: 'openhat', steps: 16, notes: OFFBEATS },
       { name: 'Perc', sound: 'rim', steps: 12, notes: [1, 3, 6, 9, 10] },

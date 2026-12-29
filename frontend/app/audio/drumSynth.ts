@@ -1,7 +1,9 @@
+import { drive } from './drive'
+
 // The stock drum kit, synthesized with the Web Audio API: no sample files to load, no licenses.
 // Every sound is a short recipe of oscillators, noise and filters with a falling volume (an envelope).
 // The character is dry and a little warm: short tails, nothing above 10 kHz except the hats.
-export type Sound = 'kick' | 'snare' | 'clap' | 'hat' | 'openhat' | 'rim' | 'bass'
+export type Sound = 'kick' | 'hardkick' | 'snare' | 'clap' | 'hat' | 'openhat' | 'rim' | 'bass'
 
 // One second of white noise per audio context, shared by every noisy sound.
 const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>()
@@ -50,6 +52,11 @@ function hiss(ctx: BaseAudioContext, out: AudioNode, time: number, filter: Biqua
 
 const RECIPES: Record<Sound, (ctx: BaseAudioContext, out: AudioNode, time: number, level: number) => void> = {
   kick: (ctx, out, t, v) => tone(ctx, out, t, 'sine', 150, 45, 0.12, v, 0.45),
+  // A kick driven into distortion: a hard click, then a long, squashed body.
+  hardkick: (ctx, out, t, v) => {
+    tone(ctx, drive(ctx, out, 5, 0.75, 4500), t, 'sine', 320, 48, 0.08, v, 0.42)
+    hiss(ctx, out, t, 'highpass', 3000, v * 0.25, 0.015)
+  },
   bass: (ctx, out, t, v) => tone(ctx, out, t, 'sine', 90, 50, 0.06, v * 0.9, 1.1),
   snare: (ctx, out, t, v) => {
     tone(ctx, out, t, 'triangle', 220, 160, 0.05, v * 0.5, 0.12)

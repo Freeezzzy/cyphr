@@ -953,3 +953,42 @@ Anlass: Man soll etwas Größeres ausprobieren können, ohne Angst um den Beat z
 - 18 Prüfungen mit einem Testraum in der echten Datenbank, danach gelöscht: Der zurückgeholte Beat ist genau der von damals, die Sicherung bringt den anderen zurück, Fremde kommen nicht heran, zwei gleichzeitig werden abgefangen.
 - Neuer Browsertest `versions` mit zwei Personen und am Handy. „Anhören“ stimmt auf 300 Schritten mit dem Raum überein. Alle älteren Tests, Typprüfung und Build sauber.
 - **Noch offen:** mit zwei echten Konten.
+
+---
+
+## Härtere Techno-Stile und Stil im Raumnamen (29.12.2026)
+
+Anlass: Bounce, Trance und Schranz klangen zu weich und zu beliebig. Und jeder neue Raum hieß „Neuer Raum“.
+
+### Was jetzt geht
+
+- **Raumname:** Der Vorschlag nennt den Stil, z. B. „Neuer Raum – Trance“. Ein selbst getippter Name bleibt stehen.
+- **Neue Klänge:** Hard Kick, Rumble-Bass, Rave-Synth und Acid-Synth, auch für eigene Spuren.
+- **Bounce (155 BPM), Trance (140) und Schranz (158)** haben neue Bässe, Akkorde und Melodien.
+
+### Recherche und Regeln
+
+Beatport-Verkaufscharts (Top 100, Dezember 2026). Eine Streaming-Rangliste mit Tempo und Tonart gab es nicht.
+
+- Hard Techno: 157 BPM in der Mitte, 80 von 100 Tracks in Moll. Trance: 140 BPM, 61 von 100 in Moll.
+- Bounce und Schranz führt Beatport nicht einzeln, ihr Tempo lehnt sich an Hard Techno an.
+- Aus Anleitungen: verzerrte Kick, Rumble, der ihr Platz lässt, Bass zwischen den Schlägen, bei Schranz kaum Melodie.
+- Eigene Wahl, nicht aus den Charts: die Tonarten, die Rhythmen und alle Noten. Es ist keine Melodie aus einem Song.
+
+### So hängt es zusammen
+
+- `audio/drive.ts`: Verzerrung. Es gibt eine pro Spur und Einstellung, nicht eine pro Note.
+- `audio/drumSynth.ts` und `audio/instruments.ts`: die vier neuen Klänge.
+- `harmonies.ts` und `templates.ts` im Backend: Noten, Tempo und Lautstärken der Stile.
+
+### Geprüft
+
+- Lautstärke jeder Spur gemessen und einmal nachgeregelt: Rumble leiser, Melodie und Clap lauter. Die Mischung bleibt unter der Grenze (höchstens 0,72 von 1).
+- Neuer Browsertest `styles` für Raumname und Klang. Ältere Tests, Typprüfung und Build sauber.
+- **Noch offen:** Ob es gut klingt, entscheidet das Ohr.
+
+### Nachtrag: Stile vorher anhören
+
+- Jede Stil-Karte beim Anlegen hat einen Knopf **Anhören**. Der Stil läuft in Schleife, bis man stoppt, einen anderen startet, den Raum anlegt oder das Fenster schließt. Ausgewählt wird weiterhin mit einem Klick auf die Karte.
+- `utils/templateContent.ts` macht aus einem Stil denselben Beat, mit dem der Raum starten würde. Abgespielt wird er vom selben Abspieler wie die Versionen, der jetzt `usePreviewPlayer` heißt (vorher `useVersionPlayer`).
+- Beim Stoppen wird der Ton ganz geschlossen, sonst klingen lange Noten in den nächsten Stil hinein.

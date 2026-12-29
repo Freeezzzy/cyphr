@@ -5,6 +5,7 @@ import type { UploadedSound } from '~/types/room'
 // or a sound someone uploaded to the room.
 export const STOCK_SOUNDS = [
   { id: 'kick', name: 'Kick' },
+  { id: 'hardkick', name: 'Hard Kick' },
   { id: 'snare', name: 'Snare' },
   { id: 'clap', name: 'Clap' },
   { id: 'hat', name: 'Hi-Hat' },
@@ -12,9 +13,12 @@ export const STOCK_SOUNDS = [
   { id: 'rim', name: 'Rimshot' },
   { id: 'bass', name: '808 Bass' },
   { id: 'synthbass', name: 'Synth-Bass', melodic: true },
+  { id: 'rumble', name: 'Rumble-Bass', melodic: true },
   { id: 'piano', name: 'Piano', melodic: true },
   { id: 'lead', name: 'Synth Lead', melodic: true },
   { id: 'pad', name: 'Synth Pad', melodic: true },
+  { id: 'rave', name: 'Rave-Synth', melodic: true },
+  { id: 'acid', name: 'Acid-Synth', melodic: true },
 ]
 
 // MIDI pitch 60 is middle C (C4). Drums always play on it; melodic sounds play any pitch.

@@ -1,3 +1,4 @@
+import { drive } from './drive'
 import { decode } from './samples'
 
 // The melodic stock sounds. Piano is recorded (a synthesized piano sounds cheap): one sample every
@@ -98,7 +99,30 @@ function synthbass(ctx: BaseAudioContext, out: AudioNode, time: number, v: numbe
   sub.stop(end)
 }
 
-const INSTRUMENTS: Record<string, typeof lead> = { synthbass, piano, lead, pad }
+// The rumble under a hard kick: a very low, distorted tone with little above it.
+function rumble(ctx: BaseAudioContext, out: AudioNode, time: number, v: number, pitch: number, duration: number) {
+  const { gain, end } = envelope(ctx, drive(ctx, out, 4, 0.34, 420), time, v * 0.6, 0.008, duration * 0.7, 0.05)
+  saws(ctx, gain, time, end, pitch, [0, 9], 260)
+}
+
+// The squelch of an acid bass line: a sharp resonance that sweeps down with every note, then distortion.
+function acid(ctx: BaseAudioContext, out: AudioNode, time: number, v: number, pitch: number, duration: number) {
+  const { gain, end } = envelope(ctx, drive(ctx, out, 3, 0.3, 6000), time, v * 0.35, 0.003, duration * 0.8, 0.04)
+  const filter = saws(ctx, gain, time, end, pitch, [0], 3000)
+  filter.Q.value = 14
+  filter.frequency.setValueAtTime(3000, time)
+  filter.frequency.exponentialRampToValueAtTime(350, time + 0.16)
+}
+
+// Many saws side by side, wide open and driven: the lead and the stabs of rave and trance.
+function rave(ctx: BaseAudioContext, out: AudioNode, time: number, v: number, pitch: number, duration: number) {
+  const { gain, end } = envelope(ctx, drive(ctx, out, 2, 0.58, 7000), time, v * 0.14, 0.004, duration * 0.85, 0.09)
+  const filter = saws(ctx, gain, time, end, pitch, [-22, -9, 0, 9, 22], 6500)
+  filter.frequency.setValueAtTime(6500, time)
+  filter.frequency.exponentialRampToValueAtTime(2200, time + 0.25)
+}
+
+const INSTRUMENTS: Record<string, typeof lead> = { synthbass, rumble, acid, rave, piano, lead, pad }
 
 // Plays one note at an exact time. velocity 0–127 and pitch as MIDI (60 = C4).
 export function playInstrument(ctx: BaseAudioContext, out: AudioNode, sound: string, time: number, velocity: number, pitch: number, duration: number) {

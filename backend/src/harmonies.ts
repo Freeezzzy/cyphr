@@ -14,6 +14,7 @@ function play(rhythm: Hit[], chords: number[][]): MelodicNote[] {
 }
 
 const bass = (notes: MelodicNote[], volume = 75): TemplateTrack => ({ name: 'Bass', sound: 'synthbass', steps: STEPS, notes, volume })
+const rumble = (notes: MelodicNote[], volume: number): TemplateTrack => ({ ...bass(notes, volume), sound: 'rumble' })
 const chords = (sound: TemplateTrack['sound'], notes: MelodicNote[], volume: number): TemplateTrack => ({ name: 'Akkorde', sound, steps: STEPS, notes, volume })
 const melody = (sound: TemplateTrack['sound'], notes: MelodicNote[], volume: number): TemplateTrack => ({ name: 'Melodie', sound, steps: STEPS, notes, volume })
 
@@ -56,22 +57,24 @@ export const HARMONIES = {
     chords('piano', play([[0, 2], [3, 2], [6, 2], [10, 2], [13, 2]], [[57, 60, 64, 67], [55, 59, 62, 64], [57, 60, 64, 65], [55, 59, 62, 67]]), 70),
     melody('lead', [[0, 76, 2], [3, 74, 2], [6, 72, 2], [10, 69, 4], [16, 74, 2], [19, 71, 2], [22, 67, 2], [26, 71, 4], [32, 72, 2], [35, 69, 2], [38, 72, 2], [42, 76, 4], [48, 74, 2], [51, 71, 2], [54, 74, 2], [58, 79, 4]], 80),
   ],
-  // F minor: Fm, Fm, D♭, E♭. The bass jumps in between the kicks, with hard rave stabs.
+  // The hard styles. What they share: a distorted low end that leaves room for the kick, few notes,
+  // hard stabs without a third, and a hook that repeats a short rhythm against the beat.
+  // F minor: F, F, D♭, E♭. The bass answers every kick, the hook goes three-three-two.
   bounce: [
-    bass(play([[2, 2], [6, 2], [10, 2], [14, 2]], [[29], [29], [37], [39]]), 80),
-    chords('lead', play([[0, 2], [3, 2], [6, 2], [10, 2]], [[56, 60, 65], [56, 60, 65], [56, 61, 65], [55, 58, 63]]), 70),
-    melody('piano', [[2, 72, 2], [6, 72, 2], [8, 75, 2], [10, 72, 2], [14, 68, 2], [18, 72, 2], [22, 72, 2], [24, 77, 2], [26, 75, 2], [30, 72, 2], [34, 73, 2], [38, 73, 2], [40, 77, 2], [42, 73, 2], [46, 68, 2], [50, 70, 2], [54, 70, 2], [56, 75, 2], [58, 79, 2], [62, 75, 2]], 85),
+    rumble(play([[2, 1], [3, 1], [6, 2], [10, 1], [11, 1], [14, 2]], [[29], [29], [25], [27]]), 85),
+    chords('rave', play([[3, 1], [6, 1], [11, 1], [14, 1]], [[53, 60, 65], [53, 60, 65], [49, 56, 61], [51, 58, 63]]), 60),
+    melody('rave', [[0, 65, 2], [3, 65, 2], [6, 68, 2], [8, 72, 2], [11, 70, 2], [14, 68, 2], [16, 65, 2], [19, 65, 2], [22, 68, 2], [24, 73, 3], [27, 72, 3], [30, 68, 2], [32, 65, 2], [35, 65, 2], [38, 68, 2], [40, 77, 3], [43, 75, 3], [46, 73, 2], [48, 72, 3], [51, 70, 3], [54, 67, 2], [56, 70, 3], [59, 67, 3], [62, 63, 2]], 80),
   ],
-  // A minor: Am, F, C, G. A rolling bass (three sixteenths after each kick), wide pads, a broken-chord lead.
+  // A minor: Am, F, Dm, Em, darker than the usual four chords. Rolling bass, chopped chords, a fast broken-chord lead.
   trance: [
-    bass(play([1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15].map((start): Hit => [start, 1]), [[33], [41], [36], [43]])),
-    chords('pad', play([[0, 16]], [[57, 60, 64], [57, 60, 65], [55, 60, 64], [55, 59, 62]]), 70),
-    melody('lead', play([[0, 3, 3], [3, 3, 2], [6, 2, 1], [8, 3, 3], [11, 3, 2], [14, 2, 1]], [[69, 72, 76, 81], [69, 72, 77, 81], [72, 76, 79, 84], [71, 74, 79, 83]]), 75),
+    rumble(play([1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15].map((start): Hit => [start, 1]), [[33], [29], [26], [28]]), 80),
+    chords('rave', play([2, 3, 6, 7, 10, 11, 14, 15].map((start): Hit => [start, 1]), [[57, 60, 64], [57, 60, 65], [57, 62, 65], [55, 59, 64]]), 55),
+    melody('rave', play([[0, 2, 3], [2, 1, 1], [3, 2, 3], [5, 1, 1], [6, 2, 2], [8, 2, 3], [10, 1, 1], [11, 2, 2], [13, 1, 0], [14, 2, 1]], [[69, 72, 76, 81], [69, 72, 77, 81], [69, 74, 77, 81], [67, 71, 76, 83]]), 75),
   ],
-  // D minor with the dark step up to E♭ in the third bar. Little harmony, much repetition.
+  // F Phrygian: the dark half step from F to G♭. No chord changes, only the rumble, an acid riff and two stabs a bar.
   schranz: [
-    bass(play([[2, 1], [3, 1], [6, 1], [7, 1], [10, 1], [11, 1], [14, 1], [15, 1]], [[38], [38], [39], [38]])),
-    chords('pad', play([[0, 16]], [[62, 65, 69], [62, 65, 69], [63, 67, 70], [62, 65, 69]]), 65),
-    melody('lead', [[0, 74, 2], [6, 74, 2], [12, 77, 2], [16, 74, 2], [22, 74, 2], [28, 69, 2], [32, 75, 2], [38, 75, 2], [44, 79, 2], [48, 74, 2], [54, 77, 2], [60, 69, 2]], 80),
+    rumble(play([1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15].map((start): Hit => [start, 1]), [[29], [29], [29], [30]]), 85),
+    chords('rave', play([[3, 1], [6, 1]], [[41, 48, 53], [41, 48, 53], [41, 48, 53], [42, 49, 54]]), 65),
+    melody('acid', play([[0, 1, 0], [2, 1, 0], [3, 1, 3], [5, 1, 0], [6, 2, 1], [8, 1, 0], [10, 1, 2], [11, 1, 0], [13, 1, 3], [14, 2, 1]], [[53, 54, 56, 65], [53, 54, 56, 65], [53, 54, 56, 65], [53, 54, 60, 66]]), 80),
   ],
 } satisfies Record<string, TemplateTrack[]>

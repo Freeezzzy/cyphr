@@ -6,7 +6,7 @@ import type { Version } from '~/types/room'
 // and bring one back for everyone. What it was before is saved automatically then.
 const open = useState('versionsOpen', () => false)
 const { versions, load, save, content, restore, remove, mayRemove, nameOf } = useVersions()
-const { playing, play, stop } = useVersionPlayer()
+const { playing, play, stop } = usePreviewPlayer()
 const { following } = useTransport()
 
 const dialog = ref<HTMLDialogElement>()

@@ -16,7 +16,7 @@ const sounds = (track: Track, step: number) => track.notes.some(note => (typeof 
       <span
         v-for="step in Math.min(track.steps, BAR)"
         :key="step"
-        class="size-1.5"
+        class="size-1 sm:size-1.5"
         :class="sounds(track, step - 1) ? 'bg-free-note' : 'bg-pad'"
       />
     </div>

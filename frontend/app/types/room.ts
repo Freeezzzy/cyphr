@@ -157,5 +157,5 @@ export interface Template {
   id: string
   name: string
   bpm: number
-  tracks: { name: string; sound: string; steps: number; notes: (number | [number, number, number])[] }[]
+  tracks: { name: string; sound: string; steps: number; notes: (number | [number, number, number])[]; volume?: number }[]
 }
