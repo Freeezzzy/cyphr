@@ -16,12 +16,14 @@ function noise(ctx: BaseAudioContext) {
   return buffer
 }
 
-// A gain that starts at peak and falls to silence after decay seconds.
-function envelope(ctx: BaseAudioContext, out: AudioNode, time: number, peak: number, decay: number) {
+// Sends a source through a gain that starts at peak and falls to silence after decay seconds.
+// Once the source has ended, the gain is taken off the mixer, or finished hits would pile up there.
+function envelope(ctx: BaseAudioContext, source: AudioScheduledSourceNode, out: AudioNode, time: number, peak: number, decay: number) {
   const gain = ctx.createGain()
   gain.gain.setValueAtTime(peak, time)
   gain.gain.exponentialRampToValueAtTime(0.001, time + decay)
   gain.connect(out)
+  source.onended = () => gain.disconnect()
   return gain
 }
 
@@ -30,7 +32,7 @@ function tone(ctx: BaseAudioContext, out: AudioNode, time: number, type: Oscilla
   osc.type = type
   osc.frequency.setValueAtTime(from, time)
   osc.frequency.exponentialRampToValueAtTime(to, time + sweep)
-  osc.connect(envelope(ctx, out, time, peak, decay))
+  osc.connect(envelope(ctx, osc, out, time, peak, decay))
   osc.start(time)
   osc.stop(time + decay + 0.05)
 }
@@ -41,7 +43,7 @@ function hiss(ctx: BaseAudioContext, out: AudioNode, time: number, filter: Biqua
   const shape = ctx.createBiquadFilter()
   shape.type = filter
   shape.frequency.value = frequency
-  source.connect(shape).connect(envelope(ctx, out, time, peak, decay))
+  source.connect(shape).connect(envelope(ctx, source, out, time, peak, decay))
   source.start(time)
   source.stop(time + decay + 0.05)
 }

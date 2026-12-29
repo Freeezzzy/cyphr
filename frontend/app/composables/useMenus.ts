@@ -14,6 +14,7 @@ export function useMenus() {
   const { frames, browserOpen, chatOpen, pickerOpen, show, toggle, arrange } = useWindows()
   const { undo, redo, canUndo, canRedo } = useUndoActions()
   const { openPlace } = useChatPanel()
+  const exportOpen = useState('exportOpen', () => false)
   const shortcutsOpen = useState('shortcutsOpen', () => false)
 
   const selected = computed(() => tracks.value.find(track => track.id === trackMenu.selected.value))
@@ -23,6 +24,7 @@ export function useMenus() {
   return computed<Menu[]>(() => [
     { label: 'Datei', items: [
       { label: 'Einladen …', run: () => room.value && invite(room.value) },
+      { label: 'Exportieren …', run: () => (exportOpen.value = true) },
       { label: 'Zu meinen Räumen', run: () => navigateTo('/') },
     ] },
     { label: 'Bearbeiten', items: [

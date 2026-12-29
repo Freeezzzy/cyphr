@@ -22,6 +22,8 @@ export default defineNuxtConfig({
   },
   vite: {
     plugins: [tailwindcss()],
+    // Only loaded for an MP3 export; prepared at the start, so dev mode does not reload the page then.
+    optimizeDeps: { include: ['wasm-media-encoders'] },
   },
   shadcn: {
     prefix: '',

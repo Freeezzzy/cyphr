@@ -11,6 +11,8 @@ export type Template = { id: string; name: string; bpm: number; tracks: Template
 const EIGHTHS = [0, 2, 4, 6, 8, 10, 12, 14]
 const SIXTEENTHS = [...Array(16).keys()]
 const BACKBEAT = [4, 12]
+const BEATS = [0, 4, 8, 12]
+const OFFBEATS = [2, 6, 10, 14]
 
 export const TEMPLATES: Template[] = [
   {
@@ -57,17 +59,6 @@ export const TEMPLATES: Template[] = [
     ],
   },
   {
-    id: 'bounce',
-    name: 'Bounce',
-    bpm: 100,
-    tracks: [
-      { name: 'Kick', sound: 'kick', steps: 16, notes: [0, 3, 6, 10] },
-      { name: 'Clap', sound: 'clap', steps: 16, notes: BACKBEAT },
-      { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: EIGHTHS },
-      { name: 'Perc', sound: 'rim', steps: 12, notes: [0, 3, 7] },
-    ],
-  },
-  {
     id: 'pop',
     name: 'Pop',
     bpm: 110,
@@ -93,10 +84,47 @@ export const TEMPLATES: Template[] = [
     name: 'House',
     bpm: 124,
     tracks: [
-      { name: 'Kick', sound: 'kick', steps: 16, notes: [0, 4, 8, 12] },
+      { name: 'Kick', sound: 'kick', steps: 16, notes: BEATS },
       { name: 'Clap', sound: 'clap', steps: 16, notes: BACKBEAT },
-      { name: 'Open Hat', sound: 'openhat', steps: 16, notes: [2, 6, 10, 14] },
+      { name: 'Open Hat', sound: 'openhat', steps: 16, notes: OFFBEATS },
       { name: 'Perc', sound: 'rim', steps: 12, notes: [2, 5, 9] },
+    ],
+  },
+  {
+    // The hard techno kind: kick on every beat, the bass jumps in between.
+    id: 'bounce',
+    name: 'Bounce',
+    bpm: 150,
+    tracks: [
+      { name: 'Kick', sound: 'kick', steps: 16, notes: BEATS },
+      { name: 'Bass', sound: 'bass', steps: 16, notes: OFFBEATS },
+      { name: 'Clap', sound: 'clap', steps: 16, notes: BACKBEAT },
+      { name: 'Perc', sound: 'rim', steps: 12, notes: [0, 3, 7] },
+    ],
+  },
+  {
+    id: 'trance',
+    name: 'Trance',
+    bpm: 138,
+    tracks: [
+      { name: 'Kick', sound: 'kick', steps: 16, notes: BEATS },
+      { name: 'Bass', sound: 'bass', steps: 16, notes: OFFBEATS },
+      { name: 'Clap', sound: 'clap', steps: 16, notes: BACKBEAT },
+      { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: SIXTEENTHS },
+      { name: 'Open Hat', sound: 'openhat', steps: 16, notes: OFFBEATS },
+    ],
+  },
+  {
+    // Fast and driven by percussion that runs against the kick.
+    id: 'schranz',
+    name: 'Schranz',
+    bpm: 155,
+    tracks: [
+      { name: 'Kick', sound: 'kick', steps: 16, notes: BEATS },
+      { name: 'Clap', sound: 'clap', steps: 16, notes: [4, 7, 12, 15] },
+      { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: SIXTEENTHS },
+      { name: 'Open Hat', sound: 'openhat', steps: 16, notes: OFFBEATS },
+      { name: 'Perc', sound: 'rim', steps: 12, notes: [1, 3, 6, 9, 10] },
     ],
   },
 ]

@@ -12,7 +12,9 @@ let decoder: OfflineAudioContext | undefined
 const buffers = new Map<string, AudioBuffer>()
 // Reactive, so the sound picker can show what is still loading.
 export const sampleStatus = reactive(new Map<string, SampleStatus>())
-const sounding = new Map<string, { source: AudioBufferSourceNode; gain: GainNode }>()
+// What sounds right now, per audio context: an export must not cut off what is being played.
+type Sounding = Map<string, { source: AudioBufferSourceNode; gain: GainNode }>
+const soundingIn = new WeakMap<BaseAudioContext, Sounding>()
 
 export function decode(data: ArrayBuffer) {
   decoder ??= new OfflineAudioContext(2, 1, SAMPLE_RATE)
@@ -44,7 +46,9 @@ export function getSample(id: string) {
 }
 
 // key: one sample at a time per key (the track), like a drum machine: a long sample does not pile up.
-export function playSample(ctx: AudioContext, out: AudioNode, key: string, buffer: AudioBuffer, time: number, velocity: number) {
+export function playSample(ctx: BaseAudioContext, out: AudioNode, key: string, buffer: AudioBuffer, time: number, velocity: number) {
+  const sounding: Sounding = soundingIn.get(ctx) ?? new Map()
+  soundingIn.set(ctx, sounding)
   const previous = sounding.get(key)
   if (previous) {
     previous.gain.gain.setTargetAtTime(0, time, CHOKE_FADE / 3)
@@ -58,11 +62,14 @@ export function playSample(ctx: AudioContext, out: AudioNode, key: string, buffe
   source.start(time)
   const entry = { source, gain }
   sounding.set(key, entry)
-  source.onended = () => sounding.get(key) === entry && sounding.delete(key)
+  source.onended = () => {
+    gain.disconnect()
+    if (sounding.get(key) === entry) sounding.delete(key)
+  }
 }
 
 // On stop: samples can be up to 3 min long and would otherwise ring on.
-export function stopSamples() {
-  for (const { source } of sounding.values()) source.stop()
-  sounding.clear()
+export function stopSamples(ctx: BaseAudioContext) {
+  for (const { source } of soundingIn.get(ctx)?.values() ?? []) source.stop()
+  soundingIn.delete(ctx)
 }

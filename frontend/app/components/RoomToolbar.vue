@@ -4,8 +4,8 @@ import { ChevronLeft as BackIcon } from '@lucide/vue'
 // The toolbar across the top, as in FL Studio. First row: back, logo, the menu bar, then PAT/SONG and
 // playing, the tempo and the time display; the people in the room on the right (me first and labeled
 // "Du", so it is clear which color is mine; every other person once, even with several windows open).
-// Second row: the room's name, the window buttons, the pattern I work on, undo and redo.
-// Below lg everything fits one row: no window buttons, and the pattern picker and undo move up. There it
+// Second row: the room's name, the window buttons, the pattern I work on, undo and redo, the chat.
+// Below lg everything fits one row: no window buttons, and the pattern picker, undo and the chat move up. There it
 // never wraps: the pattern picker gets narrower instead, and the people overlap.
 const { room } = useRoom()
 const { peers } = usePresence()
@@ -37,7 +37,7 @@ const STATUS_TEXT = { connecting: 'Verbinde …', closed: 'Getrennt – verbinde
         <p v-if="status !== 'open'" class="text-xs text-text-muted" role="status">
           {{ STATUS_TEXT[status] }}
         </p>
-        <ChatButton />
+        <ChatButton v-if="!wide" />
         <ul class="flex items-center gap-1.5 max-lg:gap-0 max-lg:-space-x-3 max-[44rem]:-space-x-4" aria-label="Gerade im Raum">
           <li v-if="me" class="flex items-center gap-1.5 pr-1 max-lg:pr-0">
             <PersonBadge :name="me.name" :color-index="me.colorIndex" you class="size-7!" />
@@ -56,6 +56,7 @@ const STATUS_TEXT = { connecting: 'Verbinde …', closed: 'Getrennt – verbinde
       <WindowButtons />
       <PatternPicker />
       <UndoButtons />
+      <ChatButton class="ml-auto" />
     </div>
     <h1 v-else class="sr-only">
       {{ room?.name }}

@@ -1,5 +1,5 @@
 import { loadPiano } from '~/audio/instruments'
-import { playHit } from '~/audio/mixer'
+import { playHit, toHit } from '~/audio/mixer'
 import { stopSamples } from '~/audio/samples'
 import { createScheduler, type SchedulerEvent } from '~/audio/scheduler'
 import type { GlobalPlay, PlayMode } from '~/types/live'
@@ -50,9 +50,7 @@ export function useTransport() {
   function audio() {
     if (!ctx) {
       ctx = new AudioContext()
-      // A note is held for its length in steps at the current tempo, through its track's channel.
-      const hit = ({ track, velocity, pitch, length }: SchedulerEvent, time: number) =>
-        playHit(ctx!, time, { key: track.id, sound: track.sound, velocity, pitch, seconds: length * stepSeconds(), volume: track.volume, pan: track.pan })
+      const hit = (event: SchedulerEvent, time: number) => playHit(ctx!, time, toHit(event, stepSeconds()))
       scheduler = createScheduler(ctx, hit, () => ({
         bpm: room.value?.bpm ?? 100,
         eventsAt: step => arrangement.eventsAt(play(), step, muted.value, preview.value),
@@ -144,7 +142,7 @@ export function useTransport() {
 
   function stop() {
     scheduler?.stop()
-    stopSamples()
+    if (ctx) stopSamples(ctx)
     cancelAnimationFrame(frame)
     document.querySelectorAll('[data-now]').forEach(element => element.removeAttribute('data-now'))
     document.querySelectorAll('[data-song-playhead], [data-roll-playhead]').forEach(element => element.setAttribute('hidden', ''))

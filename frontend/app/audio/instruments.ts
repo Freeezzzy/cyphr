@@ -20,6 +20,9 @@ export function loadPiano() {
   return pianoLoading
 }
 
+// Whether every piano sample has arrived: an export must not miss notes.
+export const pianoReady = () => pianoBuffers.size === PIANO.length
+
 function frequency(pitch: number) {
   return 440 * 2 ** ((pitch - 69) / 12)
 }
@@ -45,6 +48,8 @@ function piano(ctx: BaseAudioContext, out: AudioNode, time: number, v: number, p
   // Held as long as the note, then released like a key let go.
   const { gain, end } = envelope(ctx, out, time, v, 0.002, duration, 0.4)
   source.connect(gain)
+  // Off the mixer once it has ended (as in drumSynth.ts).
+  source.onended = () => gain.disconnect()
   source.start(time)
   source.stop(end)
 }
@@ -63,6 +68,7 @@ function saws(ctx: BaseAudioContext, out: AudioNode, time: number, end: number, 
     osc.connect(filter)
     osc.start(time)
     osc.stop(end)
+    osc.onended = () => out.disconnect()
   }
   return filter
 }

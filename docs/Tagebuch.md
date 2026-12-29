@@ -847,3 +847,39 @@ Anlass: Bisher konntest du nur Leute einladen, die sich schon einmal angemeldet 
 - Das echte Backend gegen eine nachgebaute Datenbank mit fünf Personen: 19 Prüfungen, darunter fremde, alte und erfundene Links, zwei Beitritte gleichzeitig, Löschen durch andere, fremde Rückkehr-Adressen. Link erzeugen und erneuern zusätzlich gegen die echte Datenbank, Testraum danach gelöscht.
 - Neuer Test `invite` mit zwei Browsern, Desktop und Handy, mit nachgestelltem Server. Der Test `chat` und 15 ältere Tests laufen weiter. Typprüfung sauber.
 - **Noch offen:** der ganze Weg mit einem zweiten echten Google-Konto. Steht die App bei Google noch auf „Test“, muss es dort als Testnutzer eingetragen sein (siehe `Hosting.md`).
+
+---
+
+## Export und neue Stile (29.12.2026)
+
+Anlass: Ein fertiger Beat soll aus Cyphr herauskommen. Dazu dein Hinweis, dass Bounce für Techno zu langsam war und Trance und Schranz fehlten.
+
+### Was jetzt geht
+
+- **Datei → Exportieren:** der Song oder das aktuelle Pattern (1, 2, 4 oder 8 Mal), als WAV oder MP3.
+- **So wie du es hörst:** Was du stumm hast, fehlt. Der Dialog nennt es vorher, ebenso mitgehörte Vorschläge.
+- **Stile:** Bounce hat jetzt 150 statt 100 BPM, eine Kick auf jedem Schlag und den Bass dazwischen. Neu sind Trance (138) und Schranz (155).
+
+### So hängt es zusammen
+
+- `audio/render.ts` berechnet den Beat, ohne ihn abzuspielen, mit denselben Klängen und demselben Mixer. Den Ablauf liefert `useArrangement`, wie beim Abspielen.
+- `audio/encode.ts` schreibt WAV selbst. Für MP3 kommt das Paket `wasm-media-encoders` (LAME) dazu, geladen erst beim ersten MP3-Export.
+- **Jede Wiedergabe hat ihren eigenen Mixer.** Vorher gab es genau einen, ein Export hätte die laufende Musik gestört.
+
+### Entscheidungen
+
+- **Der Browser rechnet, nicht der Server.** Er hat schon alle Klänge, und der kostenlose Server wäre zu schwach.
+- **Alle Mitglieder dürfen exportieren.** Eine Sperre ließe sich umgehen, weil jeder Browser den Ton selbst erzeugt.
+- **Höchstens 10 Minuten,** wegen des Speichers auf Handys.
+- **Lieber kein Export als ein unvollständiger:** Fehlt ein Sound, nennt der Dialog ihn, statt ihn still wegzulassen.
+
+### Hürden
+
+- Ein Song von 10 Minuten wurde in 40 Sekunden nicht fertig. Der Browser bekam alle Töne auf einmal, und ausgeklungene blieben am Mixer hängen. Jetzt bekommt er sie alle 2 Sekunden, und fertige Töne werden abgetrennt: 11 Sekunden.
+- Der Chat-Knopf hatte bei 1280 px Breite die Personen in eine eigene Zeile geschoben. Am Desktop sitzt er jetzt in der zweiten Zeile.
+
+### Geprüft
+
+- Neuer Test `export`: Dateien wieder eingelesen und gemessen. Länge stimmt, jeder Einsatz liegt auf seinem Schlag, stumme Spuren und die Seite im Stereobild stimmen, die Wiedergabe läuft beim Export weiter. Dazu ein langsam ladender und ein fehlender Sound, leere Playlist, 10 Minuten, Handygröße.
+- Neuer Test `presets`. `chat`, `invite` und 15 ältere Tests laufen weiter. Typprüfung und Build sauber.
+- **Noch offen:** Anhören mit eigenen Ohren, Safari und Firefox. MP3 beginnt durch das Format etwa 0,03 Sekunden später, für nahtlose Schleifen deshalb WAV nehmen.
