@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onClickOutside } from '@vueuse/core'
-import { ChevronDown as ChevronIcon, Copy as CopyIcon, Lock as LockIcon, LockOpen as UnlockIcon, Pencil as PencilIcon, Plus as PlusIcon, Trash2 as TrashIcon } from '@lucide/vue'
+import { ChevronDown as ChevronIcon, Copy as CopyIcon, Lock as LockIcon, LockOpen as UnlockIcon, MessageSquare as CommentIcon, Pencil as PencilIcon, Plus as PlusIcon, Trash2 as TrashIcon } from '@lucide/vue'
 
 // The pattern I work on, in the toolbar as in a DAW: a button that opens the list of the room's patterns
 // and what can be done with the current one. Each pattern shows its creator's color and the
@@ -10,6 +10,7 @@ const { pattern, create, duplicate, renameCurrent, removeCurrent } = usePatternA
 const { tracks } = useRoom()
 const { user } = useAuth()
 const { contentBars, barsOf } = usePlaylist()
+const { openPlace } = useChatPanel()
 
 const open = ref(false)
 const root = ref<HTMLElement>()
@@ -23,6 +24,11 @@ const released = computed(() => myTracks.value.length > 0 && myTracks.value.ever
 function choose(id: string) {
   select(id)
   open.value = false
+}
+
+function comment() {
+  open.value = false
+  openPlace({ kind: 'pattern', id: current.value })
 }
 
 function onBars(event: Event) {
@@ -42,14 +48,14 @@ function onBars(event: Event) {
       <span class="sr-only">Pattern:</span>
       <span class="size-2.5 shrink-0 rounded-[2px]" :style="{ backgroundColor: colorOf(pattern?.creatorId) }" aria-hidden="true" />
       <span class="min-w-0 flex-1 truncate text-left">{{ pattern?.name }}</span>
-      <span class="font-mono text-xs text-text-muted">{{ barsOf(current) }}T</span>
+      <span class="font-mono text-xs text-text-muted max-[44rem]:hidden">{{ barsOf(current) }}T</span>
       <ChevronIcon class="size-4 text-text-muted" aria-hidden="true" />
     </button>
     <div v-if="open" class="absolute left-0 top-full z-30 mt-1 w-72 max-lg:pointer-coarse:left-auto max-lg:pointer-coarse:right-0 rounded-sm max-lg:max-h-[75dvh] max-lg:overflow-y-auto border bg-panel py-1 shadow-edge">
       <ul aria-label="Patterns" class="max-h-72 overflow-y-auto">
-        <li v-for="p in patterns" :key="p.id">
+        <li v-for="p in patterns" :key="p.id" class="flex items-center">
           <button
-            class="flex h-10 w-full items-center gap-2 px-3 text-sm hover:bg-raised aria-current:bg-raised aria-current:font-semibold"
+            class="flex h-10 min-w-0 flex-1 items-center gap-2 px-3 text-sm hover:bg-raised aria-current:bg-raised aria-current:font-semibold"
             :aria-current="p.id === current"
             @click="choose(p.id)"
           >
@@ -60,6 +66,7 @@ function onBars(event: Event) {
             </span>
             <span class="font-mono text-xs text-text-muted">{{ barsOf(p.id) }}T</span>
           </button>
+          <CommentMark kind="pattern" :target-id="p.id" :name="p.name" class="mr-2" @click="open = false" />
         </li>
       </ul>
       <button class="flex h-10 w-full items-center gap-2 border-b px-3 text-sm hover:bg-raised" @click="create">
@@ -78,6 +85,9 @@ function onBars(event: Event) {
         </button>
         <button class="flex h-10 items-center gap-2 px-3 hover:bg-raised" @click="renameCurrent">
           <PencilIcon class="size-4" aria-hidden="true" />Umbenennen
+        </button>
+        <button class="flex h-10 items-center gap-2 px-3 hover:bg-raised" @click="comment">
+          <CommentIcon class="size-4" aria-hidden="true" />Kommentieren …
         </button>
         <button v-if="myTracks.length" class="flex h-10 items-center gap-2 px-3 hover:bg-raised" @click="setLocked(released)">
           <LockIcon v-if="released" class="size-4" aria-hidden="true" />

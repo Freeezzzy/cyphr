@@ -1,4 +1,4 @@
-import type { Cell, Clip, Note, Pattern, Room, StoredTrack, Suggestion, UploadedSound } from '~/types/room'
+import type { Cell, Clip, Message, Note, Pattern, Room, StoredTrack, Suggestion, Target, UploadedSound } from '~/types/room'
 
 // Where someone is pointing in the grid right now. Never stored.
 export type Hover = { trackId: string; start: number } | null
@@ -33,6 +33,10 @@ export type RoomCommand =
   | { type: 'pattern-delete'; patternId: string }
   | { type: 'clip-set'; clip: Clip }
   | { type: 'clip-remove'; clipId: string }
+  | { type: 'message-add'; text: string; target?: Target; parentId?: string }
+  | { type: 'message-edit'; messageId: string; text: string }
+  | { type: 'message-delete'; messageId: string }
+  | { type: 'message-resolve'; messageId: string; resolved: boolean }
 
 // Playing for everyone: every client starts step 0 at startAt (server clock, ms).
 export type GlobalPlay = { startAt: number; bpm: number; userId: string } & PlayMode
@@ -53,7 +57,7 @@ export type Peer = {
 
 // What the server sends: everything at once on connecting, then the commands of the others.
 export type LiveMessage =
-  | { type: 'snapshot'; room: Room; tracks: StoredTrack[]; patterns: Pattern[]; cells: Cell[]; notes: Note[]; suggestions: Suggestion[]; clips: Clip[]; sounds: UploadedSound[]; peers: Peer[]; connectionId: string; proposal: Proposal | null; global: GlobalPlay | null }
+  | { type: 'snapshot'; room: Room; tracks: StoredTrack[]; patterns: Pattern[]; cells: Cell[]; notes: Note[]; suggestions: Suggestion[]; clips: Clip[]; sounds: UploadedSound[]; messages: Message[]; peers: Peer[]; connectionId: string; proposal: Proposal | null; global: GlobalPlay | null }
   // Decided by the server, applied by everyone (the sender too): who owns a track, the patterns, lengths and locks.
   | { type: 'track'; track: StoredTrack }
   | { type: 'track-removed'; trackId: string }
@@ -69,6 +73,8 @@ export type LiveMessage =
   | { type: 'step-set'; patternId: string; trackId: string; start: number; pitch: number; on: boolean; length?: number; velocity?: number; muted?: boolean; userId: string }
   | { type: 'clip'; clip: Clip }
   | { type: 'clip-removed'; clipId: string }
+  | { type: 'message'; message: Message }
+  | { type: 'message-removed'; messageId: string }
   | { type: 'bpm'; bpm: number; userId: string }
   | { type: 'hover'; connectionId: string; hover: Hover }
   | { type: 'view'; connectionId: string; patternId: string }

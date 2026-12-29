@@ -30,9 +30,13 @@ export const SHORTCUTS: Shortcuts = [
     ['F4', 'Neues leeres Pattern'],
     ['Num + · Num −', 'Nächstes · voriges Pattern'],
     ['F5 · F6 · F7', 'Playlist · Channel Rack · Piano Roll'],
-    ['Alt+F8', 'Sound-Browser'],
+    ['Alt+F8 · Alt+F9', 'Sound-Browser · Chat und Kommentare'],
     ['Strg+Z', 'Eigene Änderung an Noten oder Clips rückgängig'],
     ['Strg+Shift+Z · Strg+Y', 'Wiederherstellen'],
+  ] },
+  { area: 'Chat und Kommentare', items: [
+    ['Enter · Shift+Enter', 'Senden · neue Zeile'],
+    ['Esc', 'Bearbeiten abbrechen · Leiste schließen'],
   ] },
   { area: 'Channel Rack', items: [
     ['Klick · Ziehen', 'Step setzen oder löschen · malen'],

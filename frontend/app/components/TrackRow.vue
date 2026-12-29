@@ -9,7 +9,7 @@ import type { Track } from '~/types/room'
 // - pan and volume knobs, which only the owner turns (on a phone they are in the channel menu);
 // - the channel's name: a click selects it and plays it (a melodic one opens in the piano roll),
 //   a right click, or resting a finger on it, opens the channel menu (see TrackMenu);
-// - who is pointing here.
+// - open comments on it (see CommentMark), and who is pointing here.
 // A melodic track shows its steps folded (lit = any note); a click on them opens the piano roll.
 // Behind the steps, a grip changes the step count by dragging (see StepsHandle).
 const props = defineProps<{ track: Track; focusedStep: number | null; hovers: Record<number, Peer> }>()
@@ -68,6 +68,7 @@ function openMenu(event: Point) {
       <ChannelKnob class="hidden sm:pointer-fine:flex lg:flex" :value="track.volume" :min="0" :max="100" :reset="80" :label="`Lautstärke ${track.name}`" :text="`${track.volume} %`" :disabled="!isMine(track)" @change="volume => changeTrack(track.id, { volume })" />
       <button
         ref="name"
+        :data-place="`track:${track.id}`"
         class="flex h-9 min-w-0 flex-1 select-none flex-col justify-center rounded-sm border bg-raised [-webkit-touch-callout:none] px-2 text-left hover:bg-pad pointer-coarse:h-11"
         :class="selected ? 'border-text' : 'border-transparent'"
         :title="`${track.name} · ${soundName(track.sound)} · Rechtsklick: Menü`"
@@ -77,6 +78,7 @@ function openMenu(event: Point) {
         <span class="w-full truncate text-[13px] font-semibold leading-4" :class="isMuted && 'text-text-muted line-through'">{{ track.name }}</span>
         <span v-if="soundName(track.sound) !== track.name" class="hidden w-full truncate text-[11px] leading-4 text-text-muted sm:block">{{ soundName(track.sound) }}</span>
       </button>
+      <CommentMark kind="track" :target-id="track.id" :name="track.name" />
       <div class="hidden w-5 -space-x-2 sm:pointer-fine:flex lg:flex" aria-hidden="true">
         <PersonBadge v-for="peer in pointing" :key="peer.userId" :name="peer.name" :color-index="peer.colorIndex" class="size-5! text-[10px]" />
       </div>

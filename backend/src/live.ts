@@ -2,6 +2,7 @@ import type { Context } from 'hono'
 import type { WSContext, WSEvents } from 'hono/ws'
 import { handleClipRemove, handleClipSet } from './live/clips.js'
 import { checkMajority, globalSnapshot, handleCancel, handleObject, handlePropose, handleStopGlobal, handleTime } from './live/global.js'
+import { handleMessageAdd, handleMessageDelete, handleMessageEdit, handleMessageResolve } from './live/messages.js'
 import { handleBpm, handleHover, handleStep } from './live/notes.js'
 import { handleClaim, handleRelease, handleResolve, handleSuggest } from './live/ownership.js'
 import { handleLock, handlePatternAdd, handlePatternChange, handlePatternDelete, handleSteps, handleView } from './live/patterns.js'
@@ -9,6 +10,7 @@ import { broadcast, type Connection, type Hover, type LiveRoom, liveRooms, type 
 import { handleAddTrack, handleChangeTrack, handleDeleteTrack, handleMoveTrack, handleSetSound, type NewTrack } from './live/tracks.js'
 import type { Env } from './middleware.js'
 import { type Clip, listClips } from './storage/clips.js'
+import { listMessages, type Target } from './storage/messages.js'
 import { DEFAULT_PITCH, DEFAULT_VELOCITY, listNotes, listTracks } from './storage/music.js'
 import { listSuggestions } from './storage/ownership.js'
 import { listCells, listPatterns } from './storage/patterns.js'
@@ -41,6 +43,10 @@ type Command =
   | { type: 'pattern-delete'; patternId: string }
   | { type: 'clip-set'; clip: Clip }
   | { type: 'clip-remove'; clipId: string }
+  | { type: 'message-add'; text: string; target?: Target; parentId?: string }
+  | { type: 'message-edit'; messageId: string; text: string }
+  | { type: 'message-delete'; messageId: string }
+  | { type: 'message-resolve'; messageId: string; resolved: boolean }
 
 function handle(room: LiveRoom, socket: WSContext, connection: Connection, command: Command) {
   switch (command.type) {
@@ -74,14 +80,18 @@ function handle(room: LiveRoom, socket: WSContext, connection: Connection, comma
     case 'pattern-delete': return handlePatternDelete(room, command.patternId)
     case 'clip-set': return handleClipSet(room, socket, connection, command.clip)
     case 'clip-remove': return handleClipRemove(room, socket, command.clipId)
+    case 'message-add': return handleMessageAdd(room, connection, command)
+    case 'message-edit': return handleMessageEdit(room, connection, command.messageId, command.text)
+    case 'message-delete': return handleMessageDelete(room, connection, command.messageId)
+    case 'message-resolve': return handleMessageResolve(room, connection, command.messageId, command.resolved)
   }
 }
 
 // Everything the newcomer needs in one message: the room, its tracks, patterns, notes, suggestions,
-// clips and sounds, and who is there. Sent over the live connection itself, so nothing can change
+// clips, sounds and messages, and who is there. Sent over the live connection itself, so nothing can change
 // between loading and connecting, and a reconnect gets the full state again.
 async function sendSnapshot(room: LiveRoom, socket: WSContext, connection: Connection) {
-  const [stored, tracks, patterns, clips, sounds] = await Promise.all([getRoom(room.id), listTracks(room.id), listPatterns(room.id), listClips(room.id), listSounds(room.id)])
+  const [stored, tracks, patterns, clips, sounds, messages] = await Promise.all([getRoom(room.id), listTracks(room.id), listPatterns(room.id), listClips(room.id), listSounds(room.id), listMessages(room.id)])
   const patternIds = patterns.map(pattern => pattern.id)
   const [cells, notes, suggestions] = await Promise.all([listCells(patternIds), listNotes(patternIds), listSuggestions(patternIds)])
   for (const track of tracks) room.tracks.set(track.id, { sound: track.sound, ownerId: track.ownerId })
@@ -92,7 +102,7 @@ async function sendSnapshot(room: LiveRoom, socket: WSContext, connection: Conne
   const peers = [...room.connections.values()].filter(other => other !== connection).map(toPeer)
   const bpm = room.bpm ?? stored?.bpm
   room.bpm ??= stored?.bpm
-  socket.send(JSON.stringify({ type: 'snapshot', room: { ...stored, bpm }, tracks, patterns, cells, notes, suggestions, clips, sounds, peers, connectionId: connection.id, ...globalSnapshot(room) }))
+  socket.send(JSON.stringify({ type: 'snapshot', room: { ...stored, bpm }, tracks, patterns, cells, notes, suggestions, clips, sounds, messages, peers, connectionId: connection.id, ...globalSnapshot(room) }))
 }
 
 // Runs once per connection. Login and membership were already checked by the middleware,

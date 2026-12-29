@@ -9,9 +9,10 @@ export function useMenus() {
   const { addTrack } = useTrackDialog()
   const trackMenu = useTrackMenu()
   const patternActions = usePatternActions()
-  const { patterns } = usePatterns()
-  const { frames, browserOpen, pickerOpen, show, toggle, arrange } = useWindows()
+  const { patterns, current } = usePatterns()
+  const { frames, browserOpen, chatOpen, pickerOpen, show, toggle, arrange } = useWindows()
   const { undo, redo, canUndo, canRedo } = useUndoActions()
+  const { openPlace } = useChatPanel()
   const shortcutsOpen = useState('shortcutsOpen', () => false)
 
   const selected = computed(() => tracks.value.find(track => track.id === trackMenu.selected.value))
@@ -28,6 +29,7 @@ export function useMenus() {
       { label: 'Spur umbenennen …', keys: 'F2', run: trackMenu.renameSelected, disabled: notMine.value },
       { label: 'Sound der Spur wechseln …', run: () => selected.value && trackMenu.chooseSound(selected.value), disabled: notMine.value },
       { label: 'Spur klonen', run: () => selected.value && trackMenu.clone(selected.value), disabled: !selected.value || full.value },
+      { label: 'Spur kommentieren …', run: () => selected.value && openPlace({ kind: 'track', id: selected.value.id }), disabled: !selected.value },
       { label: 'Spur löschen …', run: () => selected.value && trackMenu.remove(selected.value), disabled: notMine.value },
     ] },
     { label: 'Hinzufügen', items: [
@@ -38,11 +40,13 @@ export function useMenus() {
       { label: 'Neues Pattern', keys: 'F4', run: patternActions.create },
       { label: 'Pattern duplizieren', run: patternActions.duplicate },
       { label: 'Pattern umbenennen …', run: patternActions.renameCurrent },
+      { label: 'Pattern kommentieren …', run: () => openPlace({ kind: 'pattern', id: current.value }) },
       { label: 'Pattern löschen …', run: patternActions.removeCurrent, disabled: patterns.value.length < 2 },
     ] },
     { label: 'Ansicht', items: [
       ...WINDOWS.map(w => ({ label: w.label, keys: w.key, run: () => toggle(w.id), checked: !!frames.value?.[w.id].open })),
       { label: 'Sound-Browser', keys: 'Alt+F8', run: () => (browserOpen.value = !browserOpen.value), checked: browserOpen.value },
+      { label: 'Chat und Kommentare', keys: 'Alt+F9', run: () => (chatOpen.value = !chatOpen.value), checked: chatOpen.value },
       { label: 'Pattern-Liste in der Playlist', run: () => ((pickerOpen.value = !pickerOpen.value), show('song')), checked: pickerOpen.value },
       { label: 'Fenster anordnen', run: arrange },
     ] },

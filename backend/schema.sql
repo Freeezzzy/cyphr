@@ -7,6 +7,7 @@ drop table if exists board_members;
 drop table if exists objects;
 drop table if exists boards;
 
+drop table if exists messages;
 drop table if exists clips;
 drop table if exists sounds;
 drop table if exists suggestions;
@@ -128,6 +129,26 @@ create table sounds (
   created_at timestamptz not null default now()
 );
 
+-- What people write in a room. Without a target it is a chat message; with one it is a comment
+-- on a track, a pattern or a clip. An answer has a parent_id and the same target as its parent.
+-- Deleting the target or the parent deletes it as well.
+create table messages (
+  id          text primary key,
+  room_id     text not null references rooms(id) on delete cascade,
+  user_id     uuid not null references profiles(id) on delete cascade,
+  text        text not null check (char_length(text) between 1 and 1000),
+  track_id    text references tracks(id) on delete cascade,
+  pattern_id  text references patterns(id) on delete cascade,
+  clip_id     text references clips(id) on delete cascade,
+  parent_id   text references messages(id) on delete cascade,
+  -- Who marked the comment as done; null = open.
+  resolved_by uuid references profiles(id) on delete set null,
+  edited      boolean not null default false,
+  created_at  timestamptz not null default now(),
+  check (num_nonnulls(track_id, pattern_id, clip_id) <= 1)
+);
+create index messages_room on messages (room_id, created_at);
+
 -- Only the backend (with the secret key) may read and write. Without policies,
 -- the Data API gives nothing to anyone holding just the publishable key.
 alter table profiles enable row level security;
@@ -140,10 +161,11 @@ alter table clips enable row level security;
 alter table notes enable row level security;
 alter table suggestions enable row level security;
 alter table sounds enable row level security;
+alter table messages enable row level security;
 
 -- New Supabase projects no longer expose new tables to the Data API by default.
 -- Only the backend (secret key = service_role) gets access; anon and authenticated get none.
-grant select, insert, update, delete on profiles, rooms, room_members, tracks, patterns, pattern_tracks, notes, suggestions, clips, sounds to service_role;
+grant select, insert, update, delete on profiles, rooms, room_members, tracks, patterns, pattern_tracks, notes, suggestions, clips, sounds, messages to service_role;
 
 -- The files of uploaded sounds. Private: only the backend reads and writes them, for room members.
 insert into storage.buckets (id, name, public, file_size_limit)

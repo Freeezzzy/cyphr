@@ -4,13 +4,13 @@ import type { WindowId } from '~/composables/useWindows'
 // The keys that work everywhere in the room, as in FL Studio (the list for the help is in utils/shortcuts.ts):
 // Space plays or stops (for me), L switches PAT/SONG, F4 makes a new empty pattern, + and − on the
 // number pad choose the next or previous pattern, F5/F6/F7 toggle
-// the windows, Alt+F8 the sound browser, Ctrl+Z undoes my last step, Ctrl+Shift+Z or Ctrl+Y redoes it.
+// the windows, Alt+F8 the sound browser, Alt+F9 the chat, Ctrl+Z undoes my last step, Ctrl+Shift+Z or Ctrl+Y redoes it.
 // In text fields the keys keep their usual meaning there. Space always plays, as in FL, even with a pad
 // or note in focus; with the keyboard those are set with Enter.
 const WINDOW_KEYS: Record<string, WindowId> = { F5: 'song', F6: 'rack', F7: 'roll' }
 
 export function useRoomKeys() {
-  const { toggle: toggleWindow, browserOpen } = useWindows()
+  const { toggle: toggleWindow, browserOpen, chatOpen } = useWindows()
   const { mode, toggle: togglePlay, setMode } = useTransport()
   const { global } = useTogether()
   const { create } = usePatternActions()
@@ -31,6 +31,7 @@ export function useRoomKeys() {
     const plain = !ctrl && !event.altKey
     const key = event.key.toLowerCase()
     if (key === 'f8' && event.altKey) browserOpen.value = !browserOpen.value
+    else if (key === 'f9' && event.altKey) chatOpen.value = !chatOpen.value
     else if (WINDOW_KEYS[event.key] && plain) toggleWindow(WINDOW_KEYS[event.key]!)
     else if (key === 'f4' && plain) create()
     else if ((event.code === 'NumpadAdd' || event.code === 'NumpadSubtract') && plain) step(event.code === 'NumpadAdd' ? 1 : -1)

@@ -55,6 +55,7 @@ function onDragStart(event: DragEvent, id: string) {
             </span>
             <span class="font-mono text-xs text-text-muted">{{ barsOf(p.id) }}T</span>
           </button>
+          <CommentMark kind="pattern" :target-id="p.id" :name="p.name" class="mr-2" />
         </div>
         <PatternContents v-if="opened.includes(p.id)" :id="`pattern-contents-${p.id}`" :pattern-id="p.id" />
       </li>

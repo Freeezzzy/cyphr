@@ -765,3 +765,47 @@ Anlass: dein erster Test auf dem Handy. Beim Scrollen setzte jede Berührung ein
 - Alte Desktop-Tests: 23 von 25 laufen mit denselben Ergebnissen. `shots` und `patterns` scheiterten schon vorher, ihre Testdaten sind veraltet.
 - Typprüfung sauber.
 - **Noch offen:** Safari auf einem echten iPhone. Ein iPhone-Simulator ist auf dem Mac nicht installiert.
+
+---
+
+## Chat und Kommentare (29.12.2026)
+
+Anlass: dein Wunsch, sich im Raum unterhalten zu können. Es gibt beides: einen Chat für alle und Kommentare, die an einer Spur, einem Pattern oder einem Clip hängen.
+
+### Was jetzt geht
+
+- **Leiste rechts** mit „Chat“ und „Kommentare“, über das Sprechblasen-Symbol oben oder Alt+F9. Die Breite lässt sich ziehen, auf dem Handy liegt sie über dem Fenster.
+- **Zahl am Symbol:** wie viele Nachrichten und Kommentare du noch nicht gelesen hast.
+- **Kommentieren:** Spur über das Spurmenü, Pattern über die Pattern-Auswahl, Clip auswählen und „Kommentieren“. Spur und Pattern auch über die Menüleiste.
+- **Sprechblase mit Zahl** an allem, was offene Kommentare hat, in der Farbe der Person, die zuletzt kommentiert hat. Ein Klick öffnet sie in der Leiste.
+- **In der Liste aller Kommentare** springt ein Klick auf den Ort zur Spur, zum Pattern oder zum Clip.
+- **Antworten, Erledigt, Wieder öffnen.** Erledigte sind ausgeblendet, bis man sie anzeigt.
+- **Eigenes bearbeiten und löschen.**
+
+### So hängt es zusammen
+
+- Eine Tabelle `messages` für beides. Ohne Ziel ist es Chat, mit Ziel ein Kommentar. Beim Öffnen kommen die letzten 200 Chat-Nachrichten und alle Kommentare mit.
+- `live/messages.ts` prüft im Backend jede Nachricht: nicht leer, höchstens 1000 Zeichen, Ziel gehört zum Raum, wer darf was. Name und Farbe kommen nie vom Absender.
+- **Neue Tabelle** über die Migration `2026-12-29-messages.sql`, nach deiner Freigabe gegen die echte Datenbank ausgeführt; `schema.sql` ist nachgezogen.
+- `useMessages.ts` hält die Nachrichten, `useChatPanel.ts` steuert die Leiste.
+
+### Entscheidungen
+
+- **Leiste rechts** statt eines weiteren Fensters: Das Raster bleibt beim Schreiben sichtbar.
+- **Erledigt setzen** dürfen Verfasser und Besitzer: bei Spuren der Besitzer, bei Patterns der Ersteller, bei Clips, wer ihn gesetzt hat.
+- **Kommentare verschwinden mit ihrem Ziel.** Machst du das Löschen eines Clips rückgängig, kommt der Clip ohne Kommentare zurück.
+- **Ein Kommentar mit Antworten lässt sich nicht löschen,** sonst wären die Antworten der anderen mit weg.
+- **Gelesen merkt sich der Browser,** nicht das Konto. Auf einem zweiten Gerät gilt alles zuerst als ungelesen.
+- **Text bleibt Text:** Nachrichten werden nie als HTML eingesetzt. So kann niemand ein Skript in die Seite der anderen schmuggeln.
+
+### Hürden
+
+- Ein Kommentar auf einen gerade erst gesetzten Clip könnte vor dem Clip in der Datenbank ankommen und würde dann abgelehnt. Deshalb warten beide in derselben Schlange.
+- Der neue Knopf schob bei 667 px Breite und vier Personen das letzte Kürzel aus dem Bild. Unter 704 px rückt die Leiste enger zusammen, und die Taktzahl am Pattern entfällt.
+
+### Geprüft
+
+- Backend mit zwei Verbindungen gegen die echte Datenbank, Testraum danach gelöscht: 18 Prüfungen, darunter fremdes Bearbeiten, Löschen und Erledigen, leere und zu lange Texte, unbekannte Ziele. Die zweite Person war erfunden, weil es erst ein Konto gibt.
+- Neuer Test `chat` mit zwei Browserfenstern und nachgestelltem Server: schreiben, Zähler, bearbeiten, löschen, kommentieren, antworten, erledigen, springen; eingeschleustes `<img onerror>` erscheint als Text. Dazu 667 × 360 mit Fingertipp.
+- 15 ältere Tests für Desktop und Touch laufen weiter. Typprüfung sauber.
+- **Noch offen:** zwei echte Konten gleichzeitig und Safari auf einem echten iPhone.

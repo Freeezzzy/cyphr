@@ -57,6 +57,8 @@ export function useWindows() {
   const compact = computed(() => coarse.value && !floating.value)
   // The sound browser on the left; below lg it opens over the windows.
   const browserOpen = useState('browserOpen', () => import.meta.client && window.innerWidth >= 1024)
+  // The chat and the comments on the right (see useChatPanel); closed at first, so the grid keeps its room.
+  const chatOpen = useState('chatOpen', () => false)
   // The pattern picker on the left inside the playlist window, as in FL Studio.
   const pickerOpen = useLocalStorage('cyphr-picker', !import.meta.client || window.innerWidth >= 1024 || !window.matchMedia('(pointer: coarse)').matches)
   // The size of the workspace, measured by RoomWorkspace.
@@ -85,6 +87,7 @@ export function useWindows() {
     coarse,
     compact,
     browserOpen,
+    chatOpen,
     pickerOpen,
     area,
     top,

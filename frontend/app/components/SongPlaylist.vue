@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PanelLeft as PickerIcon } from '@lucide/vue'
+import { MessageSquare as CommentIcon, PanelLeft as PickerIcon } from '@lucide/vue'
 
 // The song, as the playlist of FL Studio: the pattern picker on the left (PlaylistPicker), then
 // the lanes from top to bottom (PlaylistLanes) and the bars from left to right.
@@ -21,6 +21,8 @@ useWindowKeys('song', usePlaylistKeys(selected))
 usePlaylistTouch(() => grid.value, editor, zoom)
 const selection = usePlaylistSelection(selected)
 const { chosen, allMuted } = selection
+const { openPlace } = useChatPanel()
+const comment = () => chosen.value[0] && openPlace({ kind: 'clip', id: chosen.value[0].id })
 const tool = usePlaylistTool()
 const scroller = ref<HTMLElement>()
 const CURSORS = { draw: 'cursor-copy', paint: 'cursor-copy', delete: 'cursor-not-allowed', mute: 'cursor-pointer', select: 'cursor-crosshair', zoom: 'cursor-zoom-in' }
@@ -90,8 +92,12 @@ function onRuler(event: MouseEvent) {
                 @duplicate="selection.duplicate"
                 @mute="selection.toggleMute"
                 @open="selection.openPattern"
+                @comment="comment"
                 @clear="selection.clear"
               />
+              <button v-if="!coarse" class="flex h-9 shrink-0 items-center gap-1.5 rounded-sm px-2.5 hover:bg-raised disabled:opacity-40" :disabled="chosen.length !== 1" aria-label="Kommentieren" :title="chosen.length === 1 ? 'Ausgewählten Clip kommentieren' : 'Wähle zuerst einen Clip aus (Werkzeug Auswahl, E)'" @click="comment">
+                <CommentIcon class="size-4" aria-hidden="true" /><span class="hidden @4xl:inline">Kommentieren</span>
+              </button>
             </div>
             </Teleport>
           </div>
@@ -139,6 +145,7 @@ function onRuler(event: MouseEvent) {
               v-for="clip in clips"
               :key="clip.id"
               :data-clip="clip.id"
+              :data-place="`clip:${clip.id}`"
               class="absolute flex cursor-grab rounded-sm text-left shadow-[0_2px_4px_rgb(0_0_0/0.4)]"
               :class="[drag?.kind === 'move' && !drag.copy && drag.ids.includes(clip.id) && 'z-10 opacity-80', selected.includes(clip.id) && 'z-10 ring-2 ring-text ring-offset-1 ring-offset-surface']"
               :style="box(shown(clip))"
@@ -152,6 +159,7 @@ function onRuler(event: MouseEvent) {
                 <span class="h-2/3 w-2 rounded-full bg-text" />
               </span>
             </button>
+            <CommentMark v-for="clip in clips" :key="`comments-${clip.id}`" kind="clip" :target-id="clip.id" :name="nameOf(clip.patternId)" class="absolute z-10 -translate-x-full -translate-y-full" :style="{ left: `${(shown(clip).bar + shown(clip).length) * BAR - 8}px`, top: `${(shown(clip).lane + 1) * LANE - 3}px` }" />
             <div v-for="ghost in ghosts" :key="`ghost-${ghost.id}`" class="pointer-events-none absolute z-10 rounded-sm border-2 border-dashed border-text" :style="box(ghost)" aria-hidden="true" />
             <div v-if="area" class="pointer-events-none absolute z-20 border border-text bg-text/10" :style="{ left: `${area.bar * BAR}px`, top: `${area.lane * LANE}px`, width: `${area.bars * BAR}px`, height: `${area.lanes * LANE}px` }" aria-hidden="true" />
             <div data-song-playhead hidden class="pointer-events-none absolute inset-y-0 w-0.5 bg-led shadow-[0_0_8px_var(--led)]" :style="{ left: `calc(var(--bar, 0) * ${BAR}px)` }" />

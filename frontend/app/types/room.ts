@@ -88,6 +88,25 @@ export interface UploadedSound {
   type: string
 }
 
+// What a comment hangs on.
+export interface Target {
+  kind: 'track' | 'pattern' | 'clip'
+  id: string
+}
+
+// Something written in the room: without a target it belongs to the chat, with one it is a comment there.
+// parentId: the comment this one answers. resolvedBy: who marked the comment as done; missing = open.
+export interface Message {
+  id: string
+  userId: string
+  text: string
+  target?: Target
+  parentId?: string
+  resolvedBy?: string
+  edited: boolean
+  createdAt: string
+}
+
 // The stored unit. The step grid is only one way to show notes.
 export interface Note {
   patternId: string

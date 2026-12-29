@@ -20,7 +20,7 @@ const STATUS_TEXT = { connecting: 'Verbinde …', closed: 'Getrennt – verbinde
 
 <template>
   <header class="whitespace-nowrap border-b bg-titlebar">
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-2 py-1.5 max-lg:flex-nowrap max-lg:gap-x-1.5 lg:gap-x-3">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-2 py-1.5 max-lg:flex-nowrap max-lg:gap-x-1.5 max-[44rem]:gap-x-1 lg:gap-x-3">
       <div class="flex items-center gap-1">
         <NuxtLink to="/" class="flex size-10 items-center justify-center rounded-sm hover:bg-raised pointer-coarse:size-11" aria-label="Zurück zu allen Räumen">
           <BackIcon class="size-5" />
@@ -33,11 +33,12 @@ const STATUS_TEXT = { connecting: 'Verbinde …', closed: 'Getrennt – verbinde
       <BpmControl />
       <SongTime class="hidden min-[56rem]:flex max-lg:pointer-coarse:hidden" />
       <PatternPicker v-if="!wide" class="min-w-16" />
-      <div class="ml-auto flex items-center gap-2">
+      <div class="ml-auto flex items-center gap-2 max-[44rem]:gap-1">
         <p v-if="status !== 'open'" class="text-xs text-text-muted" role="status">
           {{ STATUS_TEXT[status] }}
         </p>
-        <ul class="flex items-center gap-1.5 max-lg:gap-0 max-lg:-space-x-3" aria-label="Gerade im Raum">
+        <ChatButton />
+        <ul class="flex items-center gap-1.5 max-lg:gap-0 max-lg:-space-x-3 max-[44rem]:-space-x-4" aria-label="Gerade im Raum">
           <li v-if="me" class="flex items-center gap-1.5 pr-1 max-lg:pr-0">
             <PersonBadge :name="me.name" :color-index="me.colorIndex" you class="size-7!" />
             <span class="hidden text-xs text-text-muted lg:inline" aria-hidden="true">Du</span>

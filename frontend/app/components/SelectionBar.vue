@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { Copy as CopyIcon, FolderOpen as OpenIcon, Trash2 as TrashIcon, Volume2 as LoudIcon, VolumeX as MuteIcon, X as ClearIcon } from '@lucide/vue'
+import { Copy as CopyIcon, FolderOpen as OpenIcon, MessageSquare as CommentIcon, Trash2 as TrashIcon, Volume2 as LoudIcon, VolumeX as MuteIcon, X as ClearIcon } from '@lucide/vue'
 
 // On a touch screen: what can be done with the selected notes or clips, in place of the tools while
 // something is selected. With a mouse, the keys and the right button do this.
 withDefaults(defineProps<{ count: number; muted: boolean; canDuplicate?: boolean; canOpen?: boolean }>(), { canDuplicate: true })
-defineEmits<{ remove: []; duplicate: []; mute: []; open: []; clear: [] }>()
+defineEmits<{ remove: []; duplicate: []; mute: []; open: []; comment: []; clear: [] }>()
 const BUTTON = 'flex h-11 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-sm hover:bg-raised disabled:opacity-40'
 </script>
 
@@ -24,6 +24,9 @@ const BUTTON = 'flex h-11 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-s
     </button>
     <button v-if="canOpen" :class="BUTTON" @click="$emit('open')">
       <OpenIcon class="size-4" aria-hidden="true" />Pattern öffnen
+    </button>
+    <button v-if="canOpen" :class="BUTTON" @click="$emit('comment')">
+      <CommentIcon class="size-4" aria-hidden="true" />Kommentieren
     </button>
   </div>
 </template>

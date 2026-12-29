@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onClickOutside, useElementSize, useWindowSize } from '@vueuse/core'
-import { Copy as CopyIcon, Headphones as SoloIcon, Music as SoundIcon, Pencil as PencilIcon, Trash2 as TrashIcon } from '@lucide/vue'
+import { Copy as CopyIcon, Headphones as SoloIcon, MessageSquare as CommentIcon, Music as SoundIcon, Pencil as PencilIcon, Trash2 as TrashIcon } from '@lucide/vue'
 
 // The channel menu, opened where the right click was, or where a finger rested on the name. On a touch
 // screen it also has what the mouse finds in the head of the channel: solo, volume and pan. Entries only the owner may use are
@@ -10,6 +10,7 @@ const { menu, close } = actions
 const { tracks, changeTrack } = useRoom()
 const { coarse } = useWindows()
 const { toggleSolo } = useTransport()
+const { openPlace } = useChatPanel()
 const { isMine, ownerOf } = useOwnership()
 
 const track = computed(() => tracks.value.find(t => t.id === menu.value?.trackId))
@@ -53,6 +54,9 @@ function run(action: (t: NonNullable<typeof track.value>) => unknown) {
     </button>
     <button role="menuitem" class="flex h-9 items-center gap-2 px-3 hover:bg-raised pointer-coarse:h-11 disabled:opacity-50" :disabled="tracks.length >= MAX_TRACKS" @click="run(actions.clone)">
       <CopyIcon class="size-4" aria-hidden="true" />Klonen
+    </button>
+    <button role="menuitem" class="flex h-9 items-center gap-2 px-3 hover:bg-raised pointer-coarse:h-11" @click="run(t => openPlace({ kind: 'track', id: t.id }))">
+      <CommentIcon class="size-4" aria-hidden="true" />Kommentieren …
     </button>
     <button role="menuitem" class="flex h-9 items-center gap-2 px-3 hover:bg-raised pointer-coarse:h-11 hover:text-destructive disabled:opacity-50" :disabled="!mine" :title="why" @click="run(actions.remove)">
       <TrashIcon class="size-4" aria-hidden="true" />Löschen
