@@ -11,6 +11,7 @@ export const STOCK_SOUNDS = [
   { id: 'openhat', name: 'Open Hat' },
   { id: 'rim', name: 'Rimshot' },
   { id: 'bass', name: '808 Bass' },
+  { id: 'synthbass', name: 'Synth-Bass', melodic: true },
   { id: 'piano', name: 'Piano', melodic: true },
   { id: 'lead', name: 'Synth Lead', melodic: true },
   { id: 'pad', name: 'Synth Pad', melodic: true },

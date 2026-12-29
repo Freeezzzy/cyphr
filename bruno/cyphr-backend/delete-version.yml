@@ -1,0 +1,15 @@
+info:
+  name: Delete version
+  type: http
+  seq: 18
+
+http:
+  method: DELETE
+  url: http://localhost:3001/api/rooms/:id/versions/:versionId
+  params:
+    - name: id
+      value: room-from-bruno
+      type: path
+    - name: versionId
+      value: id-from-get-versions
+      type: path

@@ -9,12 +9,14 @@ const { stop } = useTransport()
 const together = useTogether()
 const playlist = usePlaylist()
 const messages = useMessages()
+const undo = useUndo()
 const { browserOpen, chatOpen } = useWindows()
 
 // Playing for everyone, the song and the chat listen to the live connection as well.
 if (exists) {
   open(roomId, (message) => {
     together.receive(message)
+    if (message.type === 'restored') undo.clear()
     if (message.type === 'snapshot' || message.type === 'message' || message.type === 'message-removed') messages.receive(message)
     if (message.type === 'snapshot' || message.type === 'clip' || message.type === 'clip-removed' || message.type === 'pattern-removed') playlist.receive(message)
   })

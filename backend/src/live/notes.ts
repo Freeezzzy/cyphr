@@ -48,6 +48,14 @@ export function handleBpm(room: LiveRoom, socket: WSContext, connection: Connect
   }, SAVE_DELAY))
 }
 
+// Stores a tempo that is still waiting (see SAVE_DELAY) right away.
+export async function saveBpmNow(roomId: string, bpm: number | undefined) {
+  if (!bpmTimers.has(roomId) || bpm === undefined) return
+  clearTimeout(bpmTimers.get(roomId))
+  bpmTimers.delete(roomId)
+  await saveBpm(roomId, bpm)
+}
+
 // Not stored at all: the others only need to know where someone is pointing right now.
 export function handleHover(room: LiveRoom, socket: WSContext, connection: Connection, hover: Hover) {
   connection.hover = hover ?? null

@@ -49,6 +49,7 @@ type Command =
   | { type: 'message-resolve'; messageId: string; resolved: boolean }
 
 function handle(room: LiveRoom, socket: WSContext, connection: Connection, command: Command) {
+  if (room.restoring && !/^(time|hover|view|message-)/.test(command.type)) return
   switch (command.type) {
     case 'step-set':
       // Refused (a locked track that is not mine): the sender gets the true state back.
@@ -90,7 +91,7 @@ function handle(room: LiveRoom, socket: WSContext, connection: Connection, comma
 // Everything the newcomer needs in one message: the room, its tracks, patterns, notes, suggestions,
 // clips, sounds and messages, and who is there. Sent over the live connection itself, so nothing can change
 // between loading and connecting, and a reconnect gets the full state again.
-async function sendSnapshot(room: LiveRoom, socket: WSContext, connection: Connection) {
+export async function sendSnapshot(room: LiveRoom, socket: WSContext, connection: Connection) {
   const [stored, tracks, patterns, clips, sounds, messages] = await Promise.all([getRoom(room.id), listTracks(room.id), listPatterns(room.id), listClips(room.id), listSounds(room.id), listMessages(room.id)])
   const patternIds = patterns.map(pattern => pattern.id)
   const [cells, notes, suggestions] = await Promise.all([listCells(patternIds), listNotes(patternIds), listSuggestions(patternIds)])

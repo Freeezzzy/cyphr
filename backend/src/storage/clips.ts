@@ -5,9 +5,9 @@ import { check, checkList, supabase } from './client.js'
 // userId: who placed it.
 export type Clip = { id: string; patternId: string; lane: number; bar: number; length: number | null; muted: boolean; userId?: string }
 
-type ClipRow = { id: string; pattern_id: string; lane: number; bar: number; length: number | null; muted: boolean; user_id: string | null }
+export type ClipRow = { id: string; pattern_id: string; lane: number; bar: number; length: number | null; muted: boolean; user_id: string | null }
 
-function toClip(row: ClipRow): Clip {
+export function toClip(row: ClipRow): Clip {
   return { id: row.id, patternId: row.pattern_id, lane: row.lane, bar: row.bar, length: row.length, muted: row.muted, userId: row.user_id ?? undefined }
 }
 

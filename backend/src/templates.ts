@@ -1,11 +1,17 @@
-// Drum styles a new room can start from. Each one brings its tracks, a basic pattern and a tempo.
+import { HARMONIES } from './harmonies.js'
+
+// Styles a new room can start from. Each one brings a tempo and a basic beat: the drums are here,
+// bass, chords and melody in harmonies.ts.
 // A step is a sixteenth note; notes lists the steps (counted from 0) that are set.
 // A track shorter than 16 steps loops on its own (polymeter): it lands on the one again later.
 // Melodic sounds play notes of any pitch; drums always sit on one pitch.
-export const MELODIC_SOUNDS = ['piano', 'lead', 'pad'] as const
+export const MELODIC_SOUNDS = ['synthbass', 'piano', 'lead', 'pad'] as const
 export const STOCK_SOUNDS = ['kick', 'snare', 'clap', 'hat', 'openhat', 'rim', 'bass', ...MELODIC_SOUNDS] as const
 export type Sound = typeof STOCK_SOUNDS[number]
-export type TemplateTrack = { name: string; sound: Sound; steps: number; notes: number[] }
+// A note of a melodic track: which step, which pitch (MIDI, 60 = middle C) and how many steps long.
+export type MelodicNote = [start: number, pitch: number, length: number]
+// notes: a plain number is a drum hit on that step. volume: the channel's knob, 80 if missing.
+export type TemplateTrack = { name: string; sound: Sound; steps: number; notes: (number | MelodicNote)[]; volume?: number }
 export type Template = { id: string; name: string; bpm: number; tracks: TemplateTrack[] }
 
 const EIGHTHS = [0, 2, 4, 6, 8, 10, 12, 14]
@@ -34,6 +40,7 @@ export const TEMPLATES: Template[] = [
       { name: 'Snare', sound: 'snare', steps: 16, notes: BACKBEAT },
       { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: EIGHTHS },
       { name: 'Open Hat', sound: 'openhat', steps: 16, notes: [14] },
+      ...HARMONIES.hiphop,
     ],
   },
   {
@@ -42,9 +49,9 @@ export const TEMPLATES: Template[] = [
     bpm: 140,
     tracks: [
       { name: 'Kick', sound: 'kick', steps: 16, notes: [0, 10] },
-      { name: '808', sound: 'bass', steps: 16, notes: [0, 7, 10] },
       { name: 'Clap', sound: 'clap', steps: 16, notes: [8] },
       { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: SIXTEENTHS },
+      ...HARMONIES.trap,
     ],
   },
   {
@@ -56,6 +63,7 @@ export const TEMPLATES: Template[] = [
       { name: 'Rim', sound: 'rim', steps: 16, notes: [8] },
       { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: EIGHTHS },
       { name: 'Open Hat', sound: 'openhat', steps: 16, notes: [6, 14] },
+      ...HARMONIES.reggae,
     ],
   },
   {
@@ -67,6 +75,7 @@ export const TEMPLATES: Template[] = [
       { name: 'Clap', sound: 'clap', steps: 16, notes: BACKBEAT },
       { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: EIGHTHS },
       { name: 'Open Hat', sound: 'openhat', steps: 16, notes: [14] },
+      ...HARMONIES.pop,
     ],
   },
   {
@@ -77,6 +86,7 @@ export const TEMPLATES: Template[] = [
       { name: 'Kick', sound: 'kick', steps: 16, notes: [0, 8, 10] },
       { name: 'Snare', sound: 'snare', steps: 16, notes: BACKBEAT },
       { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: EIGHTHS },
+      ...HARMONIES.rock,
     ],
   },
   {
@@ -88,18 +98,19 @@ export const TEMPLATES: Template[] = [
       { name: 'Clap', sound: 'clap', steps: 16, notes: BACKBEAT },
       { name: 'Open Hat', sound: 'openhat', steps: 16, notes: OFFBEATS },
       { name: 'Perc', sound: 'rim', steps: 12, notes: [2, 5, 9] },
+      ...HARMONIES.house,
     ],
   },
   {
-    // The hard techno kind: kick on every beat, the bass jumps in between.
+    // The hard techno kind: kick on every beat, the bass (harmonies.ts) jumps in between.
     id: 'bounce',
     name: 'Bounce',
     bpm: 150,
     tracks: [
       { name: 'Kick', sound: 'kick', steps: 16, notes: BEATS },
-      { name: 'Bass', sound: 'bass', steps: 16, notes: OFFBEATS },
       { name: 'Clap', sound: 'clap', steps: 16, notes: BACKBEAT },
       { name: 'Perc', sound: 'rim', steps: 12, notes: [0, 3, 7] },
+      ...HARMONIES.bounce,
     ],
   },
   {
@@ -108,10 +119,10 @@ export const TEMPLATES: Template[] = [
     bpm: 138,
     tracks: [
       { name: 'Kick', sound: 'kick', steps: 16, notes: BEATS },
-      { name: 'Bass', sound: 'bass', steps: 16, notes: OFFBEATS },
       { name: 'Clap', sound: 'clap', steps: 16, notes: BACKBEAT },
       { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: SIXTEENTHS },
       { name: 'Open Hat', sound: 'openhat', steps: 16, notes: OFFBEATS },
+      ...HARMONIES.trance,
     ],
   },
   {
@@ -125,6 +136,7 @@ export const TEMPLATES: Template[] = [
       { name: 'Hi-Hat', sound: 'hat', steps: 16, notes: SIXTEENTHS },
       { name: 'Open Hat', sound: 'openhat', steps: 16, notes: OFFBEATS },
       { name: 'Perc', sound: 'rim', steps: 12, notes: [1, 3, 6, 9, 10] },
+      ...HARMONIES.schranz,
     ],
   },
 ]

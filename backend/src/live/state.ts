@@ -32,6 +32,8 @@ export type LiveRoom = {
   bpm?: number
   global?: GlobalPlay
   proposal?: Proposal
+  // A version is being restored: until everyone has the new state, changes are ignored.
+  restoring?: boolean
 }
 
 export const liveRooms = new Map<string, LiveRoom>()
@@ -72,6 +74,11 @@ export function queueSave(key: string, save: () => Promise<unknown>) {
   const next = (saveQueues.get(key) ?? Promise.resolve()).then(save).then(() => {}, logError)
   saveQueues.set(key, next)
   next.then(() => saveQueues.get(key) === next && saveQueues.delete(key))
+}
+
+// Resolves once everything that is waiting to be saved right now is saved.
+export async function savesDone() {
+  await Promise.all(saveQueues.values())
 }
 
 // The rules of a track in a pattern, or undefined if either is not in this room.

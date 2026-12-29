@@ -95,7 +95,7 @@ useWindowKeys('roll', (event) => {
 <template>
   <div class="flex min-h-full w-max min-w-full flex-col">
     <p v-if="!track" class="max-w-[60ch] p-4 text-sm text-text-muted">
-      In diesem Pattern gibt es noch keine Spur mit Tönen. Leg im Browser links Piano, Synth Lead oder Synth Pad als Spur an, dann spielst du hier Melodien und Akkorde.
+      In diesem Pattern gibt es noch keine Spur mit Tönen. Leg im Browser links Synth-Bass, Piano, Synth Lead oder Synth Pad als Spur an, dann spielst du hier Melodien und Akkorde.
     </p>
     <template v-else>
       <div class="sticky top-0 z-30 bg-panel" :class="(!compact || open.length > 0) && 'border-b'">

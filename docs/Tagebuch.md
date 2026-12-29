@@ -883,3 +883,73 @@ Anlass: Ein fertiger Beat soll aus Cyphr herauskommen. Dazu dein Hinweis, dass B
 - Neuer Test `export`: Dateien wieder eingelesen und gemessen. Länge stimmt, jeder Einsatz liegt auf seinem Schlag, stumme Spuren und die Seite im Stereobild stimmen, die Wiedergabe läuft beim Export weiter. Dazu ein langsam ladender und ein fehlender Sound, leere Playlist, 10 Minuten, Handygröße.
 - Neuer Test `presets`. `chat`, `invite` und 15 ältere Tests laufen weiter. Typprüfung und Build sauber.
 - **Noch offen:** Anhören mit eigenen Ohren, Safari und Firefox. MP3 beginnt durch das Format etwa 0,03 Sekunden später, für nahtlose Schleifen deshalb WAV nehmen.
+
+---
+
+## Stile mit Bass, Akkorden und Melodie (29.12.2026)
+
+Anlass: Die Stile brachten nur Drums mit. Du wolltest zu jedem auch eine typische Bassline, Akkorde und eine Melodie.
+
+### Was jetzt geht
+
+- Jeder Stil außer „Leer“ startet mit Drums, **Bass**, **Akkorden** und **Melodie**, vier Takte lang und in einer Tonart.
+- Neues Instrument **Synth-Bass** im Sound-Browser, auch für eigene Spuren.
+- Das erste Pattern heißt „Beat“ statt „Drums“.
+
+### So hängt es zusammen
+
+- `backend/src/templates.ts` enthält Tempo und Drums, `backend/src/harmonies.ts` Bass, Akkorde und Melodie. Ein Rhythmus wird dort über vier Akkorde gelegt (`play`), nur die Melodien stehen Note für Note da.
+- Die Drums sind weiter 16 Schritte lang und wiederholen sich, die drei neuen Spuren 64.
+
+### Entscheidungen
+
+- **Synth-Bass statt 808 Bass:** Der 808 Bass kennt nur einen Ton und kann keiner Akkordfolge folgen. In Trap, Bounce und Trance ersetzt der Synth-Bass ihn deshalb.
+- **Ein Pattern statt vier:** So klingt nach dem Anlegen sofort alles zusammen.
+- **Typisch, aber nicht nachgespielt:** Akkordfolgen und Rhythmen sind genretypisch, die Melodien eigens geschrieben.
+
+### Hürden
+
+- Im ersten Versuch war der Bass viel lauter als der Rest und die Melodien kaum zu hören. Gemessen und angeglichen.
+
+### Geprüft
+
+- Jede Note liegt in der Tonart und in ihrer Spur, keine doppelt. Lautstärke je Gruppe gemessen, nichts übersteuert.
+- Raum, Piano Roll und Stil-Auswahl angesehen (Desktop, Auswahl auch am Handy). Alle älteren Tests, Typprüfung und Build sauber.
+- **Noch offen:** Anhören mit eigenen Ohren.
+
+---
+
+## Versionen speichern und zurückholen (29.12.2026)
+
+Anlass: Man soll etwas Größeres ausprobieren können, ohne Angst um den Beat zu haben.
+
+### Was jetzt geht
+
+- **Datei → Versionen:** den Beat unter einem Namen speichern, höchstens 30 pro Raum.
+- **Anhören:** spielt eine Version nur für dich, der Raum ändert sich nicht.
+- **Zurückholen:** nach einer Rückfrage für alle. Der Beat davor wird automatisch gesichert (die letzten 5 bleiben), und alle lesen, wer es war.
+- **Löschen:** wer die Version gespeichert oder den Raum angelegt hat.
+
+### So hängt es zusammen
+
+- Tabelle `versions`: Eine Zeile enthält den ganzen Beat als JSON (Spuren, Patterns, Längen, Noten, Clips).
+- Speichern und Zurückholen sind **Funktionen in der Datenbank** (`save_version`, `restore_version`). Fünf Tabellen ändern sich zusammen, ganz oder gar nicht.
+- `live/versions.ts` speichert vorher alles, was noch wartet, hält Änderungen kurz an und schickt danach allen den ganzen Raum neu, wie beim Verbinden.
+- `utils/versionSong.ts` rechnet aus, was in einer Version wann klingt, `useVersionPlayer` spielt es mit eigenem Mixer.
+
+### Entscheidungen
+
+- **Alle dürfen zurückholen,** weil die Sicherung es umkehrbar macht (deine Wahl).
+- **Wem eine Spur gehört, bleibt.** Sonst nähme eine alte Version jemandem eine Spur weg, die er inzwischen übernommen hat.
+- **Kommentare bleiben an allem, was es noch gibt.** Deshalb werden Zeilen geändert statt gelöscht und neu angelegt. Kommentare an später Hinzugefügtem gehen verloren, das sagt die Rückfrage vorher.
+- **Keine automatischen Zwischenstände:** Die Liste bleibt kurz (deine Wahl).
+
+### Hürden
+
+- **Alter Fehler gefunden:** Supabase liefert höchstens 1000 Zeilen auf einmal. Räume mit mehr Noten wurden unvollständig geladen. Jetzt lädt `listNotes` sie seitenweise (geprüft mit 1400 Noten).
+
+### Geprüft
+
+- 18 Prüfungen mit einem Testraum in der echten Datenbank, danach gelöscht: Der zurückgeholte Beat ist genau der von damals, die Sicherung bringt den anderen zurück, Fremde kommen nicht heran, zwei gleichzeitig werden abgefangen.
+- Neuer Browsertest `versions` mit zwei Personen und am Handy. „Anhören“ stimmt auf 300 Schritten mit dem Raum überein. Alle älteren Tests, Typprüfung und Build sauber.
+- **Noch offen:** mit zwei echten Konten.

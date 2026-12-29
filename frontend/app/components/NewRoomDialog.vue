@@ -59,7 +59,7 @@ defineExpose({ show, close: () => dialog.value?.close() })
             <input v-model="templateId" type="radio" name="template" :value="template.id" class="sr-only">
             <span class="flex items-baseline justify-between gap-2">
               <span class="font-medium">{{ template.name }}</span>
-              <span class="font-mono text-xs tabular-nums text-text-muted">{{ template.bpm }} BPM</span>
+              <span class="whitespace-nowrap font-mono text-xs tabular-nums text-text-muted">{{ template.bpm }} BPM</span>
             </span>
             <TemplatePreview :template="template" />
           </label>

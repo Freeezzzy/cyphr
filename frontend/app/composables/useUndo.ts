@@ -51,7 +51,10 @@ export function useUndo() {
     else open.push(change)
   }
 
-  return { past, future, notice, record }
+  // After restoring a version: the steps belong to a beat that is gone.
+  const clear = () => ((past.value = []), (future.value = []))
+
+  return { past, future, notice, record, clear }
 }
 
 // Applying undo and redo. Separate from useUndo, because useNotes and usePlaylist record through

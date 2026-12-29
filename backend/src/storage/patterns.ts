@@ -7,16 +7,16 @@ export type Pattern = { id: string; name: string; creatorId?: string; bars?: num
 // A track within one pattern: its length there, and whether its owner locked it there.
 export type Cell = { patternId: string; trackId: string; steps: number; locked: boolean }
 
-type PatternRow = { id: string; name: string; creator_id: string | null; bars: number | null; position: number }
-type CellRow = { pattern_id: string; track_id: string; steps: number; locked: boolean }
+export type PatternRow = { id: string; name: string; creator_id: string | null; bars: number | null; position: number }
+export type CellRow = { pattern_id: string; track_id: string; steps: number; locked: boolean }
 
 const PATTERN_COLUMNS = 'id, name, creator_id, bars, position'
 
-function toPattern(row: PatternRow): Pattern {
+export function toPattern(row: PatternRow): Pattern {
   return { id: row.id, name: row.name, creatorId: row.creator_id ?? undefined, bars: row.bars ?? undefined, position: row.position }
 }
 
-function toCell(row: CellRow): Cell {
+export function toCell(row: CellRow): Cell {
   return { patternId: row.pattern_id, trackId: row.track_id, steps: row.steps, locked: row.locked }
 }
 

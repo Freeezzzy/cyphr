@@ -2,7 +2,7 @@ import { decode } from './samples'
 
 // The melodic stock sounds. Piano is recorded (a synthesized piano sounds cheap): one sample every
 // three semitones, the notes in between are the nearest sample played slightly faster or slower.
-// Lead and pad are synthesized. duration: how long the note is held in seconds (its length in
+// Bass, lead and pad are synthesized. duration: how long the note is held in seconds (its length in
 // steps at the current tempo), as a key held down; then each sound fades out in its own release.
 const NAMES: [string, number][] = [['C', 0], ['Ds', 3], ['Fs', 6], ['A', 9]]
 const PIANO = [2, 3, 4, 5, 6].flatMap(octave => NAMES.map(([name, semitone]) => ({ file: `${name}${octave}`, pitch: (octave + 1) * 12 + semitone })))
@@ -85,7 +85,20 @@ function pad(ctx: BaseAudioContext, out: AudioNode, time: number, v: number, pit
   saws(ctx, gain, time, end, pitch, [-12, 0, 12], 1400)
 }
 
-const INSTRUMENTS: Record<string, typeof lead> = { piano, lead, pad }
+// A dark sawtooth for the bite and a sine for the weight, so small speakers let the line through as well.
+function synthbass(ctx: BaseAudioContext, out: AudioNode, time: number, v: number, pitch: number, duration: number) {
+  const { gain, end } = envelope(ctx, out, time, v * 0.25, 0.005, duration * 0.85, 0.06)
+  const filter = saws(ctx, gain, time, end, pitch, [0], 900)
+  filter.frequency.setValueAtTime(900, time)
+  filter.frequency.exponentialRampToValueAtTime(300, time + 0.2)
+  const sub = ctx.createOscillator()
+  sub.frequency.value = frequency(pitch)
+  sub.connect(gain)
+  sub.start(time)
+  sub.stop(end)
+}
+
+const INSTRUMENTS: Record<string, typeof lead> = { synthbass, piano, lead, pad }
 
 // Plays one note at an exact time. velocity 0–127 and pitch as MIDI (60 = C4).
 export function playInstrument(ctx: BaseAudioContext, out: AudioNode, sound: string, time: number, velocity: number, pitch: number, duration: number) {

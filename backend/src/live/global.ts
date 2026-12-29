@@ -82,6 +82,14 @@ export function handleStopGlobal(room: LiveRoom, connection: Connection) {
   broadcast(room, null, { type: 'global', play: null, userId: connection.user.id })
 }
 
+// The beat was replaced (see versions.ts): what was played or proposed may not exist any more.
+export function endPlay(room: LiveRoom) {
+  clearTimeout(room.proposal?.timer)
+  clearTimeout(retempoTimers.get(room.id))
+  room.proposal = undefined
+  room.global = undefined
+}
+
 // Called after every tempo change. While everyone plays, they restart together in the new tempo.
 export function retempo(room: LiveRoom) {
   if (!room.global) return

@@ -128,10 +128,34 @@ export interface Note {
   muted?: boolean
 }
 
-// A drum style a new room can start from (see backend/src/templates.ts).
+// A saved state of the room (see VersionsDialog). tracks, patterns: how many.
+// automatic: the backup made before another version was restored.
+export interface Version {
+  id: string
+  name: string
+  userId?: string
+  automatic: boolean
+  bpm: number
+  tracks: number
+  patterns: number
+  createdAt: string
+}
+
+// What is in a version, to listen to it.
+export interface VersionContent {
+  bpm: number
+  tracks: StoredTrack[]
+  patterns: Pattern[]
+  cells: Cell[]
+  notes: Note[]
+  clips: Clip[]
+}
+
+// A style a new room can start from (see backend/src/templates.ts).
+// A note is a step (drums) or [step, pitch, length] (melodic sounds).
 export interface Template {
   id: string
   name: string
   bpm: number
-  tracks: { name: string; sound: string; steps: number; notes: number[] }[]
+  tracks: { name: string; sound: string; steps: number; notes: (number | [number, number, number])[] }[]
 }

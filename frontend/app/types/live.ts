@@ -77,6 +77,8 @@ export type LiveMessage =
   | { type: 'message'; message: Message }
   | { type: 'message-removed'; messageId: string }
   | { type: 'bpm'; bpm: number; userId: string }
+  // Someone brought back a version (name: null = a backup); the new state came just before, as a snapshot.
+  | { type: 'restored'; name: string | null; userId: string }
   | { type: 'hover'; connectionId: string; hover: Hover }
   | { type: 'view'; connectionId: string; patternId: string }
   | ({ type: 'join' } & Peer)

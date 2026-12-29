@@ -7,6 +7,7 @@ import { removeRoomSounds } from './storage/sounds.js'
 import { addMember, deleteRoom, findProfileByEmail, getRoom, insertRoom, isCreator, listRooms, MAX_MEMBERS, renameRoom } from './storage/rooms.js'
 import { sounds } from './sounds.js'
 import { findTemplate } from './templates.js'
+import { versions } from './versions.js'
 
 // REST routes for the rooms. Tracks and notes are loaded and changed over the live connection (see live.ts).
 // Who is logged in is already checked in index.ts (requireLogin).
@@ -15,6 +16,7 @@ export const rooms = new Hono<Env>()
 // Every route with a room id is only for members of that room.
 rooms.use('/:id/*', requireRoomMember)
 rooms.route('/:id/sounds', sounds)
+rooms.route('/:id/versions', versions)
 
 // With everyone who has the room open right now; that is only known here, not in the database.
 rooms.get('/', async (c) => {

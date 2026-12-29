@@ -1,19 +1,23 @@
 <script setup lang="ts">
 import type { Template } from '~/types/room'
 
-// A miniature of a drum style's pattern: one line per track, a filled cell per note.
+// A miniature of the first bar of a style: one line per track, a filled cell per step with notes.
 // A shorter track is drawn shorter, so the polymeter is visible before the room exists.
 defineProps<{ template: Template }>()
+const BAR = 16
+
+type Track = Template['tracks'][number]
+const sounds = (track: Track, step: number) => track.notes.some(note => (typeof note === 'number' ? note : note[0]) === step)
 </script>
 
 <template>
   <div class="flex flex-col gap-0.5" aria-hidden="true">
     <div v-for="track in template.tracks" :key="track.name" class="flex gap-px">
       <span
-        v-for="step in track.steps"
+        v-for="step in Math.min(track.steps, BAR)"
         :key="step"
         class="size-1.5"
-        :class="track.notes.includes(step - 1) ? 'bg-free-note' : 'bg-pad'"
+        :class="sounds(track, step - 1) ? 'bg-free-note' : 'bg-pad'"
       />
     </div>
   </div>

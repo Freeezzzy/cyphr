@@ -67,5 +67,6 @@ function onDrop(event: DragEvent) {
     <ShortcutsDialog />
     <InviteDialog />
     <ExportDialog />
+    <VersionsDialog />
   </div>
 </template>

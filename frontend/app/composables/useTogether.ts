@@ -52,6 +52,7 @@ export function useTogether() {
         synced = false
         clock.start()
         return align()
+      case 'restored': return tell(`${whoHas(message.userId)} ${message.name ? `„${message.name}“` : 'einen früheren Beat'} zurückgeholt.`)
       case 'time':
         clock.receive(message.sent, message.server)
         synced = true

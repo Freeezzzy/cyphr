@@ -1,0 +1,15 @@
+info:
+  name: Restore version
+  type: http
+  seq: 17
+
+http:
+  method: POST
+  url: http://localhost:3001/api/rooms/:id/versions/:versionId/restore
+  params:
+    - name: id
+      value: room-from-bruno
+      type: path
+    - name: versionId
+      value: id-from-get-versions
+      type: path
