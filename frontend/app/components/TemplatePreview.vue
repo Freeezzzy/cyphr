@@ -2,12 +2,12 @@
 import type { Template } from '~/types/room'
 
 // A miniature of the first bar of a style: one line per track, a filled cell per step with notes.
-// A shorter track is drawn shorter, so the polymeter is visible before the room exists.
+// A loop sounds all the time, so its line is filled. A shorter track is drawn shorter, so the polymeter is visible before the room exists.
 defineProps<{ template: Template }>()
 const BAR = 16
 
 type Track = Template['tracks'][number]
-const sounds = (track: Track, step: number) => track.notes.some(note => (typeof note === 'number' ? note : note[0]) === step)
+const sounds = (track: Track, step: number) => !!loopBpm(track.sound) || track.notes.includes(step)
 </script>
 
 <template>

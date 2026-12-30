@@ -152,10 +152,10 @@ export interface VersionContent {
 }
 
 // A style a new room can start from (see backend/src/templates.ts).
-// A note is a step (drums) or [step, pitch, length] (melodic sounds).
+// notes: the steps that are set.
 export interface Template {
   id: string
   name: string
   bpm: number
-  tracks: { name: string; sound: string; steps: number; notes: (number | [number, number, number])[]; volume?: number }[]
+  tracks: { name: string; sound: string; steps: number; notes: number[]; volume?: number }[]
 }

@@ -177,6 +177,11 @@ insert into storage.buckets (id, name, public, file_size_limit)
 values ('sounds', 'sounds', false, 52428800)
 on conflict (id) do nothing;
 
+-- The recorded sounds of the presets, one file per sound under its id (see backend/src/samples.ts). Private as well.
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('presets', 'presets', false, 52428800)
+on conflict (id) do nothing;
+
 -- Saved states of a room, to go back to. content: its tracks, patterns, cells (pattern_tracks),
 -- notes and clips as they were, as rows of those tables. automatic: the backup made before restoring.
 create table versions (

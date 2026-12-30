@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { sampleStatus } from '~/audio/samples'
 
-// Choosing a sound: the stock drums, the sounds uploaded to this room, or a new upload.
+// Choosing a sound: the stock drums, the recorded ones, the sounds uploaded to this room, or a new upload.
 // Choosing one plays it once, so nobody has to choose blind.
 const selected = defineModel<string>({ required: true })
 const { sounds } = useSounds()
@@ -19,6 +19,7 @@ function choose(id: string) {
   if (sampleStatus.get(id) !== 'loading') audition(id)
 }
 
+const RECORDED = [{ label: 'Rock-Schlagzeug', items: ROCK_KIT }, { label: 'Club-Drums', items: CLUB_DRUMS }]
 const CARD = 'flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-sm border px-3 py-2 text-sm has-checked:border-text has-checked:bg-raised has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-text hover:bg-raised'
 </script>
 
@@ -33,6 +34,17 @@ const CARD = 'flex min-h-11 cursor-pointer items-center justify-between gap-2 ro
         {{ sound.name }}
       </label>
     </div>
+    <template v-for="group in RECORDED" :key="group.label">
+      <p class="text-sm text-text-muted">
+        {{ group.label }}
+      </p>
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <label v-for="sound in group.items" :key="sound.id" :class="CARD">
+          <input type="radio" name="sound" :value="sound.id" :checked="selected === sound.id" class="sr-only" @change="choose(sound.id)">
+          {{ sound.name }}
+        </label>
+      </div>
+    </template>
     <template v-if="sounds.length">
       <p class="text-sm text-text-muted">
         Hochgeladen in diesem Raum

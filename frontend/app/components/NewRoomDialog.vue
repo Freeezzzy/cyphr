@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { Play as PlayIcon, Square as StopIcon } from '@lucide/vue'
+import { LoaderCircle as LoadingIcon, Play as PlayIcon, Square as StopIcon } from '@lucide/vue'
 import type { Template } from '~/types/room'
 
 // Creating a room: a name and a drum style to start from. A native <dialog> as a modal
 // keeps the focus inside, closes on Escape and makes the page behind it inert, without extra code.
 const emit = defineEmits<{ create: [name: string, templateId: string] }>()
 const { loadTemplates } = useRooms()
-const { playing, play, stop } = usePreviewPlayer()
+const { playing, loading, play, stop } = usePreviewPlayer()
 
 const dialog = ref<HTMLDialogElement>()
 const templates = ref<Template[]>([])
@@ -86,7 +86,7 @@ defineExpose({ show, close: () => dialog.value?.close() })
               :aria-label="`${template.name} ${playing === template.id ? 'stoppen' : 'anhören'}`"
               @click="onListen(template)"
             >
-              <StopIcon v-if="playing === template.id" class="size-4 fill-current" aria-hidden="true" /><PlayIcon v-else class="size-4 fill-current" aria-hidden="true" />
+              <LoadingIcon v-if="playing === template.id && loading" class="size-4 motion-safe:animate-spin" aria-hidden="true" /><StopIcon v-else-if="playing === template.id" class="size-4 fill-current" aria-hidden="true" /><PlayIcon v-else class="size-4 fill-current" aria-hidden="true" />
             </button>
           </div>
         </div>

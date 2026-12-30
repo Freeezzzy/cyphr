@@ -69,10 +69,7 @@ export async function insertTemplate(roomId: string, template: Template, creator
   const cells = template.tracks.map((track, i) => ({ pattern_id: patternId, track_id: tracks[i]!.id, steps: track.steps }))
   check(await supabase.from('pattern_tracks').insert(cells))
   const notes = template.tracks.flatMap((track, i) =>
-    track.notes.map((note) => {
-      const [start, pitch, length] = typeof note === 'number' ? [note, DEFAULT_PITCH, 1] : note
-      return { pattern_id: patternId, track_id: tracks[i]!.id, start, pitch, length }
-    }))
+    track.notes.map(start => ({ pattern_id: patternId, track_id: tracks[i]!.id, start, pitch: DEFAULT_PITCH, length: 1 })))
   if (notes.length) check(await supabase.from('notes').insert(notes))
   if (!empty) check(await supabase.from('clips').insert({ id: crypto.randomUUID(), room_id: roomId, pattern_id: patternId, lane: 0, bar: 0, user_id: creatorId }))
 }

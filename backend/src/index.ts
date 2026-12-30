@@ -10,6 +10,7 @@ import { invites } from './invites.js'
 import { liveConnection } from './live.js'
 import { requireLogin } from './middleware.js'
 import { rooms } from './rooms.js'
+import { samples } from './samples.js'
 import { TEMPLATES } from './templates.js'
 
 const PORT = Number(process.env.PORT ?? 3001)
@@ -36,6 +37,8 @@ app.use('/api/rooms/*', requireLogin)
 app.route('/api/rooms', rooms)
 app.use('/api/invites/*', requireLogin)
 app.route('/api/invites', invites)
+app.use('/api/samples/*', requireLogin)
+app.route('/api/samples', samples)
 
 // Live connection to one room. It lies under /api/rooms/:id/, so requireLogin and
 // requireRoomMember check the handshake like any other request. Without them, no connection.

@@ -8,8 +8,8 @@ const LOOKAHEAD = 0.1
 
 // volume and pan: the knobs of the track's channel (see mixer.ts).
 export type SchedulerTrack = { id: string; sound: string; volume: number; pan: number }
-// length: how many steps the note is held.
-export type SchedulerEvent = { track: SchedulerTrack; pitch: number; velocity: number; length: number }
+// length: how many steps the note is held. offset: only for a loop, how many steps it has been playing.
+export type SchedulerEvent = { track: SchedulerTrack; pitch: number; velocity: number; length: number; offset?: number }
 export type SchedulerState = {
   bpm: number
   // Everything that sounds on this step. Asked anew every step, so changes are heard right away.

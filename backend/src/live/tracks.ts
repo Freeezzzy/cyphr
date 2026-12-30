@@ -1,5 +1,6 @@
 import { insertTrack, moveTrack } from '../storage/music.js'
 import { changeTrack, deleteTrack, setTrackSound } from '../storage/ownership.js'
+import { SAMPLE_SOUNDS } from '../samples.js'
 import { soundInRoom } from '../storage/sounds.js'
 import { STOCK_SOUNDS } from '../templates.js'
 import { announce } from './ownership.js'
@@ -15,10 +16,10 @@ const MAX_NAME = 24
 // volume and pan only for a clone, which takes the knobs of its original.
 export type NewTrack = { id: string; name: string; sound: string; steps: number; volume?: number; pan?: number }
 
-// A sound is a stock sound by name, or a sound uploaded to this room by its id.
+// A sound is a stock sound or a recorded one by name, or a sound uploaded to this room by its id.
 async function isSound(room: LiveRoom, sound: unknown) {
   if (typeof sound !== 'string') return false
-  return (STOCK_SOUNDS as readonly string[]).includes(sound) || soundInRoom(room.id, sound)
+  return (STOCK_SOUNDS as readonly string[]).includes(sound) || SAMPLE_SOUNDS.has(sound) || soundInRoom(room.id, sound)
 }
 
 // The new track gets its length in the pattern its owner is looking at; elsewhere it starts with 16 steps.

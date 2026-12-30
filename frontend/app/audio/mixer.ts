@@ -1,8 +1,9 @@
 import { playSound } from './drumSynth'
 import { playInstrument } from './instruments'
-import { getSample, playSample } from './samples'
+import { getSample, playLoop, playSample } from './samples'
 import type { SchedulerEvent } from './scheduler'
 import { isMelodic } from '~/composables/useSounds'
+import { loopBpm } from '~/utils/sampleSounds'
 
 // Where the sounds go: each track has its own channel, as in the mixer of FL Studio, with its
 // volume knob (a gain) and its pan knob (a stereo panner). All channels meet in one compressor,
@@ -36,20 +37,22 @@ function channel(ctx: BaseAudioContext, trackId: string, volume: number, pan: nu
   return node.gain
 }
 
-export type Hit = { key: string; sound: string; velocity: number; pitch: number; seconds: number; volume?: number; pan?: number }
+export type Hit = { key: string; sound: string; velocity: number; pitch: number; seconds: number; volume?: number; pan?: number; offset?: number }
 
 // A note of the arrangement as a hit: held for its length in steps, through its track's channel.
-export function toHit({ track, velocity, pitch, length }: SchedulerEvent, stepSeconds: number): Hit {
-  return { key: track.id, sound: track.sound, velocity, pitch, seconds: length * stepSeconds, volume: track.volume, pan: track.pan }
+export function toHit({ track, velocity, pitch, length, offset }: SchedulerEvent, stepSeconds: number): Hit {
+  return { key: track.id, sound: track.sound, velocity, pitch, seconds: length * stepSeconds, volume: track.volume, pan: track.pan, offset }
 }
 
-// One hit at an exact time: a stock sound by name, or an uploaded one by its id.
+// One hit at an exact time: a stock sound by name, or a recorded or uploaded one by its id.
+// A loop in the beat comes as one hit per step (offset); listened to on its own, it plays through.
 // key: the track, so a new hit cuts off its previous one; also the channel it goes through.
 // Without knobs (hearing a sound in the browser) it goes at full volume, in the middle.
 export function playHit(ctx: BaseAudioContext, time: number, hit: Hit) {
   const out = hit.volume === undefined ? mixerOf(ctx).master : channel(ctx, hit.key, hit.volume, hit.pan ?? 0)
   const sample = getSample(hit.sound)
-  if (sample) playSample(ctx, out, hit.key, sample, time, hit.velocity)
+  if (sample && hit.offset !== undefined) playLoop(ctx, out, sample, loopBpm(hit.sound)!, time, hit.offset, hit.seconds, hit.velocity)
+  else if (sample) playSample(ctx, out, hit.key, sample, time, hit.velocity)
   else if (isMelodic(hit.sound)) playInstrument(ctx, out, hit.sound, time, hit.velocity, hit.pitch, hit.seconds)
   else playSound(ctx, out, hit.sound, time, hit.velocity)
 }

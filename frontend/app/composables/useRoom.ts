@@ -27,8 +27,9 @@ export function useRoom() {
 
   function receive(message: LiveMessage) {
     handle(message)
-    // The piano loads in the background as soon as the room has one.
+    // The piano and the recorded sounds load in the background as soon as the room has one.
     if (storedTracks.value.some(track => track.sound === 'piano')) loadPiano()
+    loadSampleSounds(storedTracks.value.map(track => track.sound))
   }
 
   function handle(message: LiveMessage) {

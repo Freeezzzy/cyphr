@@ -137,6 +137,7 @@ export function useTransport() {
   async function audition(soundId: string, pitch = DEFAULT_PITCH) {
     const { ctx } = audio()
     if (soundId === 'piano') await loadPiano()
+    await loadSampleSounds([soundId])
     if (await unlocked()) playHit(ctx, ctx.currentTime, { key: 'audition', sound: soundId, velocity: DEFAULT_VELOCITY, pitch, seconds: 4 * stepSeconds() })
   }
 

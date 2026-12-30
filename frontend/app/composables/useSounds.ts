@@ -1,8 +1,8 @@
-import { decode, remember } from '~/audio/samples'
+import { decode, loadSample, remember } from '~/audio/samples'
 import type { UploadedSound } from '~/types/room'
 
 // What a track can sound like: the stock drums (see audio/drumSynth.ts and backend/src/templates.ts)
-// or a sound someone uploaded to the room.
+// a recorded one (see utils/sampleSounds.ts), or a sound someone uploaded to the room.
 export const STOCK_SOUNDS = [
   { id: 'kick', name: 'Kick' },
   { id: 'hardkick', name: 'Hard Kick' },
@@ -45,6 +45,12 @@ export function isMelodic(sound: string) {
   return STOCK_SOUNDS.some(stock => stock.id === sound && stock.melodic)
 }
 
+// Loads those of the sounds that are recordings and come with the app. Each is fetched only once.
+export function loadSampleSounds(ids: string[]) {
+  const base = useRuntimeConfig().public.apiBase
+  return Promise.all(ids.filter(sampleSound).map(id => loadSample(id, `${base}/api/samples/${id}`)))
+}
+
 // 50 MB is the most Supabase takes per file. The length is about memory: every person in the room
 // keeps every sound decoded, about 23 MB per minute.
 const MAX_SIZE = 50 * 1024 * 1024
@@ -60,7 +66,7 @@ export function useSounds() {
   const api = $fetch.create({ baseURL: `${useRuntimeConfig().public.apiBase}/api`, credentials: 'include' })
 
   function soundName(id: string) {
-    return STOCK_SOUNDS.find(sound => sound.id === id)?.name ?? sounds.value.find(sound => sound.id === id)?.name ?? 'Sound'
+    return STOCK_SOUNDS.find(sound => sound.id === id)?.name ?? sampleSound(id)?.name ?? sounds.value.find(sound => sound.id === id)?.name ?? 'Sound'
   }
 
   // Checked here first, with messages that say what to do: the server only checks size and type.

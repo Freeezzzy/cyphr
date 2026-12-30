@@ -13,6 +13,8 @@ const full = computed(() => tracks.value.length >= MAX_TRACKS)
 const groups = computed(() => [
   { label: 'Drums', icon: DrumIcon, items: STOCK_SOUNDS.filter(sound => !sound.melodic) },
   { label: 'Instrumente', icon: PianoIcon, items: STOCK_SOUNDS.filter(sound => sound.melodic) },
+  { label: 'Rock-Schlagzeug', icon: DrumIcon, items: ROCK_KIT },
+  { label: 'Club-Drums', icon: DrumIcon, items: CLUB_DRUMS },
   { label: 'Hochgeladen', icon: SampleIcon, items: sounds.value },
 ].filter(group => group.items.length))
 

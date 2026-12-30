@@ -1029,3 +1029,35 @@ Neu: **Reggaeton** (Dembow), **Club-Mixtape** (Jersey-Club-Kicks), **Acid**, **R
 - Neue Instrumente und zum Vergleich zwei alte sind richtig gestimmt (Abweichung unter 2 Cent). Lautstärke jeder Spur gemessen, höchster Ausschlag 0,86 von 1.
 - Alle Browsertests, Typprüfung und Build sauber.
 - **Noch offen:** Yanniks Ohr. Der Shuffle vieler Reggae-Stücke fehlt, weil Noten genau auf Schritten sitzen.
+
+---
+
+## Presets aus echten Aufnahmen (30.12.2026)
+
+Anlass: Die selbst gebauten Sounds klangen auch nach zwei Runden nicht nach ihrem Genre. Jetzt kommen die Presets aus Yanniks Sample-Packs (Cymatics) und dem Rock-Schlagzeug von FL Studio. Yannik hat die Beats in mehreren Hörrunden ausgesucht.
+
+### Was sich ändert
+
+- 17 neue Presets ersetzen die alten. Neu sind Hardgroove und die Varianten Trap 2, Pop 2, Pop 3 und Trance 2. Club-Mixtape ist weg. Bestehende Räume bleiben, wie sie sind, deshalb gibt es die alten Synth-Sounds weiterhin.
+- Neue Sounds für jede Spur: ein Rock-Schlagzeug (mit Ride, Crash, Splash, Toms) und die Club-Drums aus den Presets.
+- Beim Anhören eines Presets dreht sich kurz ein Ladezeichen, weil die Sounds erst geladen werden.
+
+### So hängt es zusammen
+
+- **Zerlegen:** Jeder Beat wurde mehrfach berechnet, jedes Mal mit nur einer Zutat. So entstanden einzelne Spuren. Einzelne Schläge (Kick, Clap, Hats) liegen als Noten im Raster, der Rest sind Loops über vier Takte. Hip-Hop, Trap, R&B, Reggaeton, House, Pop 2 und Pop 3 bestehen nur aus Melodie und Drums.
+- **Ablage:** Die 77 Dateien (22 MB, verlustfreies FLAC) liegen im privaten Supabase-Bucket `presets`. `backend/src/samples.ts` gibt sie nur an eingeloggte Leute heraus. Im GitHub-Repo liegen sie nicht, weil es öffentlich ist und die Lizenz das Weitergeben nicht erlaubt.
+- **Presets:** `backend/src/presets.ts` (Spuren, Noten, Lautstärken), Namen und Loop-Tempo in `frontend/app/utils/sampleSounds.ts`.
+- **Loops abspielen:** Ein Loop klingt nicht am Stück, sondern Schritt für Schritt (`playLoop` in `audio/samples.ts`). Zwischen zwei Schritten wird 5 ms überblendet. Dadurch wirken Stummschalten, Tempowechsel und späteres Dazukommen sofort. Ein weiterer Schritt im Raster startet den Loop dort neu.
+- **Tempo:** Ein anderes Tempo macht Loops auch höher oder tiefer, wie bei einem Plattenspieler.
+
+### Hürden
+
+- **Loops liefen bei Stumm weiter:** Ein Sample am Stück hört erst nach vier Takten auf. Deshalb das Abspielen in Schritten.
+- **Sehr kurze FLAC-Dateien:** Der Browser konnte eine Hi-Hat nicht öffnen. Einzelne Schläge sind jetzt mindestens 0,3 s lang (hinten Stille).
+- **Kick bei Rock und Pop zu dünn:** Nach Spitzenwert eingestellt fehlten 3 dB Bass. Jetzt zählt die Energie aller Schläge im Mix.
+
+### Geprüft
+
+- Alle 17 Presets im Browser exportiert und mit den Hörproben verglichen: vier Frequenzbereiche, Abweichung höchstens 1,3 dB (Rock), sonst unter 1 dB.
+- Reinhören, Stopp, Stumm, Tempowechsel, Ride anhören und als Spur hinzufügen. Ohne Login gibt es keinen Sound.
+- **Noch offen:** Diese Tests liefen mit nachgestelltem Login und Raum. Einen echten Raum aus einem neuen Preset anlegen, Safari und Handy fehlen noch. Vor einer Veröffentlichung im App Store muss die Lizenz geklärt werden.

@@ -20,11 +20,19 @@ export function versionSong({ tracks, patterns, cells, notes, clips }: VersionCo
     for (const note of notes) {
       const track = tracks.find(t => t.id === note.trackId)
       if (note.patternId !== clip.patternId || note.muted || !track) continue
+      const trackSteps = stepsOf(clip.patternId, track.id)
+      // A loop sounds on every step until the next note or the end of its track.
+      const next = Math.min(trackSteps, ...notes.filter(n => n.patternId === note.patternId && n.trackId === track.id && !n.muted && n.start > note.start).map(n => n.start))
+      const parts = loopBpm(track.sound)
+        ? Array.from({ length: next - note.start }, (_, offset) => ({ track, pitch: note.pitch, velocity: note.velocity, length: 1, offset }))
+        : [{ track, pitch: note.pitch, velocity: note.velocity, length: note.length }]
       for (let round = 0; round < length; round += patternSteps) {
-        for (let at = note.start; at < patternSteps && round + at < length; at += stepsOf(clip.patternId, track.id)) {
-          const step = clip.bar * STEPS_PER_BAR + round + at
-          events.set(step, [...(events.get(step) ?? []), { track, pitch: note.pitch, velocity: note.velocity, length: note.length }])
-        }
+        parts.forEach((part, offset) => {
+          for (let at = note.start + offset; at < patternSteps && round + at < length; at += trackSteps) {
+            const step = clip.bar * STEPS_PER_BAR + round + at
+            events.set(step, [...(events.get(step) ?? []), part])
+          }
+        })
       }
     }
   }

@@ -46,10 +46,22 @@ export function useArrangement() {
       for (const track of tracks.value) {
         if (muted[track.id]) continue
         const at = local % cellOf(patternId, track.id).steps
+        const noteAt = (start: number, pitch: number) => {
+          const suggestion = preview && patternId === current.value ? suggestions.value[stepKey(track.id, start, pitch)] : undefined
+          const note = suggestion ? (suggestion.wanted ? { length: 1, velocity: DEFAULT_VELOCITY, muted: false } : undefined) : allNotes.value[noteKey(patternId, track.id, start, pitch)]
+          return note?.muted ? undefined : note
+        }
+        if (loopBpm(track.sound)) {
+          // A loop plays on from its last note until the track starts over.
+          let start = at
+          while (start > 0 && !noteAt(start, DEFAULT_PITCH)) start--
+          const note = noteAt(start, DEFAULT_PITCH)
+          if (note) events.push({ track, pitch: DEFAULT_PITCH, velocity: note.velocity, length: 1, offset: at - start })
+          continue
+        }
         for (const pitch of isMelodic(track.sound) ? MELODIC_PITCHES : [DEFAULT_PITCH]) {
-          const suggestion = preview && patternId === current.value ? suggestions.value[stepKey(track.id, at, pitch)] : undefined
-          const note = suggestion ? (suggestion.wanted ? { length: 1, velocity: DEFAULT_VELOCITY } : undefined) : allNotes.value[noteKey(patternId, track.id, at, pitch)]
-          if (note && !note.muted) events.push({ track, pitch, velocity: note.velocity, length: note.length })
+          const note = noteAt(at, pitch)
+          if (note) events.push({ track, pitch, velocity: note.velocity, length: note.length })
         }
       }
     }
